@@ -1,0 +1,283 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../features/alerts/alerts_screen.dart';
+import '../features/auth/login_screen.dart';
+import '../features/auth/password_screens.dart';
+import '../features/facility/facility_screen.dart';
+import '../features/home/home_screen.dart';
+import '../features/profile/profile_screen.dart';
+import '../features/reports/report_detail_screen.dart';
+import '../features/reports/report_form_screen.dart';
+import '../features/reports/reports_screen.dart';
+import '../features/scan/scan_screen.dart';
+import '../features/splash/splash_screen.dart';
+import '../features/technician/tasks_screen.dart';
+import '../providers/auth_providers.dart';
+import '../providers/report_providers.dart';
+import '../widgets/app_shell.dart';
+
+final GlobalKey<NavigatorState> _rootNavigatorKey = GlobalKey<NavigatorState>();
+
+/// The phone is student + technician only. Admins use the web dashboard.
+String homeLocationFor(AuthState auth) {
+  final List<String> roles = auth.user?.roles ?? const <String>[];
+  if (roles.contains('Technician')) return '/tasks';
+  if (roles.contains('Student')) return '/home';
+  return '/unsupported';
+}
+
+bool _isStudentOnlyLocation(String location) {
+  return location == '/home' ||
+      location == '/reports' ||
+      location.startsWith('/reports/') ||
+      location == '/scan' ||
+      location == '/alerts' ||
+      location == '/report/new' ||
+      location.startsWith('/facilities/');
+}
+
+bool _isTechnicianOnlyLocation(String location) {
+  return location == '/tasks' ||
+      location.startsWith('/tasks/') ||
+      location == '/history';
+}
+
+class _RouterRefreshNotifier extends ChangeNotifier {
+  _RouterRefreshNotifier(Ref ref) {
+    ref.listen<AuthState>(authControllerProvider, (AuthState? previous, AuthState next) {
+      notifyListeners();
+    });
+  }
+
+  String? redirect(Ref ref, GoRouterState state) {
+    final AuthState auth = ref.read(authControllerProvider);
+    final String location = state.matchedLocation;
+
+    if (auth.status == AuthStatus.initializing) {
+      return location == '/splash' ? null : '/splash';
+    }
+
+    final bool onLogin = location == '/login';
+    final bool onRecovery =
+        location == '/forgot-password' || location == '/reset-password';
+    // A scanned /f/{token} deep link resolves anonymously, so show the facility card
+    // even before sign-in. Reporting from there still requires authentication.
+    final bool onFacility = location.startsWith('/facilities/');
+    if (!auth.isAuthenticated) {
+      return onLogin || onRecovery || onFacility ? null : '/login';
+    }
+
+    if (onLogin || onRecovery || location == '/splash') {
+      return homeLocationFor(auth);
+    }
+
+    final List<String> roles = auth.user?.roles ?? const <String>[];
+    if (!roles.contains('Student') && !roles.contains('Technician')) {
+      return location == '/unsupported' ? null : '/unsupported';
+    }
+    if (roles.contains('Technician')) {
+      if (location.startsWith('/reports/')) {
+        return '/tasks/${location.split('/').last}';
+      }
+      if (_isStudentOnlyLocation(location)) return homeLocationFor(auth);
+    } else if (_isTechnicianOnlyLocation(location)) {
+      if (location.startsWith('/tasks/')) {
+        return '/reports/${location.split('/').last}';
+      }
+      return homeLocationFor(auth);
+    }
+    return null;
+  }
+}
+
+final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
+  final _RouterRefreshNotifier notifier = _RouterRefreshNotifier(ref);
+
+  final GoRouter router = GoRouter(
+    navigatorKey: _rootNavigatorKey,
+    initialLocation: '/splash',
+    refreshListenable: notifier,
+    redirect: (BuildContext context, GoRouterState state) => notifier.redirect(ref, state),
+    routes: <RouteBase>[
+      GoRoute(
+        path: '/splash',
+        builder: (BuildContext context, GoRouterState state) => const SplashScreen(),
+      ),
+      GoRoute(
+        path: '/login',
+        builder: (BuildContext context, GoRouterState state) => const LoginScreen(),
+      ),
+      GoRoute(
+        path: '/forgot-password',
+        builder: (BuildContext context, GoRouterState state) =>
+            const ForgotPasswordScreen(),
+      ),
+      GoRoute(
+        path: '/reset-password',
+        builder: (BuildContext context, GoRouterState state) => ResetPasswordScreen(
+          initialToken: state.uri.queryParameters['token'],
+        ),
+      ),
+      GoRoute(
+        path: '/change-password',
+        builder: (BuildContext context, GoRouterState state) =>
+            const ChangePasswordScreen(),
+      ),
+      StatefulShellRoute.indexedStack(
+        builder: (
+          BuildContext context,
+          GoRouterState state,
+          StatefulNavigationShell navigationShell,
+        ) {
+          return AppShell(navigationShell: navigationShell);
+        },
+        branches: <StatefulShellBranch>[
+          StatefulShellBranch(
+            routes: <RouteBase>[
+              GoRoute(
+                path: '/home',
+                builder: (BuildContext context, GoRouterState state) => const HomeScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: <RouteBase>[
+              GoRoute(
+                path: '/reports',
+                builder: (BuildContext context, GoRouterState state) => const ReportsScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: <RouteBase>[
+              GoRoute(
+                path: '/scan',
+                builder: (BuildContext context, GoRouterState state) => const ScanScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: <RouteBase>[
+              GoRoute(
+                path: '/alerts',
+                builder: (BuildContext context, GoRouterState state) => const AlertsScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: <RouteBase>[
+              GoRoute(
+                path: '/profile',
+                builder: (BuildContext context, GoRouterState state) => const ProfileScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: <RouteBase>[
+              GoRoute(
+                path: '/tasks',
+                builder: (BuildContext context, GoRouterState state) =>
+                    const TasksScreen(tab: TechnicianTaskTab.active),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: <RouteBase>[
+              GoRoute(
+                path: '/history',
+                builder: (BuildContext context, GoRouterState state) =>
+                    const TasksScreen(tab: TechnicianTaskTab.history),
+              ),
+            ],
+          ),
+        ],
+      ),
+      GoRoute(
+        path: '/reports/:id',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (BuildContext context, GoRouterState state) {
+          return ReportDetailScreen(reportId: state.pathParameters['id'] ?? '');
+        },
+      ),
+      GoRoute(
+        path: '/tasks/:id',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (BuildContext context, GoRouterState state) {
+          return ReportDetailScreen(reportId: state.pathParameters['id'] ?? '');
+        },
+      ),
+      GoRoute(
+        path: '/unsupported',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (BuildContext context, GoRouterState state) => const Scaffold(
+          body: Center(
+            child: Padding(
+              padding: EdgeInsets.all(32),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Icon(Icons.admin_panel_settings_outlined, size: 44),
+                  SizedBox(height: 16),
+                  Text('Use the web dashboard'),
+                  SizedBox(height: 8),
+                  Text(
+                    'Administrators manage UniFix from the web dashboard.',
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+      GoRoute(
+        path: '/facilities/:token',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (BuildContext context, GoRouterState state) {
+          return FacilityScreen(token: state.pathParameters['token'] ?? '');
+        },
+      ),
+      GoRoute(
+        path: '/report/new',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (BuildContext context, GoRouterState state) {
+          return ReportFormScreen(token: state.uri.queryParameters['token']);
+        },
+      ),
+    ],
+    errorBuilder: (BuildContext context, GoRouterState state) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Page not found')),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(32),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                const Icon(Icons.explore_off_outlined, size: 44),
+                const SizedBox(height: 16),
+                const Text('That page does not exist.'),
+                const SizedBox(height: 20),
+                OutlinedButton(
+                  onPressed: () => context.go(
+                        homeLocationFor(ref.read(authControllerProvider)),
+                      ),
+                  child: const Text('Go to home'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    },
+  );
+
+  ref.onDispose(() {
+    notifier.dispose();
+    router.dispose();
+  });
+
+  return router;
+});

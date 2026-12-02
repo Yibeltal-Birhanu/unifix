@@ -1,0 +1,365 @@
+/** Response shapes for the UniFix API (`/api/v1`). */
+
+export type ReportStatus =
+  | 'Submitted'
+  | 'UnderReview'
+  | 'Assigned'
+  | 'InProgress'
+  | 'OnHold'
+  | 'PendingVerification'
+  | 'Resolved'
+  | 'Rejected'
+  | 'Reopened'
+  | 'Withdrawn'
+
+export type Priority = 'Low' | 'Normal' | 'High' | 'Urgent'
+
+export type UserRole = 'Student' | 'Technician' | 'Admin' | 'SuperAdmin'
+
+export interface UniversityRef {
+  id: string
+  name: string
+  code: string
+}
+
+export interface AuthUser {
+  id: string
+  fullName: string
+  email: string
+  roles: UserRole[] | string[]
+  university: UniversityRef | null
+}
+
+export interface AuthResponse {
+  accessToken: string
+  expiresIn: number
+  refreshToken?: string | null
+  user: AuthUser
+}
+
+export interface ProblemDetails {
+  type?: string
+  title?: string
+  status?: number
+  code?: string
+  detail?: string
+  traceId?: string
+  errors?: Record<string, string[]>
+}
+
+export interface Page<T> {
+  items: T[]
+  nextCursor: string | null
+  total: number
+}
+
+export interface BuildingRef {
+  id: string
+  name: string
+  code?: string
+}
+
+export interface CategoryRef {
+  id: string
+  name: string
+  code?: string
+  defaultPriority?: Priority
+}
+
+export interface UserRef {
+  id: string
+  fullName: string
+}
+
+export interface DepartmentRef {
+  id: string
+  name: string
+}
+
+/**
+ * `building` is a plain label on list rows per the API examples, but the
+ * detail contract shows an object. Accept both and normalise in the UI.
+ */
+export interface ReportLocationRef {
+  id: string
+  name: string
+  code?: string
+  building?: string | BuildingRef | null
+}
+
+export interface ReportSummary {
+  id: string
+  referenceNumber: string
+  title: string
+  status: ReportStatus
+  priority: Priority
+  rowVersion?: string
+  submittedAt: string
+  dueAt: string | null
+  isOverdue: boolean
+  location: ReportLocationRef | null
+  category: CategoryRef | null
+  assignee: UserRef | null
+  department: DepartmentRef | null
+}
+
+export interface ReportMedia {
+  id: string
+  kind: 'Problem' | 'Completion' | string
+  url: string
+  contentType: string
+  width?: number | null
+  height?: number | null
+}
+
+export interface TimelineEntry {
+  at: string
+  oldStatus: ReportStatus | null
+  newStatus: ReportStatus
+  by: string | null
+  note: string | null
+}
+
+/** Internal work notes and time logs exposed to admins during verification. */
+export interface WorkUpdate {
+  id: string
+  type: string
+  description: string
+  statusFrom: ReportStatus | null
+  statusTo: ReportStatus | null
+  minutesSpent: number | null
+  isInternal: boolean
+  createdAt: string
+  author: string | UserRef | null
+}
+
+export interface ReportFeedback {
+  rating: number
+  comment: string | null
+  submittedAt?: string | null
+}
+
+export interface ReportDetail {
+  id: string
+  referenceNumber: string
+  title: string
+  description: string
+  status: ReportStatus
+  priority: Priority
+  rowVersion: string
+  submittedAt: string
+  firstResponseAt: string | null
+  dueAt: string | null
+  resolvedAt: string | null
+  isOverdue: boolean
+  location: ReportLocationRef | null
+  category: CategoryRef | null
+  reporter: UserRef | null
+  department: DepartmentRef | null
+  assignee: UserRef | null
+  media: ReportMedia[]
+  timeline: TimelineEntry[]
+  feedback?: ReportFeedback | null
+}
+
+export interface Building {
+  id: string
+  name: string
+  code: string
+  addressNote?: string | null
+  isActive: boolean
+}
+
+export interface FacilityLocation {
+  id: string
+  name: string
+  code: string
+  type: string
+  buildingId: string
+  buildingName: string
+  parentLocationId?: string | null
+  floorLabel?: string | null
+  isActive: boolean
+  hasActiveQr: boolean
+}
+
+export interface CreateBuildingPayload {
+  name: string
+  code: string
+  addressNote?: string | null
+}
+
+export interface UpdateBuildingPayload {
+  name?: string | null
+  code?: string | null
+  addressNote?: string | null
+  isActive?: boolean | null
+}
+
+export interface CreateLocationPayload {
+  buildingId: string
+  parentLocationId?: string | null
+  name: string
+  code: string
+  type: string
+  floorLabel?: string | null
+  description?: string | null
+}
+
+export interface UpdateLocationPayload {
+  name?: string | null
+  floorLabel?: string | null
+  description?: string | null
+  isActive?: boolean | null
+}
+
+export interface CreateQrResponse {
+  token: string
+  qrUrl: string
+  qrCodeId: string
+}
+
+export interface QrSummary {
+  qrCodeId: string
+  tokenHint: string
+  createdAt: string
+  revokedAt: string | null
+  revokeReason: string | null
+}
+
+export interface Facility {
+  locationId: string
+  name: string
+  code: string
+  type: string
+  floor: string | null
+  building: BuildingRef
+  university: UniversityRef
+  categories: CategoryRef[]
+}
+
+export interface Category {
+  id: string
+  name: string
+  code: string
+  defaultPriority: Priority
+  slaHours: number
+}
+
+/** Identity administration (week 1). */
+
+export interface UserDetail {
+  id: string
+  fullName: string
+  email: string
+  roles: UserRole[]
+  isActive: boolean
+  mustChangePassword: boolean
+  failedLoginCount: number
+  lockedUntil: string | null
+  lastLoginAt: string | null
+  university: UniversityRef | null
+  departmentId: string | null
+}
+
+export interface University {
+  id: string
+  name: string
+  code: string
+  timezone: string
+  isActive: boolean
+  createdAt: string
+}
+
+export interface CreateUserPayload {
+  fullName: string
+  email: string
+  password: string
+  roles: UserRole[]
+  studentId?: string | null
+  phone?: string | null
+  universityId?: string | null
+  departmentId?: string | null
+}
+
+export interface UpdateUserPayload {
+  fullName?: string | null
+  phone?: string | null
+  isActive?: boolean | null
+  roles?: UserRole[] | null
+  newPassword?: string | null
+  departmentId?: string | null
+}
+
+export interface CreateUniversityPayload {
+  name: string
+  code: string
+  timezone?: string | null
+}
+
+/** Week 4 administration. */
+
+export interface Department {
+  id: string
+  name: string
+  code: string
+}
+
+export interface StatusCount {
+  status: ReportStatus
+  count: number
+}
+
+export interface TrendPoint {
+  date: string
+  submitted: number
+  resolved: number
+}
+
+export interface Overview {
+  submittedToday: number
+  open: number
+  overdue: number
+  resolvedThisWeek: number
+  averageResolutionHours: number
+  byStatus: StatusCount[]
+  last7Days: TrendPoint[]
+  satisfaction: { average: number; count: number }
+}
+
+export interface AssignReportPayload {
+  technicianId: string
+  departmentId: string | null
+  priority?: Priority | null
+  note?: string | null
+  rowVersion: string
+}
+
+export interface ChangeStatusPayload {
+  to: ReportStatus
+  note?: string | null
+  rowVersion: string
+  evidenceMediaIds?: string[]
+}
+
+/** Query accepted by the dedicated admin verification queue endpoint. */
+export interface VerificationQueueQuery {
+  limit?: number
+  cursor?: string | null
+  buildingId?: string | null
+  categoryId?: string | null
+  priority?: string | null
+  q?: string | null
+}
+
+/** Shared by POST /reports/{id}/resolve and /return-to-work. */
+export interface VerificationDecisionPayload {
+  note?: string
+  rowVersion: string
+}
+
+export interface SetPriorityPayload {
+  priority: Priority
+  reason: string
+  rowVersion: string
+}

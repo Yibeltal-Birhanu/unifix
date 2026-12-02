@@ -1,0 +1,70 @@
+import 'dart:async';
+
+import 'package:app_links/app_links.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import 'core/router.dart';
+import 'core/theme.dart';
+
+class UniFixApp extends ConsumerStatefulWidget {
+  const UniFixApp({super.key});
+
+  @override
+  ConsumerState<UniFixApp> createState() => _UniFixAppState();
+}
+
+class _UniFixAppState extends ConsumerState<UniFixApp> {
+  final AppLinks _links = AppLinks();
+  StreamSubscription<Uri>? _subscription;
+
+  @override
+  void initState() {
+    super.initState();
+    _handleInitialLink();
+    _subscription = _links.uriLinkStream.listen(
+      _handleLink,
+      onError: (Object _) {
+        // A malformed link must not take down the app.
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _subscription?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _handleInitialLink() async {
+    try {
+      final Uri? uri = await _links.getInitialLink();
+      if (uri != null) _handleLink(uri);
+    } catch (_) {
+      // Deep links are optional on platforms that do not support them.
+    }
+  }
+
+  void _handleLink(Uri uri) {
+    if (kIsWeb) return;
+    final List<String> segments = uri.pathSegments;
+    final int index = segments.indexOf('f');
+    if (index < 0 || index + 1 >= segments.length) return;
+    final String token = segments[index + 1];
+    if (token.isEmpty) return;
+    ref.read(routerProvider).go('/facilities/${Uri.encodeComponent(token)}');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final GoRouter router = ref.watch(routerProvider);
+    return MaterialApp.router(
+      title: 'UniFix',
+      debugShowCheckedModeBanner: false,
+      theme: buildAppTheme(),
+      routerConfig: router,
+    );
+  }
+}

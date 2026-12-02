@@ -1,0 +1,1162 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:uuid/uuid.dart';
+
+import '../../core/api/api_exception.dart';
+import '../../core/storage/report_draft.dart';
+import '../../core/theme.dart';
+import '../../core/utils/status_labels.dart';
+import '../../models/duplicate_hint.dart';
+import '../../models/facility.dart';
+import '../../models/report.dart';
+import '../../providers/auth_providers.dart';
+import '../../providers/report_providers.dart';
+import '../../widgets/common.dart';
+
+class _PickedPhoto {
+  const _PickedPhoto({
+    required this.bytes,
+    required this.name,
+    required this.contentType,
+    this.path,
+  });
+
+  final Uint8List bytes;
+  final String name;
+  final String contentType;
+  final String? path;
+}
+
+class ReportFormScreen extends ConsumerStatefulWidget {
+  const ReportFormScreen({super.key, this.token});
+
+  final String? token;
+
+  @override
+  ConsumerState<ReportFormScreen> createState() => _ReportFormScreenState();
+}
+
+class _ReportFormScreenState extends ConsumerState<ReportFormScreen> {
+  static const int _maxPhotos = 5;
+  static const int _maxPhotoBytes = 10 * 1024 * 1024;
+
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  final TextEditingController _titleController = TextEditingController();
+  final TextEditingController _descriptionController = TextEditingController();
+  final ImagePicker _picker = ImagePicker();
+  final ReportDraftStore _drafts = const ReportDraftStore();
+
+  late String _idempotencyKey;
+
+  bool _loading = true;
+  Object? _loadError;
+
+  Facility? _facility;
+  List<Category> _categories = const <Category>[];
+  List<Building> _buildings = const <Building>[];
+  List<LocationItem> _locations = const <LocationItem>[];
+  bool _locationsLoading = false;
+  Object? _locationsError;
+
+  Category? _category;
+  Building? _building;
+  LocationItem? _location;
+  String _priority = 'Normal';
+  bool _priorityTouched = false;
+
+  final List<_PickedPhoto> _photos = <_PickedPhoto>[];
+
+  DuplicateHint? _duplicateHint;
+  bool _checkingDuplicate = false;
+  int _duplicateRequest = 0;
+  bool _restoringDraft = false;
+
+  bool _attemptedSubmit = false;
+  bool _submitting = false;
+  int _uploadedPhotos = 0;
+  double _currentPhotoProgress = 0;
+  ApiException? _submitError;
+
+  bool get _isScanned => widget.token != null;
+
+  @override
+  void initState() {
+    super.initState();
+    _idempotencyKey = const Uuid().v4();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _titleController.dispose();
+    _descriptionController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _loadError = null;
+    });
+    try {
+      final api = ref.read(apiClientProvider);
+      if (_isScanned) {
+        final Facility facility = await api.facility(widget.token!);
+        if (!mounted) return;
+        setState(() {
+          _facility = facility;
+          _categories = facility.categories;
+          _loading = false;
+        });
+      } else {
+        final List<Category> categories = await api.categories();
+        final List<Building> buildings = await api.buildings();
+        if (!mounted) return;
+        setState(() {
+          _categories = categories;
+          _buildings = buildings;
+          _loading = false;
+        });
+      }
+      await _restoreDraft();
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _loadError = error;
+      });
+    }
+  }
+
+  /// Restores text, selections, photos and the original idempotency key. A draft
+  /// belonging to a different QR token is ignored so a stale room cannot leak in.
+  Future<void> _restoreDraft() async {
+    final ReportDraft? draft = await _drafts.read();
+    if (draft == null || draft.token != widget.token || !mounted) return;
+
+    setState(() {
+      _restoringDraft = true;
+      if (draft.idempotencyKey.isNotEmpty) _idempotencyKey = draft.idempotencyKey;
+      _titleController.text = draft.title;
+      _descriptionController.text = draft.description;
+      _priority = draft.priority;
+      _priorityTouched = draft.priorityTouched;
+      _category = _categories.where((Category c) => c.id == draft.categoryId).cast<Category?>().firstOrNull;
+    });
+
+    final List<_PickedPhoto> restored = <_PickedPhoto>[];
+    for (final String path in draft.photos) {
+      final File file = File(path);
+      if (!file.existsSync()) continue;
+      final String name = file.path.split(Platform.pathSeparator).last;
+      restored.add(
+        _PickedPhoto(
+          bytes: await file.readAsBytes(),
+          name: name.replaceFirst(RegExp(r'^\d+_'), ''),
+          contentType: _contentTypeFor(name),
+          path: path,
+        ),
+      );
+    }
+
+    if (!_isScanned && draft.buildingId != null) {
+      final Building? building =
+          _buildings.where((Building b) => b.id == draft.buildingId).cast<Building?>().firstOrNull;
+      if (building != null) {
+        await _onBuildingChanged(building, restoring: true);
+        if (mounted) {
+          setState(() {
+            _location = _locations
+                .where((LocationItem l) => l.id == draft.locationId)
+                .cast<LocationItem?>()
+                .firstOrNull;
+          });
+        }
+      }
+    }
+
+    if (!mounted) return;
+    setState(() {
+      _photos
+        ..clear()
+        ..addAll(restored);
+      _restoringDraft = false;
+    });
+    _checkDuplicate();
+    _showMessage('Draft restored. Your photos and details are back.');
+  }
+
+  Future<void> _saveDraft() async {
+    if (_restoringDraft) return;
+    await _drafts.write(
+      ReportDraft(
+        idempotencyKey: _idempotencyKey,
+        token: widget.token,
+        title: _titleController.text,
+        description: _descriptionController.text,
+        categoryId: _category?.id,
+        buildingId: _building?.id,
+        locationId: _isScanned ? _facility?.locationId : _location?.id,
+        priority: _priority,
+        priorityTouched: _priorityTouched,
+        photos: _photos
+            .where((_PickedPhoto photo) => photo.path != null)
+            .map((_PickedPhoto photo) => photo.path!)
+            .toList(growable: false),
+      ),
+    );
+  }
+
+  Future<void> _checkDuplicate() async {
+    final String? locationId = _isScanned ? _facility?.locationId : _location?.id;
+    final String? categoryId = _category?.id;
+    final int request = ++_duplicateRequest;
+    if (locationId == null || categoryId == null) {
+      if (mounted) setState(() => _duplicateHint = null);
+      return;
+    }
+    if (mounted) setState(() => _checkingDuplicate = true);
+    try {
+      final DuplicateHint hint = await ref.read(apiClientProvider).duplicateHint(
+            locationId: locationId,
+            categoryId: categoryId,
+          );
+      if (!mounted || request != _duplicateRequest) return;
+      setState(() {
+        _duplicateHint = hint;
+        _checkingDuplicate = false;
+      });
+    } catch (_) {
+      if (mounted && request == _duplicateRequest) {
+        setState(() => _checkingDuplicate = false);
+      }
+    }
+  }
+
+  void _showMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _onBuildingChanged(Building? building, {bool restoring = false}) async {
+    if (building == null) return;
+    setState(() {
+      _building = building;
+      _location = null;
+      _locations = const <LocationItem>[];
+      _locationsError = null;
+      _locationsLoading = true;
+    });
+    try {
+      final List<LocationItem> locations = await ref
+          .read(apiClientProvider)
+          .locations(buildingId: building.id);
+      if (!mounted) return;
+      setState(() {
+        _locations = locations;
+        _locationsLoading = false;
+      });
+      if (!restoring) await _saveDraft();
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _locationsLoading = false;
+        _locationsError = error;
+      });
+    }
+  }
+
+  Future<void> _retryLocations() async {
+    final Building? building = _building;
+    if (building == null) return;
+    await _onBuildingChanged(building);
+  }
+
+  void _selectCategory(Category category) {
+    setState(() {
+      _category = category;
+      if (!_priorityTouched) {
+        _priority = priorityOrder.contains(category.defaultPriority)
+            ? category.defaultPriority
+            : 'Normal';
+      }
+    });
+    _saveDraft();
+    _checkDuplicate();
+  }
+
+  Future<void> _addPhoto() async {
+    if (_photos.length >= _maxPhotos) {
+      _showMessage('You can add up to $_maxPhotos photos.');
+      return;
+    }
+    final ImageSource? source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      builder: (BuildContext sheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                ListTile(
+                  leading: const Icon(Icons.photo_camera_outlined),
+                  title: const Text('Take a photo'),
+                  onTap: () => Navigator.of(sheetContext).pop(ImageSource.camera),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.photo_library_outlined),
+                  title: const Text('Choose from gallery'),
+                  onTap: () => Navigator.of(sheetContext).pop(ImageSource.gallery),
+                ),
+                const SizedBox(height: 8),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    if (source == null || !mounted) return;
+    await _pickPhoto(source);
+  }
+
+  Future<void> _pickPhoto(ImageSource source) async {
+    try {
+      final XFile? file = await _picker.pickImage(
+        source: source,
+        maxWidth: 1600,
+        imageQuality: 85,
+      );
+      if (file == null) return;
+      final Uint8List bytes = await file.readAsBytes();
+      if (bytes.lengthInBytes > _maxPhotoBytes) {
+        _showMessage('That photo is larger than 10 MB. Choose a smaller one.');
+        return;
+      }
+      if (!mounted) return;
+      if (_photos.length >= _maxPhotos) {
+        _showMessage('You can add up to $_maxPhotos photos.');
+        return;
+      }
+      final String name = file.name.isEmpty ? 'photo.jpg' : file.name;
+      final String path = await _drafts.savePhoto(bytes, name);
+      if (!mounted) return;
+      setState(() {
+        _photos.add(
+          _PickedPhoto(
+            bytes: bytes,
+            name: name,
+            contentType: _contentTypeFor(name),
+            path: path,
+          ),
+        );
+      });
+      _saveDraft();
+    } catch (_) {
+      _showMessage('Could not add that photo. Try another one.');
+    }
+  }
+
+  String _contentTypeFor(String name) {
+    final String lower = name.toLowerCase();
+    if (lower.endsWith('.png')) return 'image/png';
+    if (lower.endsWith('.webp')) return 'image/webp';
+    return 'image/jpeg';
+  }
+
+  Future<void> _submit() async {
+    FocusScope.of(context).unfocus();
+    if (_submitting) return;
+
+    setState(() => _attemptedSubmit = true);
+    final bool formValid = _formKey.currentState?.validate() ?? false;
+    final bool categoryValid = _category != null;
+    final bool locationValid = _isScanned ? _facility != null : _location != null;
+    if (!formValid || !categoryValid || !locationValid) return;
+
+    setState(() {
+      _submitting = true;
+      _submitError = null;
+      _uploadedPhotos = 0;
+      _currentPhotoProgress = 0;
+    });
+
+    final api = ref.read(apiClientProvider);
+    final String locationId = _isScanned ? _facility!.locationId : _location!.id;
+
+    CreatedReport created;
+    try {
+      created = await api.createReport(
+        title: _titleController.text,
+        categoryId: _category!.id,
+        locationId: locationId,
+        description: _descriptionController.text,
+        priority: _priority,
+        idempotencyKey: _idempotencyKey,
+        qrToken: widget.token,
+      );
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _submitting = false;
+        _submitError = _friendlySubmitError(error);
+      });
+      return;
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _submitting = false;
+        _submitError = ApiException(
+          message: 'The report could not be submitted. Please try again.',
+        );
+      });
+      return;
+    }
+
+    bool photosFailed = false;
+    for (int i = 0; i < _photos.length; i++) {
+      final _PickedPhoto photo = _photos[i];
+      try {
+        await api.uploadReportImage(
+          reportId: created.id,
+          bytes: photo.bytes,
+          filename: photo.name,
+          contentType: photo.contentType,
+          onProgress: (int sent, int total) {
+            if (!mounted || total <= 0) return;
+            setState(() => _currentPhotoProgress = sent / total);
+          },
+        );
+        if (!mounted) return;
+        setState(() {
+          _uploadedPhotos = i + 1;
+          _currentPhotoProgress = 0;
+        });
+      } on ApiException catch (error) {
+        photosFailed = true;
+        if (mounted) {
+          setState(() => _submitError = error);
+        }
+        break;
+      } catch (_) {
+        photosFailed = true;
+        break;
+      }
+    }
+
+    for (final _PickedPhoto photo in _photos) {
+      if (photo.path != null) await _drafts.removePhoto(photo.path!);
+    }
+    await _drafts.clear();
+
+    if (!mounted) return;
+    ref.invalidate(homeSummaryProvider);
+    ref.invalidate(reportsProvider);
+    await _showSuccessSheet(created, photosFailed: photosFailed);
+  }
+
+  ApiException _friendlySubmitError(ApiException error) {
+    if (error.isNetwork) {
+      return ApiException(
+        message: 'No connection. Your details are still here. Try again when you are back online.',
+        isNetwork: true,
+      );
+    }
+    if (error.code == 'location_mismatch') {
+      return ApiException(
+        message: 'The room on this form has changed. Scan the QR code again and resubmit.',
+        statusCode: error.statusCode,
+        code: error.code,
+      );
+    }
+    if (error.code == 'duplicate_idempotency_key') {
+      return ApiException(
+        message: 'This report was already submitted. Check My Reports for it.',
+        statusCode: error.statusCode,
+        code: error.code,
+      );
+    }
+    if (error.statusCode == 429) {
+      return ApiException(
+        message: 'Too many reports in a short time. Please wait a little and try again.',
+        statusCode: 429,
+      );
+    }
+    return error;
+  }
+
+  Future<void> _showSuccessSheet(CreatedReport report, {required bool photosFailed}) {
+    return showModalBottomSheet<void>(
+      context: context,
+      isDismissible: false,
+      enableDrag: false,
+      builder: (BuildContext sheetContext) {
+        return PopScope(
+          canPop: false,
+          child: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Center(
+                    child: Container(
+                      width: 64,
+                      height: 64,
+                      decoration: BoxDecoration(
+                        color: AppColors.success.withValues(alpha: 0.10),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(Icons.check_rounded,
+                          color: AppColors.success, size: 36),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Report submitted',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'The maintenance office has received it.',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context)
+                        .textTheme
+                        .bodySmall
+                        ?.copyWith(color: AppColors.muted),
+                  ),
+                  const SizedBox(height: 20),
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: AppColors.background,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: Column(
+                      children: <Widget>[
+                        Text(
+                          'Your reference number',
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodySmall
+                              ?.copyWith(color: AppColors.muted),
+                        ),
+                        const SizedBox(height: 6),
+                        SelectableText(
+                          report.referenceNumber,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 21,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.primary,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (photosFailed) ...<Widget>[
+                    const SizedBox(height: 14),
+                    const InlineMessage(
+                      message:
+                          'The report was submitted, but some photos could not be uploaded. The office can still see your description.',
+                      icon: Icons.image_not_supported_outlined,
+                      tone: InlineTone.warning,
+                    ),
+                  ],
+                  const SizedBox(height: 20),
+                  FilledButton(
+                    onPressed: () {
+                      Navigator.of(sheetContext).pop();
+                      context.go('/reports/${report.id}');
+                    },
+                    child: const Text('Track this report'),
+                  ),
+                  const SizedBox(height: 4),
+                  TextButton(
+                    onPressed: () {
+                      Navigator.of(sheetContext).pop();
+                      context.go('/home');
+                    },
+                    child: const Text('Back to home'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: !_submitting,
+      child: Scaffold(
+        appBar: AppBar(
+          leading: IconButton(
+            tooltip: 'Back',
+            icon: const Icon(Icons.arrow_back_rounded),
+            onPressed: _submitting
+                ? null
+                : () {
+                    if (context.canPop()) {
+                      context.pop();
+                    } else {
+                      context.go('/home');
+                    }
+                  },
+          ),
+          title: const Text('Report a problem'),
+        ),
+        body: _loading
+            ? const _FormSkeleton()
+            : _loadError != null
+                ? ApiErrorView(error: _loadError!, onRetry: _load)
+                : _buildForm(context),
+      ),
+    );
+  }
+
+  Widget _buildForm(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final double totalUploadProgress = _photos.isEmpty
+        ? 0
+        : (_uploadedPhotos + _currentPhotoProgress) / _photos.length;
+
+    return Form(
+      key: _formKey,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+        children: <Widget>[
+          SectionCard(
+            title: 'Location',
+            child: _isScanned ? _scannedLocation(context) : _manualLocation(context),
+          ),
+          const SizedBox(height: 12),
+          SectionCard(
+            title: 'Problem',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                TextFormField(
+                  controller: _titleController,
+                  maxLength: 160,
+                  textInputAction: TextInputAction.next,
+                  textCapitalization: TextCapitalization.sentences,
+                  enabled: !_submitting,
+                  onChanged: (_) => _saveDraft(),
+                  decoration: const InputDecoration(
+                    labelText: 'Title',
+                    hintText: 'For example: Projector does not turn on',
+                  ),
+                  validator: (String? value) {
+                    final String title = (value ?? '').trim();
+                    if (title.length < 5) {
+                      return 'Enter at least 5 characters.';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 12),
+                Text('Category', style: theme.textTheme.labelMedium),
+                const SizedBox(height: 8),
+                if (_categories.isEmpty)
+                  const InlineMessage(
+                    message: 'No categories are available for this location yet.',
+                    icon: Icons.info_outline_rounded,
+                    tone: InlineTone.warning,
+                  )
+                else
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: <Widget>[
+                      for (final Category category in _categories)
+                        ChoiceChip(
+                          label: Text(category.name),
+                          selected: _category?.id == category.id,
+                          showCheckmark: false,
+                          onSelected: _submitting
+                              ? null
+                              : (_) => _selectCategory(category),
+                        ),
+                    ],
+                  ),
+                if (_attemptedSubmit && _category == null) ...<Widget>[
+                  const SizedBox(height: 6),
+                  Text(
+                    'Choose a category.',
+                    style: TextStyle(color: AppColors.danger, fontSize: 12),
+                  ),
+                ],
+                if (_checkingDuplicate) ...<Widget>[
+                  const SizedBox(height: 10),
+                  const LinearProgressIndicator(minHeight: 3),
+                ],
+                if (_duplicateHint?.hasOpenReport == true) ...<Widget>[
+                  const SizedBox(height: 10),
+                  InlineMessage(
+                    message: _duplicateHint!.openCount == 1
+                        ? 'You already have an open report for this room and category (${_duplicateHint!.latestReferenceNumber ?? 'see My Reports'}). You can still submit a new one.'
+                        : 'You already have ${_duplicateHint!.openCount} open reports for this room and category. You can still submit a new one.',
+                    icon: Icons.info_outline_rounded,
+                    tone: InlineTone.warning,
+                  ),
+                ],
+                const SizedBox(height: 18),
+                TextFormField(
+                  controller: _descriptionController,
+                  minLines: 4,
+                  maxLines: 7,
+                  maxLength: 4000,
+                  textCapitalization: TextCapitalization.sentences,
+                  enabled: !_submitting,
+                  onChanged: (_) => _saveDraft(),
+                  decoration: const InputDecoration(
+                    labelText: 'Description',
+                    hintText: 'What is wrong? Add details that help the technician.',
+                    alignLabelWithHint: true,
+                  ),
+                  validator: (String? value) {
+                    final String description = (value ?? '').trim();
+                    if (description.length < 10) {
+                      return 'Describe the problem in at least 10 characters.';
+                    }
+                    return null;
+                  },
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          SectionCard(
+            title: 'Photos',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  'Optional. Add up to $_maxPhotos photos, each under 10 MB.',
+                  style: theme.textTheme.bodySmall?.copyWith(color: AppColors.muted),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: <Widget>[
+                    for (int i = 0; i < _photos.length; i++)
+                      _PhotoThumb(
+                        photo: _photos[i],
+                        index: i,
+                        enabled: !_submitting,
+                        onRemove: () {
+                          final String? path = _photos[i].path;
+                          if (path != null) _drafts.removePhoto(path);
+                          setState(() => _photos.removeAt(i));
+                          _saveDraft();
+                        },
+                      ),
+                    if (_photos.length < _maxPhotos)
+                      _AddPhotoTile(
+                        enabled: !_submitting,
+                        onTap: _addPhoto,
+                        count: _photos.length,
+                        max: _maxPhotos,
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          SectionCard(
+            title: 'Priority',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: <Widget>[
+                    for (final String priority in priorityOrder)
+                      ChoiceChip(
+                        label: Text(priorityInfoFor(priority).label),
+                        selected: _priority == priority,
+                        showCheckmark: false,
+                        onSelected: _submitting
+                            ? null
+                            : (_) {
+                                setState(() {
+                                  _priority = priority;
+                                  _priorityTouched = true;
+                                });
+                                _saveDraft();
+                              },
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  priorityDescription(_priority),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: AppColors.ink,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  _category != null && !_priorityTouched
+                      ? 'Default for ${_category!.name}. Raise it if the problem is serious.'
+                      : 'Raise the priority if the problem is serious or unsafe.',
+                  style: theme.textTheme.bodySmall?.copyWith(color: AppColors.muted),
+                ),
+              ],
+            ),
+          ),
+          if (_submitError != null) ...<Widget>[
+            const SizedBox(height: 16),
+            InlineMessage(
+              message: _submitError!.message,
+              icon: _submitError!.isNetwork
+                  ? Icons.wifi_off_rounded
+                  : Icons.error_outline_rounded,
+              tone: InlineTone.error,
+            ),
+          ],
+          if (_submitting) ...<Widget>[
+            const SizedBox(height: 16),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      _photos.isEmpty || _uploadedPhotos == 0
+                          ? 'Submitting report...'
+                          : 'Uploading photo ${_uploadedPhotos + 1} of ${_photos.length}...',
+                      style: theme.textTheme.bodySmall,
+                    ),
+                    const SizedBox(height: 10),
+                    LinearProgressIndicator(
+                      value: _photos.isEmpty ? null : totalUploadProgress.clamp(0.0, 1.0),
+                      minHeight: 6,
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(height: 20),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: _submitting ? null : _submit,
+              icon: _submitting
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                          strokeWidth: 2.2, color: Colors.white),
+                    )
+                  : const Icon(Icons.send_rounded, size: 20),
+              label: Text(_submitting ? 'Submitting...' : 'Submit report'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _scannedLocation(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            color: AppColors.primary.withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: const Icon(Icons.place_outlined, color: AppColors.primary, size: 21),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                _facility?.buildingAndRoom ?? 'Scanned location',
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+              const SizedBox(height: 2),
+              Row(
+                children: <Widget>[
+                  const Icon(Icons.lock_outline_rounded,
+                      size: 13, color: AppColors.muted),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(
+                      'This location comes from the QR code and cannot be changed.',
+                      style: Theme.of(context)
+                          .textTheme
+                          .bodySmall
+                          ?.copyWith(color: AppColors.muted),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _manualLocation(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(
+          'Choose where the problem is.',
+          style: Theme.of(context)
+              .textTheme
+              .bodySmall
+              ?.copyWith(color: AppColors.muted),
+        ),
+        const SizedBox(height: 12),
+        DropdownButtonFormField<Building>(
+          initialValue: _building,
+          isExpanded: true,
+          decoration: const InputDecoration(
+            labelText: 'Building',
+            prefixIcon: Icon(Icons.business_outlined),
+          ),
+          hint: const Text('Select a building'),
+          items: <DropdownMenuItem<Building>>[
+            for (final Building building in _buildings)
+              DropdownMenuItem<Building>(
+                value: building,
+                child: Text(building.name, overflow: TextOverflow.ellipsis),
+              ),
+          ],
+          onChanged: _submitting ? null : _onBuildingChanged,
+        ),
+        const SizedBox(height: 12),
+        DropdownButtonFormField<LocationItem>(
+          key: ValueKey<String>('room-${_building?.id ?? 'none'}'),
+          initialValue: _location,
+          isExpanded: true,
+          decoration: const InputDecoration(
+            labelText: 'Room',
+            prefixIcon: Icon(Icons.meeting_room_outlined),
+          ),
+          hint: Text(
+            _building == null ? 'Select a building first' : 'Select a room',
+          ),
+          items: <DropdownMenuItem<LocationItem>>[
+            for (final LocationItem location in _locations)
+              DropdownMenuItem<LocationItem>(
+                value: location,
+                child: Text(
+                  location.code.isEmpty
+                      ? location.name
+                      : '${location.name} (${location.code})',
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+          ],
+          onChanged: _submitting || _locationsLoading
+              ? null
+              : (LocationItem? value) {
+                  setState(() => _location = value);
+                  _saveDraft();
+                  _checkDuplicate();
+                },
+        ),
+        if (_locationsLoading) ...<Widget>[
+          const SizedBox(height: 10),
+          const LinearProgressIndicator(minHeight: 3),
+        ],
+        if (_locationsError != null) ...<Widget>[
+          const SizedBox(height: 10),
+          ApiErrorView(
+            error: _locationsError!,
+            compact: true,
+            onRetry: _retryLocations,
+          ),
+        ],
+        if (!_locationsLoading &&
+            _locationsError == null &&
+            _building != null &&
+            _locations.isEmpty) ...<Widget>[
+          const SizedBox(height: 8),
+          Text(
+            'No rooms are listed for this building.',
+            style: Theme.of(context)
+                .textTheme
+                .bodySmall
+                ?.copyWith(color: AppColors.muted),
+          ),
+        ],
+        if (_attemptedSubmit && _location == null) ...<Widget>[
+          const SizedBox(height: 6),
+          Text(
+            'Choose a room.',
+            style: TextStyle(color: AppColors.danger, fontSize: 12),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _PhotoThumb extends StatelessWidget {
+  const _PhotoThumb({
+    required this.photo,
+    required this.index,
+    required this.enabled,
+    required this.onRemove,
+  });
+
+  final _PickedPhoto photo;
+  final int index;
+  final bool enabled;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: <Widget>[
+        ClipRRect(
+          borderRadius: BorderRadius.circular(10),
+          child: Image.memory(
+            photo.bytes,
+            width: 88,
+            height: 88,
+            fit: BoxFit.cover,
+          ),
+        ),
+        if (enabled)
+          Positioned(
+            top: 2,
+            right: 2,
+            child: Material(
+              color: Colors.black.withValues(alpha: 0.6),
+              shape: const CircleBorder(),
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: onRemove,
+                child: const Padding(
+                  padding: EdgeInsets.all(4),
+                  child: Icon(Icons.close_rounded, size: 16, color: Colors.white),
+                ),
+              ),
+            ),
+          ),
+        Positioned(
+          left: 6,
+          bottom: 6,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            decoration: BoxDecoration(
+              color: Colors.black.withValues(alpha: 0.55),
+              borderRadius: BorderRadius.circular(4),
+            ),
+            child: Text(
+              '${index + 1}',
+              style: const TextStyle(
+                  color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _AddPhotoTile extends StatelessWidget {
+  const _AddPhotoTile({
+    required this.enabled,
+    required this.onTap,
+    required this.count,
+    required this.max,
+  });
+
+  final bool enabled;
+  final VoidCallback onTap;
+  final int count;
+  final int max;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: enabled ? onTap : null,
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        width: 88,
+        height: 88,
+        decoration: BoxDecoration(
+          color: AppColors.background,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: <Widget>[
+            Icon(Icons.add_a_photo_outlined,
+                size: 22,
+                color: enabled ? AppColors.primary : AppColors.muted),
+            const SizedBox(height: 4),
+            Text(
+              '$count of $max',
+              style: TextStyle(fontSize: 11, color: AppColors.muted),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _FormSkeleton extends StatelessWidget {
+  const _FormSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: <Widget>[
+        for (int i = 0; i < 3; i++) ...<Widget>[
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: const <Widget>[
+                  SkeletonBox(width: 90, height: 14),
+                  SizedBox(height: 14),
+                  SkeletonBox(width: double.infinity, height: 48, radius: 8),
+                  SizedBox(height: 12),
+                  SkeletonBox(width: double.infinity, height: 48, radius: 8),
+                ],
+              ),
+            ),
+          ),
+          if (i != 2) const SizedBox(height: 12),
+        ],
+      ],
+    );
+  }
+}

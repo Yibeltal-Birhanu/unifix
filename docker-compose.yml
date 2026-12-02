@@ -1,0 +1,34 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: unifix
+    ports:
+      - "55432:5432"
+    volumes:
+      - unifix-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d unifix"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: src/UniFix.Api/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:5080
+      ConnectionStrings__Default: Host=db;Port=5432;Database=unifix;Username=postgres;Password=postgres
+      Jwt__Key: dev-only-signing-key-change-me-please-32+chars
+    ports:
+      - "5080:5080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  unifix-db:

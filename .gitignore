@@ -1,0 +1,21 @@
+# Build output
+**/bin/
+**/obj/
+**/node_modules/
+**/.dart_tool/
+**/build/
+**/dist/
+web/dist/
+mobile/build/
+
+# Local tooling and secrets
+.tools/
+*.zip
+.env
+.env.local
+media/
+*.user
+
+# OS
+Thumbs.db
+.DS_Store

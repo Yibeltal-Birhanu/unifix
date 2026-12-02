@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/UniFix.Api/UniFix.Api.csproj" />
+    <Project Path="src/UniFix.Application/UniFix.Application.csproj" />
+    <Project Path="src/UniFix.Contracts/UniFix.Contracts.csproj" />
+    <Project Path="src/UniFix.Domain/UniFix.Domain.csproj" />
+    <Project Path="src/UniFix.Infrastructure/UniFix.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/UniFix.IntegrationTests/UniFix.IntegrationTests.csproj" />
+    <Project Path="tests/UniFix.UnitTests/UniFix.UnitTests.csproj" />
+  </Folder>
+</Solution>

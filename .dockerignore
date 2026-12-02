@@ -1,0 +1,10 @@
+.tools/
+**/bin/
+**/obj/
+**/node_modules/
+**/.dart_tool/
+**/build/
+mobile/
+web/
+media/
+*.zip

@@ -44,8 +44,9 @@ Credentials: every seeded account uses `Passw0rd!`.
 ### Week 5 acceptance tracker — 14/14
 
 This tracker covers the technician slice only. It stops at `PendingVerification`;
-Week 6 Slice 1 continues from that state in the tracker below. Student feedback,
-notifications, FCM and offline retry are still later slices. Current verification:
+Week 6 has since completed both the admin verification slice and student feedback in the
+trackers below. Notifications, FCM, deep links and offline retry are still later slices.
+Current verification:
 `dotnet test` 112 unit + 14 integration,
 `flutter analyze`, `flutter test`, `npm run build`, `npm run lint`, plus the
 `week5_workupdates_smoke.ps1`, `week5_workflow_smoke.ps1` and
@@ -73,7 +74,7 @@ notifications, FCM and offline retry are still later slices. Current verificatio
 Admin verification queue and decision flow only. No migration was required: statuses,
 `resolved_at`, `report_history` and queue indexes already exist in `db/schema.sql`.
 Verification: `dotnet test` **112 unit + 14 integration**, `npm run lint`,
-`npm run build`, and `week6_verification_smoke.ps1` (all checks passed).
+`npm run build`, and `scripts/week6_verification_smoke.ps1` (all checks passed).
 
 | # | Week 6 Slice 1 check | Status | Evidence |
 |---|---|---|---|
@@ -99,7 +100,7 @@ prompt once the reporter has answered.
 
 Verification: `dotnet test` **112 unit + 14 integration**, `flutter analyze` (clean),
 `flutter test` **12 tests**, `npm run lint`/`npm run build`, and the extended
-`week6_verification_smoke.ps1` (all checks passed). The mobile web app was also loaded
+`scripts/week6_verification_smoke.ps1` (all checks passed). The mobile web app was also loaded
 in Chrome via CDP: the login screen renders, with no JS exceptions and no startup-error
 notice.
 

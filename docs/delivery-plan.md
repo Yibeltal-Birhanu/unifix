@@ -45,11 +45,10 @@ unifix/
     src/features/
     src/components/
     src/lib/
-  infra/
-    docker-compose.yml
-    Dockerfile.api
-    nginx/
-    github/workflows/ci.yml
+  scripts/                       API smoke harnesses (need a running API)
+  .github/workflows/ci.yml       build + unit/integration/web/mobile checks
+  docker-compose.yml             local API + Postgres stack
+  src/UniFix.Api/Dockerfile      API image used by compose
 ```
 
 One repository, four deliverables. A monorepo is the right call for a three-person team:
@@ -157,8 +156,8 @@ overwrite.
 
 One role-aware Flutter app serves students and technicians; admins stay on the web
 dashboard. Week 5 itself ended at `PendingVerification`; Week 6 Slice 1 now continues
-from that state in the Admin web dashboard. Student feedback, notifications, deep links
-and offline retry remain outside this slice.
+from that state in the Admin web dashboard. Notifications, deep links and offline retry
+remain outside that slice; student feedback was added later in Week 6.
 
 **Exit:** technician takes the assigned report from `Assigned` to
 `PendingVerification` with a completion photo, using only the phone.
@@ -170,10 +169,14 @@ and offline retry remain outside this slice.
 `POST /reports/{id}/resolve` and `POST /reports/{id}/return-to-work` with required
 `rowVersion` and a mandatory reason for the return. No migration was needed.
 
+**Feedback loop (done):** the technician's completion photo, the admin's approval and
+the reporter's 1–5 rating + comment use the existing `submit`, `resolve` and `feedback`
+endpoints. `hasFeedback` on the report list DTO clears the student's prompt after an
+answer. No new table or workflow engine was added.
+
 Remaining slices (not part of Slice 1):
 
 - Reopen (student ≤ 14 days, admin anytime) and the re-triage path.
-- Student feedback (1–5 + comment) after resolution.
 - In-app notifications + badge counts; notification triggers wired to the outbox.
 - FCM push for Android; deep links into the right screen.
 - Offline draft queue with idempotent retry (flagged, can slip to week 7).
@@ -228,10 +231,9 @@ If the schedule slips, cut from the top. Do not cut from the bottom.
 2. CSV export.
 3. FCM push (keep in-app notifications).
 4. Offline draft queue (require connectivity).
-5. Student feedback.
-6. QR label PDF (ship a PNG the admin prints).
-7. Amharic localisation (English only).
-8. Analytics breakdown by department (keep by category and building).
+5. QR label PDF (ship a PNG the admin prints).
+6. Amharic localisation (English only).
+7. Analytics breakdown by department (keep by category and building).
 
 **Never cut:** tenancy isolation, the status machine, history/audit, the technician
 verification step, or permission tests. Those are the product.

@@ -379,6 +379,19 @@ The integration tests connect to the running database via
 They assert cross-tenant FK rejection, append-only `report_history`, and the seeded
 second tenant/SuperAdmin. Stop `UniFix.Api` before rebuilding to avoid locked DLLs.
 
+With the API running and the database seeded, the Week 6 end-to-end smoke lives in the
+repository and creates/deletes its own report:
+
+```powershell
+pwsh -File scripts/week6_verification_smoke.ps1
+# Windows PowerShell instead of PowerShell 7:
+# powershell -File scripts\week6_verification_smoke.ps1
+```
+
+See `scripts/README.md` for environment overrides (API base, database, seed password).
+`.github/workflows/ci.yml` runs the unit, integration, web and mobile checks on every
+push and pull request; smoke scripts run against staging before a demo or pilot release.
+
 ## Notes
 
 - `Jwt:Key` in `appsettings.json` is a development placeholder. Replace it via the

@@ -1,5 +1,7 @@
 # UniFix — Finalized MVP Blueprint
 
+[![CI](https://github.com/Yibeltal-Birhanu/unifix/actions/workflows/ci.yml/badge.svg)](https://github.com/Yibeltal-Birhanu/unifix/actions/workflows/ci.yml)
+
 **Version:** 1.0 (locked)
 **Date:** 2026-11-27
 **Status:** Blueprint locked; prototype implemented through the approved-fix feedback loop (Week 6 Slice 1 + student feedback)
@@ -27,7 +29,7 @@ not by drifting in code.
 | 9 | Auth | JWT access token (15 min) + rotating refresh token (30 days, hashed at rest) | Stateless API, revocable sessions |
 | 10 | QR payload | `https://<host>/f/{token}` — 100-bit opaque token, SHA-256 hashed at rest, revocable | No internal IDs leaked; codes replaceable |
 | 11 | File storage | Object storage (S3-compatible), never in Postgres | Cost, backup size, CDN delivery |
-| 12 | Notifications | In-app notification rows + outbox table; FCM push in week 7 | Don't couple workflow to a push provider |
+| 12 | Notifications | In-app notification rows + outbox table; FCM push is a later enhancement | Don't couple workflow to a push provider |
 | 13 | Delivery | **Walking skeleton in week 1**, then vertical slices | Proves the riskiest integration before polish |
 | 14 | Team assumption | 3 developers (1 backend, 1 Flutter, 1 React/full-stack) + part-time design, 8 weeks | Solo variant documented in the plan |
 
@@ -75,6 +77,8 @@ not by drifting in code.
 | [`db/schema.sql`](db/schema.sql) | Executable PostgreSQL DDL — the single source of truth for the data model |
 | [`db/seed.sql`](db/seed.sql) | WSU reference data, demo users, facilities, QR tokens, demo reports |
 | [`db/migrations/`](db/migrations/) | Idempotent deltas replayed on boot to upgrade an existing prototype database |
+| [`scripts/`](scripts/) | End-to-end API smoke harnesses; `scripts/README.md` lists prerequisites and environment overrides |
+| [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | CI on every push/PR: .NET tests against seeded Postgres, web lint/build, Flutter analyze/test |
 
 Read order for a new developer: this file → `architecture.md` → `domain-model.md` →
 `api.md` → `screens.md` → `db/schema.sql` → `delivery-plan.md` → `testing-and-pilot.md`.
@@ -110,6 +114,10 @@ decisions; the technician's completion photo and the student's "Is the problem s
 feedback now form one closed loop. The remaining Week 6 slices and Weeks 7–8 are still
 blueprint scope. Routes whose features are not built yet render an explicit
 "arrives in week N" placeholder rather than a broken page.
+
+The Week 6 end-to-end smoke is in `scripts/week6_verification_smoke.ps1`, and
+`.github/workflows/ci.yml` runs the unit, integration, web and mobile checks on every
+push and pull request.
 
 ## 3. The one acceptance criterion
 

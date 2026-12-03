@@ -287,15 +287,23 @@ try {
 }
 finally {
   if ($reportId) {
-    $storageKey = Invoke-Psql "select storage_key from report_media where report_id = '$reportId' limit 1;"
-    Invoke-Psql @"
-alter table report_history disable trigger trg_report_history_append_only;
-delete from reports where id = '$reportId';
-alter table report_history enable trigger trg_report_history_append_only;
-"@ | Out-Null
-    if ($storageKey) {
-      $file = Join-Path $MediaRoot ($storageKey -replace '/', '\')
-      if (Test-Path $file) { Remove-Item $file -Force }
+    try {
+      $storageKey = Invoke-Psql "select storage_key from report_media where report_id = '$reportId' limit 1;"
+      Invoke-Psql "alter table report_history disable trigger trg_report_history_append_only;" | Out-Null
+      try {
+        Invoke-Psql "delete from reports where id = '$reportId';" | Out-Null
+      }
+      finally {
+        # Never leave the append-only guard disabled, even if the delete failed.
+        Invoke-Psql "alter table report_history enable trigger trg_report_history_append_only;" | Out-Null
+      }
+      if ($storageKey) {
+        $file = Join-Path $MediaRoot ($storageKey -replace '/', '\')
+        if (Test-Path $file) { Remove-Item $file -Force }
+      }
+    }
+    catch {
+      Write-Warning "Cleanup failed for report $reportId. Re-enable trg_report_history_append_only if it is still disabled. $_"
     }
   }
   if ($null -eq $previousPgPassword) { Remove-Item Env:PGPASSWORD -ErrorAction SilentlyContinue }

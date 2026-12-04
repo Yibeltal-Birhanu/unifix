@@ -174,6 +174,10 @@ class ReportDetailScreen extends ConsumerWidget {
                     ),
                   ),
                 ),
+                if (isTechnician) ...<Widget>[
+                  const SizedBox(height: 12),
+                  TechnicianTaskActions(reportId: reportId, detail: detail),
+                ],
                 const SizedBox(height: 12),
                 SectionCard(
                   title: 'Description',
@@ -292,7 +296,7 @@ class ReportDetailScreen extends ConsumerWidget {
                 ),
                 if (isTechnician) ...<Widget>[
                   const SizedBox(height: 12),
-                  TechnicianTaskActions(reportId: reportId, detail: detail),
+                  TechnicianWorkLog(reportId: reportId),
                 ],
                 if (isStudent && detail.status == 'Resolved') ...<Widget>[
                   const SizedBox(height: 12),

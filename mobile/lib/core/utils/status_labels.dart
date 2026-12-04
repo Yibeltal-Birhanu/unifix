@@ -82,6 +82,22 @@ StatusInfo statusInfoFor(String? rawStatus) {
 
 String statusLabelFor(String? rawStatus) => statusInfoFor(rawStatus).label;
 
+/// One short, action-oriented sentence for the technician's next move.
+///
+/// The list and the detail screen both use this so a task always tells the
+/// technician what to do next instead of only showing a colour.
+String technicianNextStepFor(String? rawStatus) => switch (rawStatus) {
+  'Assigned' => 'Accept the task to start work.',
+  'InProgress' =>
+    'Finish the job, add a completion photo, then send it for approval.',
+  'OnHold' => 'Resume when the part or access is ready.',
+  'PendingVerification' => 'Waiting for the admin to check your fix.',
+  'Resolved' => 'The fix was approved. Nothing else to do.',
+  'Reopened' => 'The problem came back. Contact the office before restarting.',
+  'Rejected' => 'This task was rejected. The office will decide the next step.',
+  _ => 'Open the task to see what happens next.',
+};
+
 /// Statuses that mean the report is still being worked on.
 const List<String> openStatuses = <String>[
   'Submitted',

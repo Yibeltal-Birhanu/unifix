@@ -688,7 +688,15 @@ public static class ReportDetailLoader
 
         var media = report.Media
             .OrderBy(m => m.CreatedAt)
-            .Select(m => new MediaDto(m.Id, m.Kind.ToString(), signer.Sign(m.Id), m.ContentType, m.ByteSize, m.Width, m.Height))
+            .Select(m => new MediaDto(
+                m.Id,
+                m.Kind.ToString(),
+                signer.Sign(m.Id),
+                m.ContentType,
+                m.ByteSize,
+                m.Width,
+                m.Height,
+                m.UploadedById == current.UserId))
             .ToList();
 
         var timeline = report.History

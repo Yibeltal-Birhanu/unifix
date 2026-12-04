@@ -467,7 +467,7 @@ Rules:
   "department": { "id": "…0203", "name": "IT Services" },
   "assignee": { "id": "…0104", "fullName": "Yohannes Tadesse" },
   "media": [
-    { "id": "…", "kind": "Problem", "url": "/api/v1/media/…", "contentType": "image/jpeg", "width": 1600, "height": 1200 }
+    { "id": "…", "kind": "Problem", "url": "/api/v1/media/…", "contentType": "image/jpeg", "width": 1600, "height": 1200, "uploadedByMe": true }
   ],
   "timeline": [
     { "at": "2026-11-25T09:14:03Z", "oldStatus": null, "newStatus": "Submitted", "by": "Hana Mulugeta", "note": "Reported via QR at B-204" },
@@ -679,13 +679,17 @@ resumed. Notes and time logs are written through the work-update endpoints, not 
 ```json
 {
   "id": "…", "kind": "Problem", "url": "/api/v1/media/…/content?expires=…&sig=…",
-  "contentType": "image/jpeg", "width": 1600, "height": 1200, "byteSize": 284133
+  "contentType": "image/jpeg", "width": 1600, "height": 1200, "byteSize": 284133,
+  "uploadedByMe": true
 }
 ```
 
 The server sniffs magic bytes (the declared `Content-Type` is ignored), rejects more
 than 40 MP, strips EXIF/GPS, auto-orients, downscales only when the longest edge
-exceeds 1600 px, and re-encodes to JPEG q82. `url` is an HMAC-signed capability valid
+exceeds 1600 px, and re-encodes to JPEG q82. `uploadedByMe` is computed per caller
+(and per viewer on report detail): only photos the current user uploaded are `true`,
+so the phone submits its own completion evidence instead of a colleague's.
+`url` is an HMAC-signed capability valid
 for 10 minutes; it needs no bearer token, so it works in an `<img>` tag. `GET
 /media/{id}` authorises the caller and 302s to the same URL. Tampering or expiry
 returns `403`; a missing file returns `404 media_missing`.

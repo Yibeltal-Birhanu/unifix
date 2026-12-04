@@ -165,7 +165,8 @@ public sealed record MediaDto(
     string ContentType,
     int ByteSize,
     int? Width,
-    int? Height);
+    int? Height,
+    bool UploadedByMe = false);
 
 public sealed record TimelineEntryDto(DateTime At, string? OldStatus, string NewStatus, string? By, string? Note);
 

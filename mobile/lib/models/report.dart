@@ -86,6 +86,7 @@ class ReportMedia {
     required this.url,
     required this.kind,
     this.contentType,
+    this.uploadedByMe = false,
   });
 
   final String id;
@@ -93,12 +94,18 @@ class ReportMedia {
   final String kind;
   final String? contentType;
 
+  /// True only for photos the signed-in user uploaded. The submit endpoint
+  /// accepts completion evidence from the current technician, never a
+  /// colleague's photo from an earlier visit.
+  final bool uploadedByMe;
+
   factory ReportMedia.fromJson(Map<String, dynamic> json) {
     return ReportMedia(
       id: json['id'] as String? ?? '',
       url: json['url'] as String? ?? '',
       kind: json['kind'] as String? ?? 'Problem',
       contentType: json['contentType'] as String?,
+      uploadedByMe: json['uploadedByMe'] as bool? ?? false,
     );
   }
 }

@@ -95,7 +95,8 @@ public sealed class UploadReportImageHandler
             media.ContentType,
             media.ByteSize,
             media.Width,
-            media.Height);
+            media.Height,
+            UploadedByMe: true);
     }
 
     private static async Task CopyWithLimitAsync(Stream source, Stream destination, int maxBytes, CancellationToken ct)

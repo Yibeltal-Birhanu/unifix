@@ -39,7 +39,7 @@ ThemeData buildAppTheme() {
   );
 
   final RoundedRectangleBorder cardShape = RoundedRectangleBorder(
-    borderRadius: BorderRadius.circular(12),
+    borderRadius: BorderRadius.circular(14),
   );
 
   return ThemeData(

@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../core/api/api_exception.dart';
 import '../../core/theme.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/utils/status_labels.dart';
 import '../../models/report.dart';
 import '../../models/technician.dart';
 import '../../providers/auth_providers.dart';
@@ -39,48 +40,79 @@ class _TechnicianTaskActionsState extends ConsumerState<TechnicianTaskActions> {
   final List<String> _evidenceIds = <String>[];
 
   bool _busy = false;
+  String? _busyLabel;
   String? _error;
+  bool _errorIsStale = false;
   String? _notice;
 
   @override
   void initState() {
     super.initState();
-    _syncExistingEvidence();
+    _evidenceIds.addAll(_mineEvidenceIds(widget.detail));
   }
 
   @override
   void didUpdateWidget(covariant TechnicianTaskActions oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.detail.media.length != widget.detail.media.length) {
-      _syncExistingEvidence();
+    final List<String> next = _mineEvidenceIds(widget.detail);
+    if (!_sameEvidence(next)) {
+      setState(() {
+        _evidenceIds
+          ..clear()
+          ..addAll(next);
+      });
     }
   }
 
-  void _syncExistingEvidence() {
-    final List<String> ids = widget.detail.media
-        .where((ReportMedia media) => media.kind == 'Completion')
+  /// Only this technician's completion photos are valid evidence. The API
+  /// rejects a colleague's photo from an earlier visit, even though it is still
+  /// attached to the report.
+  List<String> _mineEvidenceIds(ReportDetail detail) {
+    return detail.media
+        .where(
+          (ReportMedia media) =>
+              media.kind == 'Completion' && media.uploadedByMe,
+        )
         .map((ReportMedia media) => media.id)
         .where((String id) => id.isNotEmpty)
+        .toSet()
         .toList(growable: false);
-    if (ids.length == _evidenceIds.length &&
-        ids.every((String id) => _evidenceIds.contains(id))) {
-      return;
+  }
+
+  bool _sameEvidence(List<String> ids) {
+    if (ids.length != _evidenceIds.length) return false;
+    return ids.every((String id) => _evidenceIds.contains(id));
+  }
+
+  ReportMedia? _mediaFor(String id) {
+    for (final ReportMedia media in widget.detail.media) {
+      if (media.id == id) return media;
     }
+    return null;
+  }
+
+  void _reload() {
+    if (!mounted) return;
     setState(() {
-      _evidenceIds
-        ..clear()
-        ..addAll(ids);
+      _error = null;
+      _errorIsStale = false;
     });
+    ref.invalidate(reportDetailProvider(widget.reportId));
+    ref.invalidate(workUpdatesProvider(widget.reportId));
+    ref.invalidate(assignmentsProvider);
   }
 
   Future<void> _run(
     Future<void> Function() operation, {
+    String? busyLabel,
     String? successMessage,
   }) async {
-    if (_busy) return;
+    if (_busy || !mounted) return;
     setState(() {
       _busy = true;
+      _busyLabel = busyLabel;
       _error = null;
+      _errorIsStale = false;
       _notice = null;
     });
     try {
@@ -91,18 +123,22 @@ class _TechnicianTaskActionsState extends ConsumerState<TechnicianTaskActions> {
       ref.invalidate(assignmentsProvider);
       setState(() {
         _busy = false;
+        _busyLabel = null;
         if (successMessage != null) _notice = successMessage;
       });
     } on ApiException catch (error) {
       if (!mounted) return;
       setState(() {
         _busy = false;
+        _busyLabel = null;
         _error = error.message;
+        _errorIsStale = error.code == 'stale_row';
       });
     } catch (_) {
       if (!mounted) return;
       setState(() {
         _busy = false;
+        _busyLabel = null;
         _error = 'That action could not be completed. Please try again.';
       });
     }
@@ -112,114 +148,296 @@ class _TechnicianTaskActionsState extends ConsumerState<TechnicianTaskActions> {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final String status = widget.detail.status;
+    final StatusInfo statusInfo = statusInfoFor(status);
     final bool canWork = status == 'InProgress' || status == 'OnHold';
     final bool canSubmit = status == 'InProgress';
+    final String? token = ref.watch(apiClientProvider).accessToken;
+    final Map<String, String>? photoHeaders = token == null
+        ? null
+        : <String, String>{'Authorization': 'Bearer $token'};
 
     return SectionCard(
       title: 'Work actions',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
+          _statusCallout(statusInfo, status),
           if (_error != null) ...<Widget>[
+            const SizedBox(height: 10),
             InlineMessage(
               message: _error!,
               icon: Icons.error_outline_rounded,
               tone: InlineTone.error,
+              actionLabel: _errorIsStale ? 'Refresh' : null,
+              onAction: _errorIsStale ? _reload : null,
             ),
-            const SizedBox(height: 10),
           ],
           if (_notice != null) ...<Widget>[
+            const SizedBox(height: 10),
             InlineMessage(
               message: _notice!,
               icon: Icons.check_circle_outline_rounded,
               tone: InlineTone.success,
             ),
-            const SizedBox(height: 10),
           ],
-          if (status == 'Assigned') ...<Widget>[
+          const SizedBox(height: 14),
+          if (status == 'Assigned')
             FilledButton.icon(
               onPressed: _busy ? null : _accept,
-              icon: const Icon(Icons.play_arrow_rounded),
-              label: const Text('Accept task'),
+              icon: _busy
+                  ? const _ButtonSpinner()
+                  : const Icon(Icons.play_arrow_rounded),
+              label: Text(_busy ? (_busyLabel ?? 'Starting…') : 'Accept task'),
             ),
-          ],
-          if (status == 'OnHold') ...<Widget>[
+          if (status == 'OnHold')
             FilledButton.icon(
               onPressed: _busy ? null : _resume,
-              icon: const Icon(Icons.play_circle_outline_rounded),
-              label: const Text('Resume task'),
+              icon: _busy
+                  ? const _ButtonSpinner()
+                  : const Icon(Icons.play_circle_outline_rounded),
+              label: Text(_busy ? (_busyLabel ?? 'Resuming…') : 'Resume task'),
             ),
-            const SizedBox(height: 8),
-          ],
           if (canWork) ...<Widget>[
-            OutlinedButton.icon(
-              onPressed: _busy ? null : _addNote,
-              icon: const Icon(Icons.note_add_outlined),
-              label: const Text('Add internal note'),
-            ),
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              onPressed: _busy ? null : _logTime,
-              icon: const Icon(Icons.timer_outlined),
-              label: const Text('Log time'),
-            ),
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              onPressed: _busy ? null : _hold,
-              icon: const Icon(Icons.pause_circle_outline_rounded),
-              label: const Text('Put on hold'),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: <Widget>[
+                OutlinedButton.icon(
+                  onPressed: _busy ? null : _addNote,
+                  icon: const Icon(Icons.note_add_outlined, size: 19),
+                  label: const Text('Add note'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: _busy ? null : _logTime,
+                  icon: const Icon(Icons.timer_outlined, size: 19),
+                  label: const Text('Log time'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: _busy ? null : _hold,
+                  icon: const Icon(
+                    Icons.pause_circle_outline_rounded,
+                    size: 19,
+                  ),
+                  label: const Text('Put on hold'),
+                ),
+              ],
             ),
           ],
           if (canSubmit) ...<Widget>[
-            const SizedBox(height: 18),
-            Text('Completion evidence', style: theme.textTheme.titleSmall),
-            const SizedBox(height: 6),
-            Text(
-              'Upload at least one photo of the finished work, then send it to the admin for approval.',
-              style: theme.textTheme.bodySmall
-                  ?.copyWith(color: AppColors.muted, height: 1.4),
-            ),
-            const SizedBox(height: 10),
-            OutlinedButton.icon(
-              onPressed: _busy ? null : _pickCompletionPhoto,
-              icon: const Icon(Icons.add_a_photo_outlined),
-              label: const Text('Upload completion photo'),
-            ),
-            if (_evidenceIds.isNotEmpty) ...<Widget>[
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                children: <Widget>[
-                  for (final String id in _evidenceIds)
-                    Chip(
-                      avatar: const Icon(Icons.check_circle_outline_rounded,
-                          size: 17),
-                      label: Text('Photo ${id.substring(0, 6)}'),
-                    ),
-                ],
+            const SizedBox(height: 22),
+            _evidenceSection(theme, photoHeaders),
+          ],
+          if (!canWork && status != 'Assigned' && status != 'PendingVerification')
+            ...<Widget>[
+              const SizedBox(height: 12),
+              InlineMessage(
+                message:
+                    'This task is closed. No further technician action is needed.',
+                icon: Icons.info_outline_rounded,
+                tone: InlineTone.info,
               ),
             ],
-            const SizedBox(height: 12),
-            FilledButton.icon(
-              onPressed: _busy ? null : _submit,
-              icon: const Icon(Icons.send_rounded),
-              label: const Text('Send fix to admin'),
-            ),
-          ],
-          if (!canWork && status != 'Assigned') ...<Widget>[
-            InlineMessage(
-              message: status == 'PendingVerification'
-                  ? 'Fix sent to the admin. Waiting for approval.'
-                  : 'This task is closed. No further technician action is needed.',
-              icon: Icons.info_outline_rounded,
-              tone: InlineTone.info,
-            ),
-          ],
-          const SizedBox(height: 18),
-          Text('Internal work log', style: theme.textTheme.titleSmall),
-          const SizedBox(height: 8),
-          _WorkLogList(reportId: widget.reportId),
         ],
+      ),
+    );
+  }
+
+  Widget _statusCallout(StatusInfo info, String status) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 11, 12, 11),
+      decoration: BoxDecoration(
+        color: info.color.withValues(alpha: 0.07),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Icon(_iconFor(status), size: 19, color: info.color),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Text(
+              technicianNextStepFor(status),
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                height: 1.4,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  IconData _iconFor(String status) => switch (status) {
+    'Assigned' => Icons.assignment_turned_in_outlined,
+    'OnHold' => Icons.pause_circle_outline_rounded,
+    'InProgress' => Icons.handyman_outlined,
+    'PendingVerification' => Icons.hourglass_top_rounded,
+    'Resolved' => Icons.verified_outlined,
+    _ => Icons.info_outline_rounded,
+  };
+
+  Widget _evidenceSection(ThemeData theme, Map<String, String>? headers) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            Text('Completion photo', style: theme.textTheme.titleSmall),
+            const Spacer(),
+            Text(
+              _evidenceIds.isEmpty
+                  ? 'Required'
+                  : '${_evidenceIds.length} ready',
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: _evidenceIds.isEmpty
+                    ? AppColors.warning
+                    : AppColors.success,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        if (_evidenceIds.isEmpty)
+          Container(
+            padding: const EdgeInsets.all(13),
+            decoration: BoxDecoration(
+              color: AppColors.background,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                const Icon(
+                  Icons.add_a_photo_outlined,
+                  size: 20,
+                  color: AppColors.primary,
+                ),
+                const SizedBox(width: 9),
+                Expanded(
+                  child: Text(
+                    'Add one clear photo of the finished work. The admin sees it before approving the fix.',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: AppColors.muted,
+                      height: 1.4,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          )
+        else
+          SizedBox(
+            height: 92,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: _evidenceIds.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 10),
+              itemBuilder: (BuildContext context, int index) {
+                return _evidenceTile(
+                  id: _evidenceIds[index],
+                  index: index,
+                  headers: headers,
+                );
+              },
+            ),
+          ),
+        const SizedBox(height: 10),
+        OutlinedButton.icon(
+          onPressed: _busy ? null : _pickCompletionPhoto,
+          icon: _busy
+              ? const _ButtonSpinner(color: AppColors.primary)
+              : const Icon(Icons.add_a_photo_outlined, size: 19),
+          label: Text(
+            _busy
+                ? (_busyLabel ?? 'Working…')
+                : _evidenceIds.isEmpty
+                ? 'Add completion photo'
+                : 'Add another photo',
+          ),
+        ),
+        const SizedBox(height: 10),
+        FilledButton.icon(
+          onPressed: _busy ? null : _submit,
+          icon: _busy && _busyLabel == 'Sending fix…'
+              ? const _ButtonSpinner()
+              : const Icon(Icons.send_rounded),
+          label: Text(
+            _busy && _busyLabel == 'Sending fix…'
+                ? 'Sending fix…'
+                : 'Send fix to admin',
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          _evidenceIds.isEmpty
+              ? 'Any completion photo you already uploaded for this task will be used.'
+              : 'The admin will check the photo and your summary before closing the task.',
+          textAlign: TextAlign.center,
+          style: theme.textTheme.bodySmall?.copyWith(color: AppColors.muted),
+        ),
+      ],
+    );
+  }
+
+  Widget _evidenceTile({
+    required String id,
+    required int index,
+    required Map<String, String>? headers,
+  }) {
+    final ReportMedia? media = _mediaFor(id);
+    final String? url = media == null
+        ? null
+        : ref.read(apiClientProvider).mediaUrl(media.url);
+    return Semantics(
+      image: true,
+      label: 'Completion photo ${index + 1}',
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(10),
+        child: Container(
+          width: 92,
+          height: 92,
+          color: AppColors.primary.withValues(alpha: 0.10),
+          child: Stack(
+            fit: StackFit.expand,
+            children: <Widget>[
+              if (url == null || url.isEmpty)
+                const Icon(Icons.image_outlined, color: AppColors.primary)
+              else
+                Image.network(
+                  url,
+                  headers: headers,
+                  fit: BoxFit.cover,
+                  errorBuilder:
+                      (BuildContext context, Object error, StackTrace? stack) {
+                        return const Icon(
+                          Icons.broken_image_outlined,
+                          color: AppColors.muted,
+                        );
+                      },
+                ),
+              Positioned(
+                top: 5,
+                right: 5,
+                child: Container(
+                  width: 22,
+                  height: 22,
+                  decoration: const BoxDecoration(
+                    color: AppColors.success,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.check_rounded,
+                    size: 15,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -230,6 +448,7 @@ class _TechnicianTaskActionsState extends ConsumerState<TechnicianTaskActions> {
           .read(apiClientProvider)
           .acceptTask(widget.reportId, widget.detail.rowVersion)
           .then((_) {}),
+      busyLabel: 'Accepting task…',
       successMessage: 'Task accepted. You can now log work.',
     );
   }
@@ -242,13 +461,15 @@ class _TechnicianTaskActionsState extends ConsumerState<TechnicianTaskActions> {
       labelText: 'Reason',
       mustEnter: true,
       maxLines: 3,
+      confirmLabel: 'Put on hold',
     );
-    if (note == null) return;
+    if (note == null || !mounted) return;
     await _run(
       () => ref
           .read(apiClientProvider)
           .holdTask(widget.reportId, note, widget.detail.rowVersion)
           .then((_) {}),
+      busyLabel: 'Saving…',
       successMessage: 'Task is on hold.',
     );
   }
@@ -261,13 +482,15 @@ class _TechnicianTaskActionsState extends ConsumerState<TechnicianTaskActions> {
       labelText: 'Note',
       mustEnter: true,
       maxLines: 3,
+      confirmLabel: 'Resume task',
     );
-    if (note == null) return;
+    if (note == null || !mounted) return;
     await _run(
       () => ref
           .read(apiClientProvider)
           .resumeTask(widget.reportId, note, widget.detail.rowVersion)
           .then((_) {}),
+      busyLabel: 'Resuming…',
       successMessage: 'Task resumed.',
     );
   }
@@ -280,13 +503,15 @@ class _TechnicianTaskActionsState extends ConsumerState<TechnicianTaskActions> {
       labelText: 'Note',
       mustEnter: true,
       maxLines: 4,
+      confirmLabel: 'Save note',
     );
-    if (note == null) return;
+    if (note == null || !mounted) return;
     await _run(
       () => ref
           .read(apiClientProvider)
           .addWorkNote(widget.reportId, note)
           .then((_) {}),
+      busyLabel: 'Saving note…',
       successMessage: 'Note saved.',
     );
   }
@@ -299,6 +524,7 @@ class _TechnicianTaskActionsState extends ConsumerState<TechnicianTaskActions> {
       labelText: 'Minutes',
       mustEnter: true,
       keyboardType: TextInputType.number,
+      confirmLabel: 'Log time',
       validator: (String? raw) {
         final int? minutes = int.tryParse((raw ?? '').trim());
         if (minutes == null || minutes < 1 || minutes > 1440) {
@@ -307,34 +533,29 @@ class _TechnicianTaskActionsState extends ConsumerState<TechnicianTaskActions> {
         return null;
       },
     );
-    if (value == null) return;
+    if (value == null || !mounted) return;
     final int minutes = int.parse(value.trim());
     await _run(
       () => ref
           .read(apiClientProvider)
           .logWorkTime(widget.reportId, minutes: minutes)
           .then((_) {}),
+      busyLabel: 'Saving time…',
       successMessage: '$minutes minutes logged.',
     );
   }
 
   Future<void> _submit() async {
-    if (_evidenceIds.isEmpty) {
-      setState(() {
-        _error = 'Upload a completion photo before sending the fix to the admin.';
-        _notice = null;
-      });
-      return;
-    }
     final String? note = await _promptText(
       context,
       title: 'Send fix to admin?',
-      hintText: 'Optional summary of the work completed',
-      labelText: 'Summary',
+      hintText: 'Example: Replaced the socket and tested it with a charger.',
+      labelText: 'Summary (optional)',
       mustEnter: false,
       maxLines: 3,
+      confirmLabel: 'Send fix',
     );
-    if (note == null) return;
+    if (note == null || !mounted) return;
     await _run(
       () => ref
           .read(apiClientProvider)
@@ -345,11 +566,13 @@ class _TechnicianTaskActionsState extends ConsumerState<TechnicianTaskActions> {
             note: note,
           )
           .then((_) {}),
+      busyLabel: 'Sending fix…',
       successMessage: 'Fix sent to the admin for approval.',
     );
   }
 
   Future<void> _pickCompletionPhoto() async {
+    if (_busy) return;
     final ImageSource? source = await showModalBottomSheet<ImageSource>(
       context: context,
       builder: (BuildContext context) => SafeArea(
@@ -370,32 +593,70 @@ class _TechnicianTaskActionsState extends ConsumerState<TechnicianTaskActions> {
         ),
       ),
     );
-    if (source == null) return;
+    if (source == null || !mounted) return;
 
-    final XFile? file = await _picker.pickImage(
-      source: source,
-      imageQuality: 85,
-      maxWidth: 2400,
-    );
-    if (file == null) return;
+    XFile? file;
+    try {
+      file = await _picker.pickImage(
+        source: source,
+        imageQuality: 85,
+        maxWidth: 2400,
+      );
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error =
+            'Could not open the camera or gallery. Try choosing an existing photo.';
+        _errorIsStale = false;
+      });
+      return;
+    }
+    if (file == null || !mounted) return;
 
-    final Uint8List bytes = await file.readAsBytes();
+    final XFile picked = file;
+    final Uint8List bytes;
+    try {
+      bytes = await file.readAsBytes();
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'That photo could not be read. Choose a different image.';
+        _errorIsStale = false;
+      });
+      return;
+    }
+    if (!mounted) return;
+
+    if (bytes.isEmpty) {
+      setState(() {
+        _error = 'That photo is empty. Choose a different image.';
+        _errorIsStale = false;
+      });
+      return;
+    }
     if (bytes.length > _maxPhotoBytes) {
       setState(() {
         _error = 'That photo is too large. Choose one under 10 MB.';
+        _errorIsStale = false;
       });
       return;
     }
 
-    await _run(() async {
-      final MediaUpload upload = await ref.read(apiClientProvider).uploadCompletionImage(
-            reportId: widget.reportId,
-            bytes: bytes,
-            filename: file.name,
-            contentType: _contentType(file),
-          );
-      if (!_evidenceIds.contains(upload.id)) _evidenceIds.add(upload.id);
-    }, successMessage: 'Completion photo added.');
+    await _run(
+      () async {
+        final MediaUpload upload = await ref
+            .read(apiClientProvider)
+            .uploadCompletionImage(
+              reportId: widget.reportId,
+              bytes: bytes,
+              filename: picked.name,
+              contentType: _contentType(picked),
+            );
+        if (!_evidenceIds.contains(upload.id)) _evidenceIds.add(upload.id);
+      },
+      busyLabel: 'Uploading photo…',
+      successMessage: 'Completion photo added.',
+    );
   }
 
   String _contentType(XFile file) {
@@ -415,6 +676,7 @@ class _TechnicianTaskActionsState extends ConsumerState<TechnicianTaskActions> {
     required bool mustEnter,
     int maxLines = 1,
     TextInputType keyboardType = TextInputType.text,
+    String confirmLabel = 'Save',
     String? Function(String?)? validator,
   }) {
     final TextEditingController controller = TextEditingController();
@@ -435,7 +697,8 @@ class _TechnicianTaskActionsState extends ConsumerState<TechnicianTaskActions> {
               hintText: hintText,
               border: const OutlineInputBorder(),
             ),
-            validator: validator ??
+            validator:
+                validator ??
                 (String? value) {
                   if (mustEnter && (value ?? '').trim().isEmpty) {
                     return 'Please enter a value.';
@@ -455,7 +718,7 @@ class _TechnicianTaskActionsState extends ConsumerState<TechnicianTaskActions> {
                 Navigator.of(context).pop(controller.text.trim());
               }
             },
-            child: const Text('Save'),
+            child: Text(confirmLabel),
           ),
         ],
       ),
@@ -463,41 +726,73 @@ class _TechnicianTaskActionsState extends ConsumerState<TechnicianTaskActions> {
   }
 }
 
-class _WorkLogList extends ConsumerWidget {
-  const _WorkLogList({required this.reportId});
+class _ButtonSpinner extends StatelessWidget {
+  const _ButtonSpinner({this.color = Colors.white});
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 17,
+      height: 17,
+      child: CircularProgressIndicator(strokeWidth: 2, color: color),
+    );
+  }
+}
+
+/// Internal notes and logged time. Visible to the technician and the office,
+/// never to the student.
+class TechnicianWorkLog extends ConsumerWidget {
+  const TechnicianWorkLog({super.key, required this.reportId});
 
   final String reportId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final AsyncValue<List<WorkUpdateItem>> updates =
-        ref.watch(workUpdatesProvider(reportId));
-    return updates.when(
-      loading: () => const Padding(
-        padding: EdgeInsets.symmetric(vertical: 12),
-        child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+    final ThemeData theme = Theme.of(context);
+    final AsyncValue<List<WorkUpdateItem>> updates = ref.watch(
+      workUpdatesProvider(reportId),
+    );
+    return SectionCard(
+      title: 'Work log',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Text(
+            'Only you and the maintenance office can see these notes.',
+            style: theme.textTheme.bodySmall?.copyWith(color: AppColors.muted),
+          ),
+          const SizedBox(height: 12),
+          updates.when(
+            loading: () => const Padding(
+              padding: EdgeInsets.symmetric(vertical: 12),
+              child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+            ),
+            error: (Object error, StackTrace stack) => ApiErrorView(
+              error: error,
+              compact: true,
+              onRetry: () => ref.invalidate(workUpdatesProvider(reportId)),
+            ),
+            data: (List<WorkUpdateItem> items) {
+              if (items.isEmpty) {
+                return Text(
+                  'No notes or time logged yet.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: AppColors.muted,
+                  ),
+                );
+              }
+              return Column(
+                children: <Widget>[
+                  for (final WorkUpdateItem item in items)
+                    _WorkLogRow(item: item),
+                ],
+              );
+            },
+          ),
+        ],
       ),
-      error: (Object error, StackTrace stack) => ApiErrorView(
-        error: error,
-        compact: true,
-        onRetry: () => ref.invalidate(workUpdatesProvider(reportId)),
-      ),
-      data: (List<WorkUpdateItem> items) {
-        if (items.isEmpty) {
-          return Text(
-            'No notes or time logged yet.',
-            style: Theme.of(context)
-                .textTheme
-                .bodySmall
-                ?.copyWith(color: AppColors.muted),
-          );
-        }
-        return Column(
-          children: <Widget>[
-            for (final WorkUpdateItem item in items) _WorkLogRow(item: item),
-          ],
-        );
-      },
     );
   }
 }
@@ -510,24 +805,39 @@ class _WorkLogRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final IconData icon = switch (item.type) {
-      'Hold' => Icons.pause_circle_outline_rounded,
-      'Resume' => Icons.play_circle_outline_rounded,
-      'Time' => Icons.timer_outlined,
-      _ => Icons.note_outlined,
+    final (IconData icon, String title, Color color) = switch (item.type) {
+      'Hold' => (
+        Icons.pause_circle_outline_rounded,
+        'Put on hold',
+        AppColors.warning,
+      ),
+      'Resume' => (
+        Icons.play_circle_outline_rounded,
+        'Resumed',
+        AppColors.success,
+      ),
+      'Time' => (
+        Icons.timer_outlined,
+        '${item.minutesSpent ?? 0} minutes logged',
+        AppColors.primary,
+      ),
+      _ => (Icons.note_outlined, 'Internal note', AppColors.primary),
     };
-    final String title = switch (item.type) {
-      'Hold' => 'Put on hold',
-      'Resume' => 'Resumed',
-      'Time' => '${item.minutesSpent ?? 0} minutes logged',
-      _ => 'Note',
-    };
+    final bool hasDescription = item.description.trim().isNotEmpty;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: 14),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Icon(icon, size: 18, color: AppColors.primary),
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.10),
+              borderRadius: BorderRadius.circular(9),
+            ),
+            child: Icon(icon, size: 18, color: color),
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -535,20 +845,33 @@ class _WorkLogRow extends StatelessWidget {
               children: <Widget>[
                 Row(
                   children: <Widget>[
-                    Text(title, style: theme.textTheme.labelLarge),
-                    const Spacer(),
+                    Expanded(
+                      child: Text(title, style: theme.textTheme.labelLarge),
+                    ),
                     Text(
                       formatDateTime(item.createdAt),
-                      style: theme.textTheme.bodySmall
-                          ?.copyWith(color: AppColors.muted),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: AppColors.muted,
+                      ),
                     ),
                   ],
                 ),
+                if (hasDescription) ...<Widget>[
+                  const SizedBox(height: 3),
+                  Text(
+                    item.description,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: AppColors.muted,
+                      height: 1.45,
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 2),
                 Text(
-                  item.description,
-                  style: theme.textTheme.bodySmall
-                      ?.copyWith(color: AppColors.muted, height: 1.4),
+                  item.authorName,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: AppColors.muted,
+                  ),
                 ),
               ],
             ),

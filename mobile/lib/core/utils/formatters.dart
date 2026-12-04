@@ -30,3 +30,16 @@ String dueLabel(DateTime? dueAt, {required bool isOverdue}) {
   if (isOverdue) return 'Overdue since ${formatDate(dueAt)}';
   return 'Due ${formatDate(dueAt)}';
 }
+
+/// Compact deadline text for a task card. "Today" and "Tomorrow" are easier to
+/// scan than a repeated full date.
+String dueBadgeLabel(DateTime? dueAt, {required bool isOverdue}) {
+  if (dueAt == null) return 'No due date';
+  if (isOverdue) return 'Overdue ${formatDate(dueAt)}';
+  final DateTime now = DateTime.now();
+  final DateTime today = DateTime(now.year, now.month, now.day);
+  final DateTime dueDay = DateTime(dueAt.year, dueAt.month, dueAt.day);
+  if (dueDay == today) return 'Due today';
+  if (dueDay == today.add(const Duration(days: 1))) return 'Due tomorrow';
+  return 'Due ${formatDate(dueAt)}';
+}

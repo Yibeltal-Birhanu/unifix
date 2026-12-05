@@ -42,10 +42,14 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      - name: Apply schema and seed
+      - name: Apply schema, seed and migrations
         run: |
           psql -h localhost -p 5432 -U postgres -d unifix -v ON_ERROR_STOP=1 -f db/schema.sql
           psql -h localhost -p 5432 -U postgres -d unifix -v ON_ERROR_STOP=1 -f db/seed.sql
+          for f in db/migrations/*.sql; do
+            echo "Applying $f"
+            psql -h localhost -p 5432 -U postgres -d unifix -v ON_ERROR_STOP=1 -f "$f"
+          done
 
       - name: Restore
         run: dotnet restore UniFix.slnx

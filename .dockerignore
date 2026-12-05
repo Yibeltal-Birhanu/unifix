@@ -6,5 +6,5 @@
 **/build/
 mobile/
 web/
-media/
+/media/
 *.zip

@@ -13,7 +13,7 @@ mobile/build/
 *.zip
 .env
 .env.local
-media/
+/media/
 *.user
 
 # OS

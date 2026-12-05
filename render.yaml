@@ -20,8 +20,8 @@ services:
       - key: Identity__ReturnResetTokenInResponse
         value: "true"
       - key: App__BaseUrl
-        sync: false
+        value: http://localhost:5173
       - key: Cors__Origins__0
-        sync: false
+        value: http://localhost:5173
       - key: SIXLABORS_LICENSE_KEY
-        sync: false
+        value: ""

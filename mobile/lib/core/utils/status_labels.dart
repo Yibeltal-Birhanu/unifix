@@ -112,6 +112,32 @@ const List<String> openStatuses = <String>[
 bool isOpenStatus(String status) => openStatuses.contains(status);
 bool isResolvedStatus(String status) => status == 'Resolved';
 
+/// Mirror of the server's reporter-reopen rule (EnsureActorMayMove): a
+/// reporter may only reopen from `Resolved`, and only within 14 days of the
+/// resolve. The server stays authoritative — this only decides whether the
+/// button is offered, so the user is never sent into a guaranteed 403.
+const Duration reopenWindow = Duration(days: 14);
+
+bool canReporterReopen({
+  required String status,
+  required DateTime? resolvedAt,
+  DateTime? now,
+}) {
+  if (status != 'Resolved') return false;
+  if (resolvedAt == null) return false;
+  final DateTime at = now ?? DateTime.now();
+  return at.difference(resolvedAt) <= reopenWindow;
+}
+
+/// Days left in the reopen window, floored at 0.
+int reopenDaysLeft({required DateTime? resolvedAt, DateTime? now}) {
+  if (resolvedAt == null) return 0;
+  final DateTime at = now ?? DateTime.now();
+  final int left =
+      reopenWindow.inDays - at.difference(resolvedAt).inDays;
+  return left < 0 ? 0 : left;
+}
+
 class PriorityInfo {
   const PriorityInfo({required this.label, required this.slaText});
 

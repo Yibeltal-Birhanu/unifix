@@ -302,6 +302,10 @@ class ReportDetailScreen extends ConsumerWidget {
                   const SizedBox(height: 12),
                   _FeedbackCard(reportId: reportId, feedback: detail.feedback),
                 ],
+                if (isStudent && detail.status == 'Resolved') ...<Widget>[
+                  const SizedBox(height: 12),
+                  _ReopenCard(detail: detail),
+                ],
               ],
             ),
           );
@@ -651,6 +655,141 @@ class _FeedbackCardState extends ConsumerState<_FeedbackCard> {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : const Text('Submit feedback'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Reporter's "the problem is still there" path. Mirrors the server rule:
+/// only from Resolved, only within 14 days, reason required. Outside the
+/// window the card explains why the action is gone instead of hiding it.
+class _ReopenCard extends ConsumerStatefulWidget {
+  const _ReopenCard({required this.detail});
+
+  final ReportDetail detail;
+
+  @override
+  ConsumerState<_ReopenCard> createState() => _ReopenCardState();
+}
+
+class _ReopenCardState extends ConsumerState<_ReopenCard> {
+  final TextEditingController _reason = TextEditingController();
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _reason.dispose();
+    super.dispose();
+  }
+
+  Future<void> _reopen() async {
+    if (_saving) return;
+    final String reason = _reason.text.trim();
+    if (reason.isEmpty) {
+      setState(() => _error = 'Tell us what is still wrong.');
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      await ref.read(apiClientProvider).changeStatus(
+            widget.detail.id,
+            to: 'Reopened',
+            rowVersion: widget.detail.rowVersion,
+            note: reason,
+          );
+      ref.invalidate(reportDetailProvider(widget.detail.id));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Report reopened for review.')),
+        );
+      }
+    } on ApiException catch (error) {
+      if (mounted) setState(() => _error = error.message);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _error = 'Could not reopen the report. Try again.');
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final bool eligible = canReporterReopen(
+      status: widget.detail.status,
+      resolvedAt: widget.detail.resolvedAt,
+    );
+
+    if (!eligible) {
+      final int days = reopenDaysLeft(resolvedAt: widget.detail.resolvedAt);
+      return SectionCard(
+        title: 'Still not fixed?',
+        child: Text(
+          widget.detail.resolvedAt == null
+              ? 'Reopening is not available for this report.'
+              : days == 0
+                  ? 'The 14-day window to reopen this report has passed. '
+                      'Contact the maintenance office directly.'
+                  : 'You can reopen this report if the problem returns '
+                      'within $days more day${days == 1 ? '' : 's'}.',
+          style: theme.textTheme.bodySmall?.copyWith(color: AppColors.muted),
+        ),
+      );
+    }
+
+    final int days = reopenDaysLeft(resolvedAt: widget.detail.resolvedAt);
+    return SectionCard(
+      title: 'Still not fixed?',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            days <= 0
+                ? 'If the problem is back, reopen this report and the office '
+                    'will review it again. Today is the last day to do so.'
+                : 'If the problem is back, reopen this report and the office '
+                    'will review it again. You have $days day${days == 1 ? '' : 's'} left '
+                    'to do so.',
+            style:
+                theme.textTheme.bodySmall?.copyWith(color: AppColors.muted),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _reason,
+            maxLines: 3,
+            maxLength: 1000,
+            decoration: const InputDecoration(
+              labelText: 'What is still wrong? (required)',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          if (_error != null) ...<Widget>[
+            const SizedBox(height: 8),
+            Text(_error!,
+                style: const TextStyle(color: AppColors.danger, fontSize: 12)),
+          ],
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: _saving ? null : _reopen,
+              icon: const Icon(Icons.replay_rounded, size: 20),
+              label: _saving
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('Reopen report'),
+            ),
           ),
         ],
       ),

@@ -566,6 +566,29 @@ class ApiClient {
     }
   }
 
+  /// Generic status transition (PATCH /reports/{id}/status). Used by the
+  /// reporter's reopen; the server enforces which edges each role may take.
+  Future<ReportDetail> changeStatus(
+    String reportId, {
+    required String to,
+    required String rowVersion,
+    String? note,
+  }) async {
+    try {
+      final Response<dynamic> response = await _dio.patch<dynamic>(
+        '/reports/${Uri.encodeComponent(reportId)}/status',
+        data: <String, dynamic>{
+          'to': to,
+          'rowVersion': rowVersion,
+          if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+        },
+      );
+      return ReportDetail.fromJson(_asMap(response.data));
+    } on DioException catch (error) {
+      throw ApiException.fromDio(error);
+    }
+  }
+
   // ---------------------------------------------------------------------------
   // Facilities and catalog
   // ---------------------------------------------------------------------------

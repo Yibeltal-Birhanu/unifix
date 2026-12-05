@@ -56,7 +56,7 @@ function NavSection({
 }) {
   return (
     <div className="px-3">
-      <p className="px-3 pb-2 text-[11px] font-semibold tracking-[0.14em] text-slate-400 uppercase">
+      <p className="px-3 pb-2 text-[11px] font-semibold tracking-[0.14em] text-slate-500 uppercase">
         {title}
       </p>
       <ul className="space-y-1">
@@ -82,7 +82,7 @@ function NavSection({
                     <Icon
                       className={cn(
                         'h-[18px] w-[18px] shrink-0',
-                        isActive ? 'text-primary' : 'text-slate-400 group-hover:text-slate-600',
+                        isActive ? 'text-primary' : 'text-slate-500 group-hover:text-slate-600',
                       )}
                     />
                     <span className="truncate">{item.label}</span>

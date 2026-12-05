@@ -25,7 +25,7 @@ export function AppShell() {
         >
           <Outlet />
         </main>
-        <footer className="px-4 pb-6 text-xs text-slate-400 sm:px-6 lg:px-8">
+        <footer className="px-4 pb-6 text-xs text-slate-500 sm:px-6 lg:px-8">
           UniFix admin console · Walking skeleton · Week 1
         </footer>
       </div>

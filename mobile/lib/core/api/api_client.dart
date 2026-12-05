@@ -5,6 +5,7 @@ import 'package:http_parser/http_parser.dart';
 
 import '../../models/duplicate_hint.dart';
 import '../../models/facility.dart';
+import '../../models/notification.dart';
 import '../../models/report.dart';
 import '../../models/technician.dart';
 import '../../models/user.dart';
@@ -421,6 +422,48 @@ class ApiClient {
     if (cursor != null && cursor.isNotEmpty) query['cursor'] = cursor;
     final dynamic data = await _get('/assignments/my', query: query);
     return AssignmentPage.fromJson(_asMap(data));
+  }
+
+  // ---------------------------------------------------------------------------
+  // Notification inbox
+  // ---------------------------------------------------------------------------
+
+  Future<NotificationPage> notifications({
+    int limit = 20,
+    String? cursor,
+  }) async {
+    final Map<String, dynamic> query = <String, dynamic>{'limit': limit};
+    if (cursor != null && cursor.isNotEmpty) query['cursor'] = cursor;
+    final dynamic data = await _get('/notifications', query: query);
+    return NotificationPage.fromJson(_asMap(data));
+  }
+
+  Future<int> unreadCount() async {
+    final dynamic data = await _get('/notifications/unread-count');
+    return (_asMap(data)['count'] as num?)?.toInt() ?? 0;
+  }
+
+  /// Marks one notification read; returns the remaining unread count.
+  Future<int> markNotificationRead(String id) async {
+    try {
+      final Response<dynamic> response = await _dio.post<dynamic>(
+        '/notifications/${Uri.encodeComponent(id)}/read',
+      );
+      return (_asMap(response.data)['count'] as num?)?.toInt() ?? 0;
+    } on DioException catch (error) {
+      throw ApiException.fromDio(error);
+    }
+  }
+
+  /// Marks everything read; returns the remaining unread count (always 0).
+  Future<int> markAllNotificationsRead() async {
+    try {
+      final Response<dynamic> response =
+          await _dio.post<dynamic>('/notifications/read-all');
+      return (_asMap(response.data)['count'] as num?)?.toInt() ?? 0;
+    } on DioException catch (error) {
+      throw ApiException.fromDio(error);
+    }
   }
 
   Future<List<WorkUpdateItem>> workUpdates(String reportId) async {

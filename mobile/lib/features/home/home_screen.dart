@@ -7,6 +7,7 @@ import '../../core/utils/formatters.dart';
 import '../../models/report.dart';
 import '../../models/user.dart';
 import '../../providers/auth_providers.dart';
+import '../../providers/inbox_providers.dart';
 import '../../providers/report_providers.dart';
 import '../../widgets/common.dart';
 import '../../widgets/report_tile.dart';
@@ -66,6 +67,8 @@ class HomeScreen extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(width: 12),
+                  const _AlertsBell(),
+                  const SizedBox(width: 8),
                   CircleAvatar(
                     radius: 23,
                     backgroundColor: AppColors.primary.withValues(alpha: 0.12),
@@ -456,6 +459,30 @@ class _NoReportsYet extends StatelessWidget {
                   ?.copyWith(color: AppColors.muted),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Bell in the home header. Opens the inbox; the badge is the live unread
+/// count so a new notification is visible without pulling to refresh.
+class _AlertsBell extends ConsumerWidget {
+  const _AlertsBell();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final int unread = ref.watch(unreadBadgeProvider).valueOrNull ?? 0;
+
+    return Semantics(
+      button: true,
+      label: unread > 0 ? 'Alerts, $unread unread' : 'Alerts',
+      child: IconButton(
+        onPressed: () => context.go('/alerts'),
+        icon: Badge(
+          isLabelVisible: unread > 0,
+          label: Text(unread > 99 ? '99+' : '$unread'),
+          child: const Icon(Icons.notifications_outlined, size: 24),
         ),
       ),
     );

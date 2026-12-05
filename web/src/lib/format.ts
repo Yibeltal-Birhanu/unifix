@@ -70,7 +70,7 @@ export function buildingLabel(location: ReportLocationRef | null | undefined): s
 export function locationLabel(location: ReportLocationRef | null | undefined): string {
   if (!location) return '—'
   const building = buildingLabel(location)
-  return building === '—' ? location.name : `${location.name} · ${building}`
+  return building === '—' ? location.name : `${location.name}, ${building}`
 }
 
 /** Whole days a report is past its due date; 0 when not yet due. */

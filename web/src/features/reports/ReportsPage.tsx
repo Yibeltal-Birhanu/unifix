@@ -204,7 +204,7 @@ export function ReportsPage() {
                       {report.assignee ? (
                         report.assignee.fullName
                       ) : (
-                        <span className="text-slate-400">Unassigned</span>
+                        <span className="text-slate-500">Unassigned</span>
                       )}
                     </td>
                     <td className={cn(table.td, 'whitespace-nowrap text-slate-500')}>
@@ -250,7 +250,7 @@ export function ReportsPage() {
                   Load more
                 </Button>
               ) : (
-                <span className="text-xs text-slate-400">End of list</span>
+                <span className="text-xs text-slate-500">End of list</span>
               )}
             </div>
           </div>

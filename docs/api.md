@@ -212,6 +212,14 @@ else returns `404`, never `403`, so ids cannot be probed across accounts. Items 
 into the detail screen. An invalid `cursor` is ignored and page one is returned rather
 than erroring.
 
+Workflow triggers (actor never notifies themselves): new submission → all admins
+(`ReportSubmitted`); assignment → technician (`ReportAssigned`, existing); resolve →
+reporter (`ReportResolved`); reject → reporter (`ReportRejected`); verification
+return-to-work → assigned technician (`StatusChanged`); student reopen of a resolved
+report → all admins for re-triage (`StatusChanged`); supervisor reopen of a rejected
+report → reporter (`StatusChanged`). Email/Push delivery through `notification_outbox`
+remains future work — FCM and SMTP are out of this slice.
+
 SuperAdmin provisions tenants but cannot read report content or department/user lists
 for a tenant. Department/category CRUD screens remain placeholders in this slice; the
 seeded catalogue is used by the assignment panel.

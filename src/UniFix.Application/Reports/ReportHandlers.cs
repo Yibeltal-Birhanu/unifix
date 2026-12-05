@@ -2,6 +2,7 @@ using System.Text;
 using Microsoft.EntityFrameworkCore;
 using UniFix.Application.Abstractions;
 using UniFix.Application.Common;
+using UniFix.Application.Notifications;
 using UniFix.Contracts;
 using UniFix.Domain;
 
@@ -634,6 +635,14 @@ public sealed class SubmitReportHandler
                 ResourceId = report.Id,
                 CreatedAt = now
             });
+        }
+
+        // Admins get one inbox row per new report so the queue has a bell, not just
+        // a dashboard number. The reporter never notifies themselves.
+        var adminIds = await NotificationFanout.AdminIdsAsync(_db, universityId, ct);
+        foreach (var planned in NotificationRules.ForSubmission(report, _current.UserId, adminIds))
+        {
+            NotificationFanout.Add(_db, report, planned, now);
         }
 
         await _db.SaveChangesAsync(ct);

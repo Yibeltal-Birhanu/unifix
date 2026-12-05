@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using UniFix.Application.Abstractions;
 using UniFix.Application.Common;
+using UniFix.Application.Notifications;
 using UniFix.Contracts;
 using UniFix.Domain;
 
@@ -405,8 +406,32 @@ public sealed class ChangeReportStatusHandler
         });
 
         await AddWorkLogEntryAsync(report, report.Status, target, request.Note, now, ct);
+        await AddTransitionNotificationsAsync(report, report.Status, target, now, ct);
         await _db.SaveChangesAsync(ct);
         return await ReportDetailLoader.LoadAsync(_db, _current, _signer, report.Id, ct);
+    }
+
+    /// <summary>
+    /// In-app inbox rows for the affected party: reporter on resolve/reject/reopen,
+    /// the assigned technician when verification sends work back. Admins are only
+    /// loaded for a student-initiated reopen, which is the sole fan-out case.
+    /// </summary>
+    private async Task AddTransitionNotificationsAsync(
+        Report report,
+        ReportStatus from,
+        ReportStatus to,
+        DateTime now,
+        CancellationToken ct)
+    {
+        IReadOnlyCollection<Guid> adminIds = Array.Empty<Guid>();
+        if (NotificationRules.NeedsAdmins(from, to, report, _current.UserId))
+            adminIds = await NotificationFanout.AdminIdsAsync(_db, report.UniversityId, ct);
+
+        foreach (var planned in NotificationRules.ForTransition(
+            report, from, to, _current.UserId, adminIds))
+        {
+            NotificationFanout.Add(_db, report, planned, now);
+        }
     }
 
     /// <summary>

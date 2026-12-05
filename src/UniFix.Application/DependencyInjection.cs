@@ -4,6 +4,7 @@ using UniFix.Application.Analytics;
 using UniFix.Application.Auth;
 using UniFix.Application.Facilities;
 using UniFix.Application.Lookups;
+using UniFix.Application.Notifications;
 using UniFix.Application.Reports;
 
 namespace UniFix.Application;
@@ -64,6 +65,11 @@ public static class DependencyInjection
         services.AddScoped<ListDepartmentsHandler>();
 
         services.AddScoped<GetOverviewHandler>();
+
+        services.AddScoped<GetNotificationsHandler>();
+        services.AddScoped<GetUnreadCountHandler>();
+        services.AddScoped<MarkNotificationReadHandler>();
+        services.AddScoped<MarkAllNotificationsReadHandler>();
 
         return services;
     }

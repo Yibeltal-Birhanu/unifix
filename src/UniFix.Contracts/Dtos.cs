@@ -283,3 +283,15 @@ public sealed record WithdrawReportRequest(string? RowVersion);
 public sealed record CreateQrResponse(string Token, string QrUrl, Guid QrCodeId);
 
 public sealed record QrLabelDto(Guid LocationId, string LocationName, string LocationCode, string BuildingName, bool HasActiveCode);
+
+public sealed record NotificationDto(
+    Guid Id,
+    string Type,
+    string Title,
+    string Body,
+    Guid? ReportId,
+    string? ReportReference,
+    bool IsRead,
+    DateTime CreatedAt);
+
+public sealed record UnreadCountDto(int Count);

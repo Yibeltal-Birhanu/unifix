@@ -196,9 +196,21 @@ Use `POST /reports/{id}/accept`, `/hold`, `/resume` and `/submit`, plus
 | POST | `/users` | Admin | Create Student / Technician / Admin; technicians require `departmentId` |
 | PATCH | `/users/{id}` | Admin | Name, phone, active, roles, `departmentId`, `newPassword` |
 | GET | `/analytics/overview` | Admin | Dashboard KPI cards and 7-day trend |
-| GET | `/notifications` | any | Inbox, cursor paginated |
-| POST | `/notifications/{id}/read` | any | Mark one |
-| POST | `/notifications/read-all` | any | Mark all |
+
+### Notifications (in-app inbox)
+
+| Method | Path | Who | Purpose |
+|---|---|---|---|
+| GET | `/notifications?cursor=&limit=` | any | Own inbox, newest first, cursor paginated |
+| GET | `/notifications/unread-count` | any | Badge count for the alerts tab |
+| POST | `/notifications/{id}/read` | any | Mark one; returns the remaining unread count |
+| POST | `/notifications/read-all` | any | Mark the whole inbox read; returns `0` |
+
+Rows are always scoped to the signed-in user: a notification id belonging to someone
+else returns `404`, never `403`, so ids cannot be probed across accounts. Items carry
+`reportId`/`reportReference` when they reference a report, so tapping one can deep-link
+into the detail screen. An invalid `cursor` is ignored and page one is returned rather
+than erroring.
 
 SuperAdmin provisions tenants but cannot read report content or department/user lists
 for a tenant. Department/category CRUD screens remain placeholders in this slice; the

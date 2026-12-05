@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../core/theme.dart';
 import '../providers/auth_providers.dart';
+import 'common.dart';
 
 class _NavTarget {
   const _NavTarget({
@@ -84,6 +85,7 @@ class AppShell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final DsTokens ds = context.ds;
     final AuthState auth = ref.watch(authControllerProvider);
     final bool isTechnician =
         auth.user?.roles.contains('Technician') ?? false;
@@ -93,14 +95,14 @@ class AppShell extends ConsumerWidget {
     return Scaffold(
       body: navigationShell,
       bottomNavigationBar: DecoratedBox(
-        decoration: const BoxDecoration(
-          color: AppColors.surface,
-          border: Border(top: BorderSide(color: AppColors.border)),
+        decoration: BoxDecoration(
+          color: ds.navBg,
+          border: Border(top: BorderSide(color: ds.navBorder)),
         ),
         child: SafeArea(
           top: false,
           child: SizedBox(
-            height: 64,
+            height: 68,
             child: Row(
               children: <Widget>[
                 for (final _NavTarget target in targets)
@@ -143,7 +145,10 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color color = selected ? AppColors.primary : AppColors.muted;
+    final DsTokens ds = context.ds;
+    final bool reduceMotion = MediaQuery.of(context).disableAnimations;
+    final Color color = selected ? ds.accentText : ds.textTertiary;
+
     return Expanded(
       child: Semantics(
         selected: selected,
@@ -152,31 +157,34 @@ class _NavItem extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: SizedBox(
-            height: 64,
+            height: 68,
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: <Widget>[
                 AnimatedContainer(
-                  duration: const Duration(milliseconds: 160),
-                  curve: Curves.easeOut,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: selected
-                        ? AppColors.primary.withValues(alpha: 0.10)
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(10),
+                  duration: reduceMotion ? Duration.zero : ds.durationBase,
+                  curve: ds.curveEnter,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 4,
                   ),
-                  child: Icon(selected ? activeIcon : icon,
-                      size: 23, color: color),
+                  decoration: BoxDecoration(
+                    color: selected ? ds.accentSoft : Colors.transparent,
+                    borderRadius: BorderRadius.circular(ds.radiusFull),
+                  ),
+                  child: Icon(
+                    selected ? activeIcon : icon,
+                    size: 22,
+                    color: color,
+                  ),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: 3),
                 Text(
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 10.5,
+                    fontSize: 11,
                     height: 1.2,
                     fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                     color: color,
@@ -199,49 +207,60 @@ class _ScanNavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final DsTokens ds = context.ds;
     return Expanded(
       child: Semantics(
         selected: selected,
         button: true,
         label: 'Scan QR code',
-        child: InkWell(
+        child: DsPressable(
           onTap: onTap,
-          child: SizedBox(
-            height: 64,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: <Widget>[
-                Container(
-                  width: 40,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: AppColors.primary,
-                    borderRadius: BorderRadius.circular(11),
-                    boxShadow: <BoxShadow>[
-                      BoxShadow(
-                        color: AppColors.primary.withValues(alpha: 0.30),
-                        blurRadius: 8,
-                        offset: const Offset(0, 3),
+          child: InkWell(
+            onTap: onTap,
+            child: SizedBox(
+              height: 68,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: <Widget>[
+                  Container(
+                    width: 44,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: <Color>[ds.heroStart, ds.heroEnd],
                       ),
-                    ],
+                      borderRadius: BorderRadius.circular(ds.radiusMd),
+                      border: selected
+                          ? Border.all(color: ds.accentText, width: 1.5)
+                          : null,
+                      boxShadow: <BoxShadow>[
+                        BoxShadow(
+                          color: ds.heroGlow,
+                          blurRadius: 10,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
+                    ),
+                    child: Icon(
+                      Icons.qr_code_scanner_rounded,
+                      size: 21,
+                      color: ds.onAction,
+                    ),
                   ),
-                  child: const Icon(
-                    Icons.qr_code_scanner_rounded,
-                    size: 23,
-                    color: Colors.white,
+                  const SizedBox(height: 3),
+                  Text(
+                    'Scan',
+                    style: TextStyle(
+                      fontSize: 11,
+                      height: 1.2,
+                      fontWeight: FontWeight.w700,
+                      color: ds.accentText,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 2),
-                const Text(
-                  'Scan',
-                  style: TextStyle(
-                    fontSize: 10.5,
-                    height: 1.2,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.primary,
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

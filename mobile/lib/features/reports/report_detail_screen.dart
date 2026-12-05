@@ -28,7 +28,10 @@ class ReportDetailScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final AsyncValue<ReportDetail> report = ref.watch(reportDetailProvider(reportId));
+    final DsTokens ds = context.ds;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final AsyncValue<ReportDetail> report =
+        ref.watch(reportDetailProvider(reportId));
     final AuthState auth = ref.watch(authControllerProvider);
     final bool isStudent = auth.user?.roles.contains('Student') ?? false;
     final bool isTechnician = auth.user?.roles.contains('Technician') ?? false;
@@ -69,108 +72,167 @@ class ReportDetailScreen extends ConsumerWidget {
         },
         data: (ReportDetail detail) {
           final StatusInfo status = statusInfoFor(detail.status);
+          final Color statusFg = isDark
+              ? Color.lerp(status.color, Colors.white, 0.35)!
+              : status.color;
+
           return RefreshIndicator(
             onRefresh: () => _refresh(ref),
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+              padding: const EdgeInsets.fromLTRB(16, 6, 16, 32),
               children: <Widget>[
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Row(
-                          children: <Widget>[
-                            StatusBadge(status: detail.status, large: true),
-                            const Spacer(),
-                            PriorityBadge(priority: detail.priority),
-                          ],
-                        ),
-                        const SizedBox(height: 14),
-                        Text(detail.title,
-                            style: Theme.of(context).textTheme.titleLarge),
-                        const SizedBox(height: 6),
-                        Row(
-                          children: <Widget>[
-                            const Icon(Icons.tag_rounded,
-                                size: 15, color: AppColors.muted),
-                            const SizedBox(width: 4),
-                            Text(
-                              detail.referenceNumber,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodySmall
-                                  ?.copyWith(color: AppColors.muted),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 14),
-                        Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: status.color.withValues(alpha: 0.07),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                DsEntrance(
+                  child: Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(18),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            crossAxisAlignment: WrapCrossAlignment.center,
                             children: <Widget>[
-                              Icon(Icons.info_outline_rounded,
-                                  size: 19, color: status.color),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  status.explanation,
+                              StatusBadge(status: detail.status, large: true),
+                              PriorityBadge(priority: detail.priority),
+                            ],
+                          ),
+                          const SizedBox(height: 16),
+                          Text(
+                            detail.title,
+                            style: Theme.of(context).textTheme.headlineSmall,
+                          ),
+                          const SizedBox(height: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: ds.surfaceSunken,
+                              borderRadius: BorderRadius.circular(ds.radiusSm),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: <Widget>[
+                                Icon(
+                                  Icons.tag_rounded,
+                                  size: 14,
+                                  color: ds.textSecondary,
+                                ),
+                                const SizedBox(width: 4),
+                                SelectableText(
+                                  detail.referenceNumber,
                                   style: Theme.of(context)
                                       .textTheme
-                                      .bodySmall
-                                      ?.copyWith(height: 1.45),
+                                      .labelSmall
+                                      ?.copyWith(
+                                    color: ds.textSecondary,
+                                    fontFeatures: const <FontFeature>[
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          Container(
+                            padding: const EdgeInsets.all(13),
+                            decoration: BoxDecoration(
+                              color: status.color
+                                  .withValues(alpha: isDark ? 0.16 : 0.08),
+                              borderRadius: BorderRadius.circular(ds.radiusMd),
+                              border: Border.all(
+                                color: status.color
+                                    .withValues(alpha: isDark ? 0.38 : 0.24),
+                              ),
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                Icon(
+                                  statusIconFor(detail.status),
+                                  size: 19,
+                                  color: statusFg,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    status.explanation,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodySmall
+                                        ?.copyWith(
+                                          color: ds.textPrimary,
+                                          height: 1.45,
+                                        ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          const Divider(height: 1),
+                          const SizedBox(height: 14),
+                          Row(
+                            children: <Widget>[
+                              Icon(
+                                Icons.calendar_today_outlined,
+                                size: 15,
+                                color: ds.textSecondary,
+                              ),
+                              const SizedBox(width: 7),
+                              Text(
+                                'Submitted ${formatDateTime(detail.submittedAt)}',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodySmall
+                                    ?.copyWith(
+                                  color: ds.textSecondary,
+                                  fontFeatures: const <FontFeature>[
+                                    FontFeature.tabularFigures(),
+                                  ],
                                 ),
                               ),
                             ],
                           ),
-                        ),
-                        const SizedBox(height: 14),
-                        Row(
-                          children: <Widget>[
-                            const Icon(Icons.calendar_today_outlined,
-                                size: 15, color: AppColors.muted),
-                            const SizedBox(width: 6),
-                            Text(
-                              'Submitted ${formatDateTime(detail.submittedAt)}',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodySmall
-                                  ?.copyWith(color: AppColors.muted),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        Row(
-                          children: <Widget>[
-                            Icon(
-                              Icons.schedule_rounded,
-                              size: 15,
-                              color: detail.isOverdue
-                                  ? AppColors.danger
-                                  : AppColors.muted,
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              dueLabel(detail.dueAt, isOverdue: detail.isOverdue),
-                              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                    color: detail.isOverdue
-                                        ? AppColors.danger
-                                        : AppColors.muted,
-                                    fontWeight: detail.isOverdue
-                                        ? FontWeight.w600
-                                        : FontWeight.w400,
-                                  ),
-                            ),
-                          ],
-                        ),
-                      ],
+                          const SizedBox(height: 8),
+                          Row(
+                            children: <Widget>[
+                              Icon(
+                                Icons.schedule_rounded,
+                                size: 15,
+                                color: detail.isOverdue
+                                    ? ds.danger
+                                    : ds.textSecondary,
+                              ),
+                              const SizedBox(width: 7),
+                              Text(
+                                dueLabel(
+                                  detail.dueAt,
+                                  isOverdue: detail.isOverdue,
+                                ),
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodySmall
+                                    ?.copyWith(
+                                  color: detail.isOverdue
+                                      ? ds.danger
+                                      : ds.textSecondary,
+                                  fontWeight: detail.isOverdue
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                  fontFeatures: const <FontFeature>[
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -195,14 +257,18 @@ class ReportDetailScreen extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       Container(
-                        width: 40,
-                        height: 40,
+                        width: 42,
+                        height: 42,
                         decoration: BoxDecoration(
-                          color: AppColors.primary.withValues(alpha: 0.08),
-                          borderRadius: BorderRadius.circular(10),
+                          color: ds.accentSoft,
+                          borderRadius: BorderRadius.circular(ds.radiusMd),
+                          border: Border.all(color: ds.accentBorder),
                         ),
-                        child: const Icon(Icons.place_outlined,
-                            color: AppColors.primary, size: 21),
+                        child: Icon(
+                          Icons.meeting_room_outlined,
+                          color: ds.accentText,
+                          size: 21,
+                        ),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -211,15 +277,18 @@ class ReportDetailScreen extends ConsumerWidget {
                           children: <Widget>[
                             Text(
                               detail.location.display,
-                              style: Theme.of(context).textTheme.titleSmall,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleSmall
+                                  ?.copyWith(fontWeight: FontWeight.w700),
                             ),
-                            const SizedBox(height: 2),
+                            const SizedBox(height: 3),
                             Text(
                               detail.categoryName,
                               style: Theme.of(context)
                                   .textTheme
                                   .bodySmall
-                                  ?.copyWith(color: AppColors.muted),
+                                  ?.copyWith(color: ds.textSecondary),
                             ),
                           ],
                         ),
@@ -231,8 +300,14 @@ class ReportDetailScreen extends ConsumerWidget {
                   const SizedBox(height: 12),
                   SectionCard(
                     title: 'Photos',
+                    trailing: Text(
+                      '${detail.media.length}',
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                            color: ds.textSecondary,
+                          ),
+                    ),
                     child: SizedBox(
-                      height: 96,
+                      height: 100,
                       child: ListView.separated(
                         scrollDirection: Axis.horizontal,
                         itemCount: detail.media.length,
@@ -246,24 +321,37 @@ class ReportDetailScreen extends ConsumerWidget {
                             label: 'Open photo ${index + 1}',
                             child: GestureDetector(
                               onTap: () => _openPhoto(context, url, headers),
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(8),
-                                child: Image.network(
-                                  url,
-                                  headers: headers,
-                                  width: 96,
-                                  height: 96,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (BuildContext context, Object error,
-                                      StackTrace? stack) {
-                                    return Container(
-                                      width: 96,
-                                      height: 96,
-                                      color: AppColors.border,
-                                      child: const Icon(Icons.broken_image_outlined,
-                                          color: AppColors.muted),
-                                    );
-                                  },
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  borderRadius:
+                                      BorderRadius.circular(ds.radiusMd),
+                                  border: Border.all(color: ds.borderDefault),
+                                ),
+                                child: ClipRRect(
+                                  borderRadius:
+                                      BorderRadius.circular(ds.radiusMd - 1),
+                                  child: Image.network(
+                                    url,
+                                    headers: headers,
+                                    width: 100,
+                                    height: 100,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (
+                                      BuildContext context,
+                                      Object error,
+                                      StackTrace? stack,
+                                    ) {
+                                      return Container(
+                                        width: 100,
+                                        height: 100,
+                                        color: ds.surfaceSunken,
+                                        child: Icon(
+                                          Icons.broken_image_outlined,
+                                          color: ds.textSecondary,
+                                        ),
+                                      );
+                                    },
+                                  ),
                                 ),
                               ),
                             ),
@@ -282,7 +370,7 @@ class ReportDetailScreen extends ConsumerWidget {
                           style: Theme.of(context)
                               .textTheme
                               .bodySmall
-                              ?.copyWith(color: AppColors.muted),
+                              ?.copyWith(color: ds.textSecondary),
                         )
                       : Column(
                           children: <Widget>[
@@ -334,30 +422,43 @@ class ReportDetailScreen extends ConsumerWidget {
                     url,
                     headers: headers,
                     fit: BoxFit.contain,
-                    loadingBuilder: (BuildContext context, Widget child,
-                        ImageChunkEvent? progress) {
+                    loadingBuilder: (
+                      BuildContext context,
+                      Widget child,
+                      ImageChunkEvent? progress,
+                    ) {
                       if (progress == null) return child;
                       return const Center(
                         child: CircularProgressIndicator(color: Colors.white),
                       );
                     },
-                    errorBuilder: (BuildContext context, Object error,
-                        StackTrace? stack) {
+                    errorBuilder: (
+                      BuildContext context,
+                      Object error,
+                      StackTrace? stack,
+                    ) {
                       return const Center(
-                        child: Icon(Icons.broken_image_outlined,
-                            color: Colors.white54, size: 48),
+                        child: Icon(
+                          Icons.broken_image_outlined,
+                          color: Colors.white54,
+                          size: 48,
+                        ),
                       );
                     },
                   ),
                 ),
               ),
               Positioned(
-                top: 4,
-                right: 4,
-                child: IconButton(
-                  tooltip: 'Close photo',
-                  onPressed: () => Navigator.of(dialogContext).pop(),
-                  icon: const Icon(Icons.close_rounded, color: Colors.white),
+                top: 8,
+                right: 8,
+                child: Material(
+                  color: Colors.black.withValues(alpha: 0.55),
+                  shape: const CircleBorder(),
+                  child: IconButton(
+                    tooltip: 'Close photo',
+                    onPressed: () => Navigator.of(dialogContext).pop(),
+                    icon: const Icon(Icons.close_rounded, color: Colors.white),
+                  ),
                 ),
               ),
             ],
@@ -376,30 +477,37 @@ class _TimelineItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final DsTokens ds = context.ds;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final StatusInfo info = statusInfoFor(entry.newStatus);
+    final Color fg = isDark
+        ? Color.lerp(info.color, Colors.white, 0.35)!
+        : info.color;
+
     return IntrinsicHeight(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           SizedBox(
-            width: 18,
+            width: 22,
             child: Column(
               children: <Widget>[
                 Container(
-                  width: 10,
-                  height: 10,
-                  margin: const EdgeInsets.only(top: 4),
+                  width: 14,
+                  height: 14,
+                  margin: const EdgeInsets.only(top: 3),
                   decoration: BoxDecoration(
-                    color: info.color,
+                    color: info.color.withValues(alpha: isDark ? 0.24 : 0.14),
                     shape: BoxShape.circle,
+                    border: Border.all(color: fg, width: 2.5),
                   ),
                 ),
                 if (!isLast)
                   Expanded(
                     child: Container(
                       width: 2,
-                      margin: const EdgeInsets.only(top: 4),
-                      color: AppColors.border,
+                      margin: const EdgeInsets.symmetric(vertical: 4),
+                      color: ds.borderDefault,
                     ),
                   ),
               ],
@@ -417,18 +525,23 @@ class _TimelineItem extends StatelessWidget {
                       Expanded(
                         child: Text(
                           info.label,
-                          style: Theme.of(context)
-                              .textTheme
-                              .titleSmall
-                              ?.copyWith(color: info.color),
+                          style:
+                              Theme.of(context).textTheme.titleSmall?.copyWith(
+                                    color: fg,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                         ),
                       ),
+                      const SizedBox(width: 8),
                       Text(
                         formatDateTime(entry.at),
-                        style: Theme.of(context)
-                            .textTheme
-                            .bodySmall
-                            ?.copyWith(color: AppColors.muted),
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: ds.textTertiary,
+                          fontSize: 12.5,
+                          fontFeatures: const <FontFeature>[
+                            FontFeature.tabularFigures(),
+                          ],
+                        ),
                       ),
                     ],
                   ),
@@ -438,23 +551,25 @@ class _TimelineItem extends StatelessWidget {
                     style: Theme.of(context)
                         .textTheme
                         .bodySmall
-                        ?.copyWith(color: AppColors.muted),
+                        ?.copyWith(color: ds.textSecondary),
                   ),
-                  if (entry.note != null && entry.note!.trim().isNotEmpty) ...<Widget>[
+                  if (entry.note != null &&
+                      entry.note!.trim().isNotEmpty) ...<Widget>[
                     const SizedBox(height: 8),
                     Container(
                       width: double.infinity,
-                      padding: const EdgeInsets.all(10),
+                      padding: const EdgeInsets.all(11),
                       decoration: BoxDecoration(
-                        color: AppColors.background,
-                        borderRadius: BorderRadius.circular(8),
+                        color: ds.surfaceSunken,
+                        borderRadius: BorderRadius.circular(ds.radiusMd),
+                        border: Border.all(color: ds.borderDefault),
                       ),
                       child: Text(
                         entry.note!,
-                        style: Theme.of(context)
-                            .textTheme
-                            .bodySmall
-                            ?.copyWith(height: 1.45),
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: ds.textPrimary,
+                              height: 1.45,
+                            ),
                       ),
                     ),
                   ],
@@ -478,23 +593,23 @@ class _DetailSkeleton extends StatelessWidget {
       children: <Widget>[
         Card(
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(18),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: const <Widget>[
                 Row(
                   children: <Widget>[
-                    SkeletonBox(width: 96, height: 28, radius: 8),
-                    Spacer(),
-                    SkeletonBox(width: 86, height: 20, radius: 6),
+                    SkeletonBox(width: 110, height: 28, radius: 999),
+                    SizedBox(width: 8),
+                    SkeletonBox(width: 96, height: 24, radius: 999),
                   ],
                 ),
                 SizedBox(height: 16),
-                SkeletonBox(width: double.infinity, height: 22),
+                SkeletonBox(width: double.infinity, height: 24),
                 SizedBox(height: 10),
-                SkeletonBox(width: 140, height: 12),
+                SkeletonBox(width: 140, height: 20),
                 SizedBox(height: 18),
-                SkeletonBox(width: double.infinity, height: 48, radius: 10),
+                SkeletonBox(width: double.infinity, height: 48, radius: 12),
                 SizedBox(height: 16),
                 SkeletonBox(width: 210, height: 12),
               ],
@@ -504,7 +619,7 @@ class _DetailSkeleton extends StatelessWidget {
         const SizedBox(height: 12),
         Card(
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(18),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: const <Widget>[
@@ -556,7 +671,8 @@ class _FeedbackCardState extends ConsumerState<_FeedbackCard> {
       await ref.read(apiClientProvider).submitFeedback(
             widget.reportId,
             rating: _rating,
-            comment: _comment.text.trim().isEmpty ? null : _comment.text.trim(),
+            comment:
+                _comment.text.trim().isEmpty ? null : _comment.text.trim(),
           );
       ref.invalidate(reportDetailProvider(widget.reportId));
       if (mounted) {
@@ -567,7 +683,9 @@ class _FeedbackCardState extends ConsumerState<_FeedbackCard> {
     } on ApiException catch (error) {
       if (mounted) setState(() => _error = error.message);
     } catch (_) {
-      if (mounted) setState(() => _error = 'Could not submit feedback. Try again.');
+      if (mounted) {
+        setState(() => _error = 'Could not submit feedback. Try again.');
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -575,6 +693,7 @@ class _FeedbackCardState extends ConsumerState<_FeedbackCard> {
 
   @override
   Widget build(BuildContext context) {
+    final DsTokens ds = context.ds;
     final ReportFeedback? feedback = widget.feedback;
     if (feedback != null) {
       return SectionCard(
@@ -586,18 +705,32 @@ class _FeedbackCardState extends ConsumerState<_FeedbackCard> {
               children: <Widget>[
                 for (int i = 1; i <= 5; i++)
                   Icon(
-                    i <= feedback.rating ? Icons.star_rounded : Icons.star_border_rounded,
-                    color: i <= feedback.rating ? Colors.amber : AppColors.border,
+                    i <= feedback.rating
+                        ? Icons.star_rounded
+                        : Icons.star_border_rounded,
+                    color: i <= feedback.rating
+                        ? ds.warning
+                        : ds.borderStrong,
                     size: 22,
                   ),
                 const SizedBox(width: 8),
-                Text('${feedback.rating}/5',
-                    style: Theme.of(context).textTheme.titleSmall),
+                Text(
+                  '${feedback.rating}/5',
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontFeatures: const <FontFeature>[
+                          FontFeature.tabularFigures(),
+                        ],
+                      ),
+                ),
               ],
             ),
-            if (feedback.comment != null && feedback.comment!.isNotEmpty) ...<Widget>[
+            if (feedback.comment != null &&
+                feedback.comment!.isNotEmpty) ...<Widget>[
               const SizedBox(height: 10),
-              Text(feedback.comment!, style: Theme.of(context).textTheme.bodyMedium),
+              Text(
+                feedback.comment!,
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
             ],
           ],
         ),
@@ -610,9 +743,11 @@ class _FeedbackCardState extends ConsumerState<_FeedbackCard> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Text(
-            'The maintenance office approved this fix. Confirm whether it worked '
-            'by rating the work and adding an optional comment.',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.muted),
+            'The maintenance office approved this fix. Confirm whether it worked by rating the work and adding an optional comment.',
+            style: Theme.of(context)
+                .textTheme
+                .bodySmall
+                ?.copyWith(color: ds.textSecondary),
           ),
           const SizedBox(height: 12),
           Row(
@@ -621,14 +756,27 @@ class _FeedbackCardState extends ConsumerState<_FeedbackCard> {
                 IconButton(
                   tooltip: '$i star${i == 1 ? '' : 's'}',
                   padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                  constraints:
+                      const BoxConstraints(minWidth: 44, minHeight: 44),
                   icon: Icon(
-                    i <= _rating ? Icons.star_rounded : Icons.star_border_rounded,
-                    color: i <= _rating ? Colors.amber : AppColors.border,
+                    i <= _rating
+                        ? Icons.star_rounded
+                        : Icons.star_border_rounded,
+                    color: i <= _rating ? ds.warning : ds.borderStrong,
                     size: 30,
                   ),
                   onPressed: () => setState(() => _rating = i),
                 ),
+              const SizedBox(width: 6),
+              Text(
+                '$_rating/5',
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      color: ds.textSecondary,
+                      fontFeatures: const <FontFeature>[
+                        FontFeature.tabularFigures(),
+                      ],
+                    ),
+              ),
             ],
           ),
           const SizedBox(height: 8),
@@ -638,23 +786,32 @@ class _FeedbackCardState extends ConsumerState<_FeedbackCard> {
             maxLength: 1000,
             decoration: const InputDecoration(
               labelText: 'Comment (optional)',
-              border: OutlineInputBorder(),
             ),
           ),
           if (_error != null) ...<Widget>[
             const SizedBox(height: 8),
-            Text(_error!, style: TextStyle(color: AppColors.danger, fontSize: 12)),
+            InlineMessage(
+              message: _error!,
+              icon: Icons.error_outline_rounded,
+              tone: InlineTone.error,
+            ),
           ],
           const SizedBox(height: 12),
-          FilledButton(
-            onPressed: _saving ? null : _submit,
-            child: _saving
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Text('Submit feedback'),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              onPressed: _saving ? null : _submit,
+              child: _saving
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Text('Submit feedback'),
+            ),
           ),
         ],
       ),
@@ -723,6 +880,7 @@ class _ReopenCardState extends ConsumerState<_ReopenCard> {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
+    final DsTokens ds = context.ds;
     final bool eligible = canReporterReopen(
       status: widget.detail.status,
       resolvedAt: widget.detail.resolvedAt,
@@ -736,11 +894,9 @@ class _ReopenCardState extends ConsumerState<_ReopenCard> {
           widget.detail.resolvedAt == null
               ? 'Reopening is not available for this report.'
               : days == 0
-                  ? 'The 14-day window to reopen this report has passed. '
-                      'Contact the maintenance office directly.'
-                  : 'You can reopen this report if the problem returns '
-                      'within $days more day${days == 1 ? '' : 's'}.',
-          style: theme.textTheme.bodySmall?.copyWith(color: AppColors.muted),
+                  ? 'The 14-day window to reopen this report has passed. Contact the maintenance office directly.'
+                  : 'You can reopen this report if the problem returns within $days more day${days == 1 ? '' : 's'}.',
+          style: theme.textTheme.bodySmall?.copyWith(color: ds.textSecondary),
         ),
       );
     }
@@ -748,18 +904,26 @@ class _ReopenCardState extends ConsumerState<_ReopenCard> {
     final int days = reopenDaysLeft(resolvedAt: widget.detail.resolvedAt);
     return SectionCard(
       title: 'Still not fixed?',
+      trailing: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(
+          color: ds.surfaceSunken,
+          borderRadius: BorderRadius.circular(ds.radiusFull),
+          border: Border.all(color: ds.borderDefault),
+        ),
+        child: Text(
+          days <= 0 ? 'Last day' : '${days}d left',
+          style: theme.textTheme.labelSmall?.copyWith(color: ds.textSecondary),
+        ),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Text(
             days <= 0
-                ? 'If the problem is back, reopen this report and the office '
-                    'will review it again. Today is the last day to do so.'
-                : 'If the problem is back, reopen this report and the office '
-                    'will review it again. You have $days day${days == 1 ? '' : 's'} left '
-                    'to do so.',
-            style:
-                theme.textTheme.bodySmall?.copyWith(color: AppColors.muted),
+                ? 'If the problem is back, reopen this report and the office will review it again. Today is the last day to do so.'
+                : 'If the problem is back, reopen this report and the office will review it again. You have $days day${days == 1 ? '' : 's'} left to do so.',
+            style: theme.textTheme.bodySmall?.copyWith(color: ds.textSecondary),
           ),
           const SizedBox(height: 12),
           TextField(
@@ -768,18 +932,20 @@ class _ReopenCardState extends ConsumerState<_ReopenCard> {
             maxLength: 1000,
             decoration: const InputDecoration(
               labelText: 'What is still wrong? (required)',
-              border: OutlineInputBorder(),
             ),
           ),
           if (_error != null) ...<Widget>[
             const SizedBox(height: 8),
-            Text(_error!,
-                style: const TextStyle(color: AppColors.danger, fontSize: 12)),
+            InlineMessage(
+              message: _error!,
+              icon: Icons.error_outline_rounded,
+              tone: InlineTone.error,
+            ),
           ],
           const SizedBox(height: 12),
           SizedBox(
             width: double.infinity,
-            child: FilledButton.icon(
+            child: OutlinedButton.icon(
               onPressed: _saving ? null : _reopen,
               icon: const Icon(Icons.replay_rounded, size: 20),
               label: _saving

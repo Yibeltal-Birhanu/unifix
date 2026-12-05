@@ -97,10 +97,18 @@ builder.Services.AddRateLimiter(options =>
 
 builder.Services.AddCors(options =>
 {
-    options.AddPolicy("clients", policy => policy
-        .WithOrigins(
-            builder.Configuration.GetSection("Cors:Origins").Get<string[]>()
+    var origins = (builder.Configuration.GetSection("Cors:Origins").Get<string[]>()
             ?? new[] { "http://localhost:5173", "http://localhost:3000" })
+        .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+    var appBaseUrl = builder.Configuration["App:BaseUrl"];
+    if (Uri.TryCreate(appBaseUrl, UriKind.Absolute, out var appUri))
+    {
+        origins.Add(appUri.GetLeftPart(UriPartial.Authority));
+    }
+
+    options.AddPolicy("clients", policy => policy
+        .WithOrigins(origins.ToArray())
         .AllowAnyHeader()
         .AllowAnyMethod());
 });

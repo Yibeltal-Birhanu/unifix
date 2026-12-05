@@ -105,19 +105,22 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
     String message;
     if (error.isNetwork) {
       title = 'You are offline';
-      message = 'Connect to the internet and try again, or enter the code manually.';
+      message =
+          'Connect to the internet and try again, or enter the code manually.';
     } else if (error.isRateLimited) {
       title = 'Too many attempts';
       message = 'Wait a minute before scanning again, or enter the code manually.';
     } else if (error.isQrRevoked) {
       title = 'This code has been replaced';
-      message = 'The label on the door has changed. Scan the new label, or ask the maintenance office for help.';
+      message =
+          'The label on the door has changed. Scan the new label, or ask the maintenance office for help.';
     } else if (error.isQrNotFound) {
       title = 'Code not recognised';
       message = 'Check the code printed under the QR and try again.';
     } else if (error.isFacilityInactive) {
       title = 'Room not available';
-      message = 'This room is not accepting reports right now. Ask the maintenance office for help.';
+      message =
+          'This room is not accepting reports right now. Ask the maintenance office for help.';
     } else {
       title = 'Could not check the code';
       message = error.message;
@@ -167,7 +170,9 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('The torch is not available on this camera.')),
+        const SnackBar(
+          content: Text('The torch is not available on this camera.'),
+        ),
       );
     }
   }
@@ -192,98 +197,124 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
   }
 
   Widget _buildWebBody(BuildContext context) {
+    final DsTokens ds = context.ds;
     final ThemeData theme = Theme.of(context);
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
-      children: <Widget>[
-        Center(
-          child: Container(
-            width: 76,
-            height: 76,
-            decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(20),
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 460),
+          child: Card(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Container(
+                    width: 72,
+                    height: 72,
+                    decoration: BoxDecoration(
+                      color: ds.accentSoft,
+                      borderRadius: BorderRadius.circular(ds.radiusXl),
+                      border: Border.all(color: ds.accentBorder),
+                    ),
+                    child: Icon(
+                      Icons.qr_code_2_rounded,
+                      size: 38,
+                      color: ds.accentText,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Text(
+                    'Enter facility code',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Camera scanning is not available in the browser. Type the short code printed under the QR label on the door.',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: ds.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 22),
+                  if (_errorMessage != null) ...<Widget>[
+                    InlineMessage(
+                      message: '$_errorTitle. $_errorMessage',
+                      icon: Icons.error_outline_rounded,
+                      tone: InlineTone.error,
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+                  TextField(
+                    controller: _webCodeController,
+                    enabled: !_busy,
+                    textCapitalization: TextCapitalization.characters,
+                    textInputAction: TextInputAction.done,
+                    decoration: const InputDecoration(
+                      labelText: 'Facility code',
+                      hintText: 'For example UF-B204-X7K92',
+                      prefixIcon: Icon(Icons.tag_rounded),
+                    ),
+                    onSubmitted: (String value) {
+                      if (value.trim().isNotEmpty) _lookup(value);
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      onPressed: _busy
+                          ? null
+                          : () {
+                              final String value =
+                                  _webCodeController.text.trim();
+                              if (value.isEmpty) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content:
+                                        Text('Enter the code from the label.'),
+                                  ),
+                                );
+                                return;
+                              }
+                              _lookup(value);
+                            },
+                      child: _busy
+                          ? const SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.4,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Text('Find facility'),
+                    ),
+                  ),
+                ],
+              ),
             ),
-            child: const Icon(Icons.qr_code_2_rounded,
-                size: 40, color: AppColors.primary),
           ),
         ),
-        const SizedBox(height: 20),
-        Text(
-          'Enter the code manually',
-          textAlign: TextAlign.center,
-          style: theme.textTheme.titleLarge,
-        ),
-        const SizedBox(height: 8),
-        Text(
-          'Camera scanning is not available in the browser. Type the short code printed under the QR label on the door.',
-          textAlign: TextAlign.center,
-          style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.muted),
-        ),
-        const SizedBox(height: 24),
-        if (_errorMessage != null) ...<Widget>[
-          InlineMessage(
-            message: '$_errorTitle. $_errorMessage',
-            icon: Icons.error_outline_rounded,
-            tone: InlineTone.error,
-          ),
-          const SizedBox(height: 16),
-        ],
-        TextField(
-          controller: _webCodeController,
-          enabled: !_busy,
-          textCapitalization: TextCapitalization.characters,
-          textInputAction: TextInputAction.done,
-          decoration: const InputDecoration(
-            labelText: 'Facility code',
-            hintText: 'For example UF-B204-X7K92',
-            prefixIcon: Icon(Icons.tag_rounded),
-          ),
-          onSubmitted: (String value) {
-            if (value.trim().isNotEmpty) _lookup(value);
-          },
-        ),
-        const SizedBox(height: 16),
-        SizedBox(
-          width: double.infinity,
-          child: FilledButton(
-            onPressed: _busy
-                ? null
-                : () {
-                    final String value = _webCodeController.text.trim();
-                    if (value.isEmpty) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Enter the code from the label.')),
-                      );
-                      return;
-                    }
-                    _lookup(value);
-                  },
-            child: _busy
-                ? const SizedBox(
-                    width: 22,
-                    height: 22,
-                    child: CircularProgressIndicator(
-                        strokeWidth: 2.4, color: Colors.white),
-                  )
-                : const Text('Find facility'),
-          ),
-        ),
-      ],
+      ),
     );
   }
 
   Widget _buildMobileBody(BuildContext context) {
+    final DsTokens ds = context.ds;
     final bool showCamera = _errorTitle == null && !_permissionDenied;
+
     return Column(
       children: <Widget>[
         Expanded(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(ds.radiusXl),
               child: ColoredBox(
-                color: const Color(0xFF0B1220),
+                color: const Color(0xFF080D16),
                 child: Stack(
                   fit: StackFit.expand,
                   children: <Widget>[
@@ -326,12 +357,13 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                     if (showCamera) ...<Widget>[
                       IgnorePointer(
                         child: Center(
-                          child: Container(
-                            width: 232,
-                            height: 232,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(20),
-                              border: Border.all(color: Colors.white, width: 3),
+                          child: SizedBox(
+                            width: 236,
+                            height: 236,
+                            child: CustomPaint(
+                              painter: _ReticlePainter(
+                                color: const Color(0xFF2DD4BF),
+                              ),
                             ),
                           ),
                         ),
@@ -339,14 +371,29 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                       Positioned(
                         left: 16,
                         right: 16,
-                        bottom: 16,
-                        child: Text(
-                          'Place the QR code inside the frame',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.9),
-                            fontSize: 14,
-                            fontWeight: FontWeight.w500,
+                        bottom: 18,
+                        child: Center(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.6),
+                              borderRadius:
+                                  BorderRadius.circular(ds.radiusFull),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.14),
+                              ),
+                            ),
+                            child: const Text(
+                              'Align the QR label inside the frame',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -363,10 +410,13 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                             ) {
                               final bool on = state.torchState == TorchState.on;
                               return Material(
-                                color: Colors.black.withValues(alpha: 0.45),
+                                color: on
+                                    ? ds.actionPrimary
+                                    : Colors.black.withValues(alpha: 0.55),
                                 shape: const CircleBorder(),
                                 child: IconButton(
-                                  tooltip: on ? 'Turn torch off' : 'Turn torch on',
+                                  tooltip:
+                                      on ? 'Turn torch off' : 'Turn torch on',
                                   onPressed: _toggleTorch,
                                   icon: Icon(
                                     on
@@ -382,7 +432,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                     ],
                     if (_busy)
                       ColoredBox(
-                        color: Colors.black.withValues(alpha: 0.6),
+                        color: Colors.black.withValues(alpha: 0.65),
                         child: const Center(
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
@@ -391,7 +441,11 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                               SizedBox(height: 14),
                               Text(
                                 'Checking code...',
-                                style: TextStyle(color: Colors.white, fontSize: 15),
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             ],
                           ),
@@ -405,31 +459,108 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-          child: Column(
-            children: <Widget>[
-              Text(
-                'Scan the QR label on the door of the room or building.',
-                textAlign: TextAlign.center,
-                style: Theme.of(context)
-                    .textTheme
-                    .bodySmall
-                    ?.copyWith(color: AppColors.muted),
+          child: Card(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Text(
+                    'Cannot scan the label? Enter the short code printed under the QR.',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: ds.textSecondary,
+                        ),
+                  ),
+                  const SizedBox(height: 10),
+                  OutlinedButton.icon(
+                    onPressed: _busy ? null : _openManualEntry,
+                    icon: const Icon(Icons.keyboard_alt_outlined),
+                    label: const Text('Enter code manually'),
+                  ),
+                ],
               ),
-              const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: _busy ? null : _openManualEntry,
-                  icon: const Icon(Icons.keyboard_alt_outlined),
-                  label: const Text('Enter code manually'),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ],
     );
   }
+}
+
+class _ReticlePainter extends CustomPainter {
+  const _ReticlePainter({required this.color});
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Paint dimBorder = Paint()
+      ..color = Colors.white.withValues(alpha: 0.25)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+
+    final RRect frame = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      const Radius.circular(20),
+    );
+    canvas.drawRRect(frame, dimBorder);
+
+    final Paint corner = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = 4;
+
+    const double len = 30;
+    const double r = 20;
+
+    // Top-left
+    canvas.drawPath(
+      Path()
+        ..moveTo(0, len)
+        ..lineTo(0, r)
+        ..quadraticBezierTo(0, 0, r, 0)
+        ..lineTo(len, 0),
+      corner,
+    );
+    // Top-right
+    canvas.drawPath(
+      Path()
+        ..moveTo(size.width - len, 0)
+        ..lineTo(size.width - r, 0)
+        ..quadraticBezierTo(size.width, 0, size.width, r)
+        ..lineTo(size.width, len),
+      corner,
+    );
+    // Bottom-left
+    canvas.drawPath(
+      Path()
+        ..moveTo(0, size.height - len)
+        ..lineTo(0, size.height - r)
+        ..quadraticBezierTo(0, size.height, r, size.height)
+        ..lineTo(len, size.height),
+      corner,
+    );
+    // Bottom-right
+    canvas.drawPath(
+      Path()
+        ..moveTo(size.width - len, size.height)
+        ..lineTo(size.width - r, size.height)
+        ..quadraticBezierTo(
+          size.width,
+          size.height,
+          size.width,
+          size.height - r,
+        )
+        ..lineTo(size.width, size.height - len),
+      corner,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _ReticlePainter oldDelegate) =>
+      oldDelegate.color != color;
 }
 
 class _ScanErrorPanel extends StatelessWidget {
@@ -453,8 +584,11 @@ class _ScanErrorPanel extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            const Icon(Icons.qr_code_scanner_rounded,
-                size: 42, color: Colors.white70),
+            const Icon(
+              Icons.qr_code_scanner_rounded,
+              size: 42,
+              color: Colors.white70,
+            ),
             const SizedBox(height: 16),
             Text(
               title,
@@ -507,8 +641,11 @@ class _PermissionPanel extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            const Icon(Icons.no_photography_outlined,
-                size: 42, color: Colors.white70),
+            const Icon(
+              Icons.no_photography_outlined,
+              size: 42,
+              color: Colors.white70,
+            ),
             const SizedBox(height: 16),
             const Text(
               'Camera access is blocked',
@@ -523,7 +660,11 @@ class _PermissionPanel extends StatelessWidget {
             const Text(
               'Allow camera access for UniFix in your phone settings, then try again. You can also enter the code from the label.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.white70, fontSize: 15, height: 1.45),
+              style: TextStyle(
+                color: Colors.white70,
+                fontSize: 15,
+                height: 1.45,
+              ),
             ),
             const SizedBox(height: 20),
             FilledButton(
@@ -571,12 +712,14 @@ class _ManualCodeSheetState extends State<_ManualCodeSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final DsTokens ds = context.ds;
+    final ThemeData theme = Theme.of(context);
     return Padding(
       padding: EdgeInsets.only(
         left: 20,
         right: 20,
         top: 12,
-        bottom: MediaQuery.of(context).viewInsets.bottom + 20,
+        bottom: MediaQuery.of(context).viewInsets.bottom + 24,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -587,20 +730,17 @@ class _ManualCodeSheetState extends State<_ManualCodeSheet> {
               width: 36,
               height: 4,
               decoration: BoxDecoration(
-                color: AppColors.border,
+                color: ds.borderDefault,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
           ),
           const SizedBox(height: 18),
-          Text('Enter code manually', style: Theme.of(context).textTheme.titleLarge),
+          Text('Enter code manually', style: theme.textTheme.titleLarge),
           const SizedBox(height: 6),
           Text(
             'The short code is printed under the QR code on the label.',
-            style: Theme.of(context)
-                .textTheme
-                .bodySmall
-                ?.copyWith(color: AppColors.muted),
+            style: theme.textTheme.bodySmall?.copyWith(color: ds.textSecondary),
           ),
           const SizedBox(height: 18),
           TextField(

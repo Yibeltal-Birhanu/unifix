@@ -75,157 +75,224 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
+    final DsTokens ds = context.ds;
     final String? sessionMessage = ref.watch(authControllerProvider).message;
 
     return Scaffold(
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 440),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Container(
-                    width: 56,
-                    height: 56,
-                    decoration: BoxDecoration(
-                      color: AppColors.primary,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: const Icon(Icons.handyman_rounded,
-                        color: Colors.white, size: 28),
-                  ),
-                  const SizedBox(height: 24),
-                  Text('Welcome to UniFix', style: theme.textTheme.headlineSmall),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Report a campus problem and follow it until it is fixed.',
-                    style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.muted),
-                  ),
-                  const SizedBox(height: 28),
-                  if (sessionMessage != null) ...<Widget>[
-                    InlineMessage(
-                      message: sessionMessage,
-                      icon: Icons.info_outline_rounded,
-                      tone: InlineTone.info,
-                    ),
-                    const SizedBox(height: 16),
-                  ],
-                  if (_errorMessage != null) ...<Widget>[
-                    InlineMessage(
-                      message: _errorMessage!,
-                      icon: _errorIsNetwork
-                          ? Icons.wifi_off_rounded
-                          : Icons.error_outline_rounded,
-                      tone: InlineTone.error,
-                    ),
-                    const SizedBox(height: 16),
-                  ],
-                  Form(
-                    key: _formKey,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+              child: DsEntrance(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Row(
                       children: <Widget>[
-                        TextFormField(
-                          controller: _emailController,
-                          keyboardType: TextInputType.emailAddress,
-                          textInputAction: TextInputAction.next,
-                          autofillHints: const <String>[AutofillHints.username],
-                          enabled: !_submitting,
-                          decoration: const InputDecoration(
-                            labelText: 'Email',
-                            hintText: 'you@university.edu.et',
-                            prefixIcon: Icon(Icons.mail_outline_rounded),
-                          ),
-                          validator: (String? value) {
-                            final String email = (value ?? '').trim();
-                            if (email.isEmpty) return 'Enter your email address.';
-                            if (!email.contains('@') || !email.contains('.')) {
-                              return 'Enter a valid email address.';
-                            }
-                            return null;
-                          },
-                          onFieldSubmitted: (_) => _passwordFocus.requestFocus(),
-                        ),
-                        const SizedBox(height: 16),
-                        TextFormField(
-                          controller: _passwordController,
-                          focusNode: _passwordFocus,
-                          obscureText: _obscurePassword,
-                          textInputAction: TextInputAction.done,
-                          autofillHints: const <String>[AutofillHints.password],
-                          enabled: !_submitting,
-                          decoration: InputDecoration(
-                            labelText: 'Password',
-                            prefixIcon: const Icon(Icons.lock_outline_rounded),
-                            suffixIcon: IconButton(
-                              tooltip: _obscurePassword
-                                  ? 'Show password'
-                                  : 'Hide password',
-                              onPressed: () => setState(
-                                () => _obscurePassword = !_obscurePassword,
-                              ),
-                              icon: Icon(
-                                _obscurePassword
-                                    ? Icons.visibility_outlined
-                                    : Icons.visibility_off_outlined,
-                              ),
+                        Container(
+                          width: 52,
+                          height: 52,
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: <Color>[ds.heroEnd, ds.heroStart],
                             ),
+                            borderRadius: BorderRadius.circular(15),
                           ),
-                          validator: (String? value) {
-                            if (value == null || value.isEmpty) {
-                              return 'Enter your password.';
-                            }
-                            return null;
-                          },
-                          onFieldSubmitted: (_) => _submit(),
-                        ),
-                        const SizedBox(height: 12),
-                        Align(
-                          alignment: Alignment.centerRight,
-                          child: TextButton(
-                            onPressed: () => context.go('/forgot-password'),
-                            child: const Text('Forgot password?'),
+                          child: const Icon(
+                            Icons.handyman_rounded,
+                            color: Colors.white,
+                            size: 26,
                           ),
                         ),
-                        const SizedBox(height: 12),
-                        SizedBox(
-                          width: double.infinity,
-                          child: FilledButton(
-                            onPressed: _submitting ? null : _submit,
-                            child: _submitting
-                                ? const SizedBox(
-                                    width: 22,
-                                    height: 22,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2.4,
-                                      color: Colors.white,
-                                    ),
-                                  )
-                                : const Text('Sign in'),
+                        const SizedBox(width: 12),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: ds.accentSoft,
+                            borderRadius: BorderRadius.circular(ds.radiusFull),
+                            border: Border.all(color: ds.accentBorder),
+                          ),
+                          child: Text(
+                            'UNIFIX CAMPUS',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: ds.accentText,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.6,
+                              fontSize: 11,
+                            ),
                           ),
                         ),
                       ],
                     ),
-                  ),
-                  const SizedBox(height: 20),
-                  Row(
-                    children: <Widget>[
-                      const Icon(Icons.info_outline_rounded,
-                          size: 16, color: AppColors.muted),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          'Use your university email. Contact the maintenance office if you cannot sign in.',
-                          style: theme.textTheme.bodySmall
-                              ?.copyWith(color: AppColors.muted),
+                    const SizedBox(height: 22),
+                    Text(
+                      'Sign in to UniFix',
+                      style: theme.textTheme.displaySmall,
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Report a campus issue and follow every step until it is fixed.',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: ds.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    if (sessionMessage != null) ...<Widget>[
+                      InlineMessage(
+                        message: sessionMessage,
+                        icon: Icons.info_outline_rounded,
+                        tone: InlineTone.info,
+                      ),
+                      const SizedBox(height: 14),
+                    ],
+                    if (_errorMessage != null) ...<Widget>[
+                      InlineMessage(
+                        message: _errorMessage!,
+                        icon: _errorIsNetwork
+                            ? Icons.wifi_off_rounded
+                            : Icons.error_outline_rounded,
+                        tone: InlineTone.error,
+                      ),
+                      const SizedBox(height: 14),
+                    ],
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(20),
+                        child: Form(
+                          key: _formKey,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              TextFormField(
+                                controller: _emailController,
+                                keyboardType: TextInputType.emailAddress,
+                                textInputAction: TextInputAction.next,
+                                autofillHints: const <String>[
+                                  AutofillHints.username,
+                                ],
+                                enabled: !_submitting,
+                                decoration: const InputDecoration(
+                                  labelText: 'University email',
+                                  hintText: 'you@university.edu.et',
+                                  prefixIcon: Icon(Icons.mail_outline_rounded),
+                                ),
+                                validator: (String? value) {
+                                  final String email = (value ?? '').trim();
+                                  if (email.isEmpty) {
+                                    return 'Enter your email address.';
+                                  }
+                                  if (!email.contains('@') ||
+                                      !email.contains('.')) {
+                                    return 'Enter a valid email address.';
+                                  }
+                                  return null;
+                                },
+                                onFieldSubmitted: (_) =>
+                                    _passwordFocus.requestFocus(),
+                              ),
+                              const SizedBox(height: 16),
+                              TextFormField(
+                                controller: _passwordController,
+                                focusNode: _passwordFocus,
+                                obscureText: _obscurePassword,
+                                textInputAction: TextInputAction.done,
+                                autofillHints: const <String>[
+                                  AutofillHints.password,
+                                ],
+                                enabled: !_submitting,
+                                decoration: InputDecoration(
+                                  labelText: 'Password',
+                                  prefixIcon:
+                                      const Icon(Icons.lock_outline_rounded),
+                                  suffixIcon: IconButton(
+                                    tooltip: _obscurePassword
+                                        ? 'Show password'
+                                        : 'Hide password',
+                                    onPressed: () => setState(
+                                      () =>
+                                          _obscurePassword = !_obscurePassword,
+                                    ),
+                                    icon: Icon(
+                                      _obscurePassword
+                                          ? Icons.visibility_outlined
+                                          : Icons.visibility_off_outlined,
+                                    ),
+                                  ),
+                                ),
+                                validator: (String? value) {
+                                  if (value == null || value.isEmpty) {
+                                    return 'Enter your password.';
+                                  }
+                                  return null;
+                                },
+                                onFieldSubmitted: (_) => _submit(),
+                              ),
+                              const SizedBox(height: 8),
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: TextButton(
+                                  onPressed: () =>
+                                      context.go('/forgot-password'),
+                                  child: const Text('Forgot password?'),
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              DsPressable(
+                                onTap: _submitting ? null : _submit,
+                                child: SizedBox(
+                                  width: double.infinity,
+                                  child: FilledButton(
+                                    onPressed: _submitting ? null : _submit,
+                                    child: _submitting
+                                        ? const SizedBox(
+                                            width: 22,
+                                            height: 22,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2.4,
+                                              color: Colors.white,
+                                            ),
+                                          )
+                                        : const Text('Sign in'),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                    ],
-                  ),
-                ],
+                    ),
+                    const SizedBox(height: 18),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Icon(
+                            Icons.info_outline_rounded,
+                            size: 16,
+                            color: ds.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Use your university email. Contact the maintenance office if you cannot sign in.',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: ds.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

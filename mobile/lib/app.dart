@@ -60,10 +60,13 @@ class _UniFixAppState extends ConsumerState<UniFixApp> {
   @override
   Widget build(BuildContext context) {
     final GoRouter router = ref.watch(routerProvider);
+    final ThemeMode themeMode = ref.watch(themeModeProvider);
     return MaterialApp.router(
       title: 'UniFix',
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(),
+      darkTheme: buildDarkAppTheme(),
+      themeMode: themeMode,
       routerConfig: router,
     );
   }

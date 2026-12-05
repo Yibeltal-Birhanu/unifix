@@ -7,53 +7,61 @@ class SplashScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
+    final DsTokens ds = context.ds;
+    return Scaffold(
       body: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            _BrandMark(),
-            SizedBox(height: 20),
-            Text(
-              'UniFix',
-              style: TextStyle(
-                fontSize: 26,
-                fontWeight: FontWeight.w800,
-                color: AppColors.ink,
-                letterSpacing: 0.4,
+            Container(
+              width: 84,
+              height: 84,
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                color: ds.accentSoft,
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: ds.accentBorder),
+              ),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: <Color>[ds.heroEnd, ds.heroStart],
+                  ),
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: const Icon(
+                  Icons.handyman_rounded,
+                  color: Colors.white,
+                  size: 34,
+                ),
               ),
             ),
-            SizedBox(height: 6),
+            const SizedBox(height: 20),
+            Text(
+              'UniFix',
+              style: Theme.of(context).textTheme.displaySmall,
+            ),
+            const SizedBox(height: 6),
             Text(
               'Campus maintenance, sorted.',
-              style: TextStyle(fontSize: 15, color: AppColors.muted),
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: ds.textSecondary,
+                  ),
             ),
-            SizedBox(height: 28),
+            const SizedBox(height: 28),
             SizedBox(
               width: 22,
               height: 22,
-              child: CircularProgressIndicator(strokeWidth: 2.4),
+              child: CircularProgressIndicator(
+                strokeWidth: 2.4,
+                color: ds.actionPrimary,
+              ),
             ),
           ],
         ),
       ),
-    );
-  }
-}
-
-class _BrandMark extends StatelessWidget {
-  const _BrandMark();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 72,
-      height: 72,
-      decoration: BoxDecoration(
-        color: AppColors.primary,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: const Icon(Icons.handyman_rounded, color: Colors.white, size: 36),
     );
   }
 }

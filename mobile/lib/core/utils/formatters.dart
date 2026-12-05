@@ -5,12 +5,12 @@ final DateFormat _dateTimeFormat = DateFormat('d MMM yyyy, HH:mm');
 final DateFormat _timeFormat = DateFormat('HH:mm');
 
 String formatDate(DateTime? value) {
-  if (value == null) return '—';
+  if (value == null) return '-';
   return _dateFormat.format(value);
 }
 
 String formatDateTime(DateTime? value) {
-  if (value == null) return '—';
+  if (value == null) return '-';
   return _dateTimeFormat.format(value);
 }
 

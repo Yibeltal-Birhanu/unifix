@@ -11,6 +11,8 @@ COPY src/UniFix.Api/*.csproj src/UniFix.Api/
 RUN dotnet restore src/UniFix.Api/UniFix.Api.csproj
 
 COPY . .
+ARG SIXLABORS_LICENSE_KEY
+ENV SIXLABORS_LICENSE_KEY=$SIXLABORS_LICENSE_KEY
 RUN dotnet publish src/UniFix.Api/UniFix.Api.csproj -c Release -o /app
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
@@ -19,4 +21,4 @@ COPY --from=build /app ./
 COPY db ./db
 ENV UNIFIX_DB_SCRIPTS=/app/db
 EXPOSE 5080
-ENTRYPOINT ["dotnet", "UniFix.Api.dll"]
+CMD ["sh", "-c", "ASPNETCORE_URLS=\"${ASPNETCORE_URLS:-http://0.0.0.0:${PORT:-5080}}\" exec dotnet UniFix.Api.dll"]

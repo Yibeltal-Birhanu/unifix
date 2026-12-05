@@ -25,8 +25,9 @@ public static class DependencyInjection
         services.AddScoped<ITenantProvider, HttpTenantProvider>();
         services.AddScoped<ICurrentUser, HttpCurrentUser>();
 
-        var connectionString = configuration.GetConnectionString("Default")
+        var rawConnectionString = configuration.GetConnectionString("Default")
             ?? throw new InvalidOperationException("ConnectionStrings:Default is not configured.");
+        var connectionString = NormalizePostgresConnectionString(rawConnectionString);
 
         // PostgreSQL enums are not automatically understood by Npgsql; each one used by a
         // mapped property must be registered so it round-trips as the CLR enum.
@@ -60,5 +61,42 @@ public static class DependencyInjection
         services.AddSingleton<IReportImageProcessor, ImageSharpReportImageProcessor>();
 
         return services;
+    }
+
+    private static string NormalizePostgresConnectionString(string value)
+    {
+        if (!value.StartsWith("postgres://", StringComparison.OrdinalIgnoreCase) &&
+            !value.StartsWith("postgresql://", StringComparison.OrdinalIgnoreCase))
+        {
+            return value;
+        }
+
+        var uri = new Uri(value);
+        var userInfo = uri.UserInfo.Split(':', 2);
+        var builder = new NpgsqlConnectionStringBuilder
+        {
+            Host = uri.Host,
+            Port = uri.IsDefaultPort ? 5432 : uri.Port,
+            Database = uri.AbsolutePath.TrimStart('/'),
+            Username = Uri.UnescapeDataString(userInfo[0]),
+            Password = userInfo.Length > 1 ? Uri.UnescapeDataString(userInfo[1]) : string.Empty,
+            SslMode = SslMode.Require
+        };
+
+        if (!string.IsNullOrEmpty(uri.Query))
+        {
+            foreach (var part in uri.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries))
+            {
+                var kv = part.Split('=', 2);
+                if (kv.Length == 2 &&
+                    kv[0].Equals("sslmode", StringComparison.OrdinalIgnoreCase) &&
+                    Enum.TryParse<SslMode>(Uri.UnescapeDataString(kv[1]), ignoreCase: true, out var parsedSsl))
+                {
+                    builder.SslMode = parsedSsl;
+                }
+            }
+        }
+
+        return builder.ConnectionString;
     }
 }

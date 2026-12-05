@@ -27,11 +27,16 @@ class HomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ThemeData theme = Theme.of(context);
+    final DsTokens ds = context.ds;
     final AuthState auth = ref.watch(authControllerProvider);
     final User? user = auth.user;
     final AsyncValue<HomeSummary> summary = ref.watch(homeSummaryProvider);
     final AsyncValue<List<ReportSummary>> pendingFeedback =
         ref.watch(feedbackPendingProvider);
+
+    final String universityCode = user?.university.code ?? '';
+    final String eyebrow =
+        universityCode.isEmpty ? 'UNIFIX CAMPUS' : 'UNIFIX · $universityCode';
 
     return Scaffold(
       body: SafeArea(
@@ -39,91 +44,123 @@ class HomeScreen extends ConsumerWidget {
           onRefresh: () => _refresh(ref),
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
             children: <Widget>[
               Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
-                        Text(
-                          'UniFix',
-                          style: theme.textTheme.labelMedium
-                              ?.copyWith(color: AppColors.primary, letterSpacing: 0.4),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: ds.accentSoft,
+                            borderRadius: BorderRadius.circular(ds.radiusSm),
+                            border: Border.all(color: ds.accentBorder),
+                          ),
+                          child: Text(
+                            eyebrow,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: ds.accentText,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.6,
+                              fontSize: 11,
+                            ),
+                          ),
                         ),
-                        const SizedBox(height: 4),
+                        const SizedBox(height: 10),
                         Text(
                           '${greetingForHour(DateTime.now().hour)}, ${user?.firstName ?? 'there'}',
                           style: theme.textTheme.headlineSmall,
                         ),
-                        const SizedBox(height: 2),
+                        const SizedBox(height: 4),
                         Text(
-                          'What needs fixing today?',
-                          style: theme.textTheme.bodyMedium
-                              ?.copyWith(color: AppColors.muted),
+                          'Report a campus issue or track active repairs.',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: ds.textSecondary,
+                          ),
                         ),
                       ],
                     ),
                   ),
                   const SizedBox(width: 12),
-                  const _AlertsBell(),
-                  const SizedBox(width: 8),
-                  CircleAvatar(
-                    radius: 23,
-                    backgroundColor: AppColors.primary.withValues(alpha: 0.12),
-                    child: Text(
-                      user?.initials ?? '?',
-                      style: const TextStyle(
-                        color: AppColors.primary,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 15,
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      const _AlertsBell(),
+                      const SizedBox(width: 8),
+                      Semantics(
+                        button: true,
+                        label: 'Open profile',
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: () => context.go('/profile'),
+                          child: Container(
+                            width: 44,
+                            height: 44,
+                            decoration: BoxDecoration(
+                              color: ds.accentSoft,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: ds.accentBorder),
+                            ),
+                            alignment: Alignment.center,
+                            child: Text(
+                              user?.initials ?? '?',
+                              style: TextStyle(
+                                color: ds.accentText,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 14,
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
+                    ],
                   ),
                 ],
               ),
               if (auth.isOffline) ...<Widget>[
                 const SizedBox(height: 16),
                 const InlineMessage(
-                  message: 'You are offline. Showing the details saved on this device.',
+                  message:
+                      'You are offline. Showing the details saved on this device.',
                   icon: Icons.wifi_off_rounded,
                   tone: InlineTone.warning,
                 ),
               ],
               if (user?.roles.contains('Student') ?? false)
                 pendingFeedback.when(
-                      data: (List<ReportSummary> pending) => pending.isEmpty
-                          ? const SizedBox.shrink()
-                          : Padding(
-                              padding: const EdgeInsets.only(bottom: 16),
-                              child: _FeedbackPrompt(
-                                count: pending.length,
-                                onTap: () {
-                                  if (pending.length == 1) {
-                                    context.push('/reports/${pending.first.id}');
-                                  } else {
-                                    ref.read(reportFilterProvider.notifier).state =
-                                        ReportFilter.resolved;
-                                    context.go('/reports');
-                                  }
-                                },
-                              ),
-                            ),
-                      loading: () => const SizedBox.shrink(),
-                      error: (Object error, StackTrace stack) => const SizedBox.shrink(),
-                    ),
-              const SizedBox(height: 24),
-              _ScanCta(onTap: () => context.go('/scan')),
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: () => context.push('/report/new'),
-                icon: const Icon(Icons.edit_note_rounded, size: 22),
-                label: const Text('Report a problem'),
-              ),
+                  data: (List<ReportSummary> pending) => pending.isEmpty
+                      ? const SizedBox.shrink()
+                      : Padding(
+                          padding: const EdgeInsets.only(top: 16),
+                          child: _FeedbackPrompt(
+                            count: pending.length,
+                            onTap: () {
+                              if (pending.length == 1) {
+                                context.push('/reports/${pending.first.id}');
+                              } else {
+                                ref.read(reportFilterProvider.notifier).state =
+                                    ReportFilter.resolved;
+                                context.go('/reports');
+                              }
+                            },
+                          ),
+                        ),
+                  loading: () => const SizedBox.shrink(),
+                  error: (Object error, StackTrace stack) =>
+                      const SizedBox.shrink(),
+                ),
+              const SizedBox(height: 20),
+              _ScanHeroCard(onTap: () => context.go('/scan')),
+              const SizedBox(height: 10),
+              _ManualReportRow(onTap: () => context.push('/report/new')),
               const SizedBox(height: 28),
-              Text('Your reports', style: theme.textTheme.titleMedium),
-              const SizedBox(height: 12),
               summary.when(
                 loading: () => const _HomeSkeleton(),
                 error: (Object error, StackTrace stack) => ApiErrorView(
@@ -133,13 +170,18 @@ class HomeScreen extends ConsumerWidget {
                 data: (HomeSummary data) => Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    _StatsRow(summary: data),
-                    const SizedBox(height: 24),
+                    Text(
+                      'Overview',
+                      style: theme.textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 12),
+                    _AsymmetricStatsGrid(summary: data),
+                    const SizedBox(height: 28),
                     Row(
                       children: <Widget>[
                         Expanded(
                           child: Text(
-                            'Recent reports',
+                            'Recent activity',
                             style: theme.textTheme.titleMedium,
                           ),
                         ),
@@ -149,19 +191,23 @@ class HomeScreen extends ConsumerWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 6),
                     if (data.recent.isEmpty)
                       const _NoReportsYet()
                     else
                       Column(
                         children: <Widget>[
                           for (int i = 0; i < data.recent.length; i++) ...<Widget>[
-                            ReportTile(
-                              report: data.recent[i],
-                              onTap: () => context.push('/reports/${data.recent[i].id}'),
+                            DsEntrance(
+                              delay: Duration(milliseconds: i * 45),
+                              child: ReportTile(
+                                report: data.recent[i],
+                                onTap: () => context
+                                    .push('/reports/${data.recent[i].id}'),
+                              ),
                             ),
                             if (i != data.recent.length - 1)
-                              const SizedBox(height: 12),
+                              const SizedBox(height: 10),
                           ],
                         ],
                       ),
@@ -185,38 +231,67 @@ class _FeedbackPrompt extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    return Material(
-      color: AppColors.primary.withValues(alpha: 0.08),
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Row(
-            children: <Widget>[
-              const Icon(Icons.rate_review_rounded,
-                  color: AppColors.primary, size: 26),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text('Is your problem solved?',
-                        style: theme.textTheme.titleSmall),
-                    const SizedBox(height: 3),
-                    Text(
-                      count == 1
-                          ? 'One approved fix is waiting for your feedback.'
-                          : '$count approved fixes are waiting for your feedback.',
-                      style:
-                          theme.textTheme.bodySmall?.copyWith(color: AppColors.muted),
-                    ),
-                  ],
+    final DsTokens ds = context.ds;
+    return DsPressable(
+      onTap: onTap,
+      child: Material(
+        color: ds.accentSoft,
+        borderRadius: BorderRadius.circular(ds.radiusLg),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(ds.radiusLg),
+          child: Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(ds.radiusLg),
+              border: Border.all(color: ds.accentBorder),
+            ),
+            child: Row(
+              children: <Widget>[
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: ds.surfaceCard,
+                    borderRadius: BorderRadius.circular(ds.radiusMd),
+                    border: Border.all(color: ds.accentBorder),
+                  ),
+                  child: Icon(
+                    Icons.rate_review_outlined,
+                    color: ds.accentText,
+                    size: 21,
+                  ),
                 ),
-              ),
-              const Icon(Icons.chevron_right_rounded, color: AppColors.primary),
-            ],
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        'Is your problem solved?',
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          color: ds.accentText,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        count == 1
+                            ? 'One approved fix is waiting for your rating.'
+                            : '$count approved fixes are waiting for your rating.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: ds.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  color: ds.accentText,
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -224,61 +299,108 @@ class _FeedbackPrompt extends StatelessWidget {
   }
 }
 
-class _ScanCta extends StatelessWidget {
-  const _ScanCta({required this.onTap});
+class _ScanHeroCard extends StatelessWidget {
+  const _ScanHeroCard({required this.onTap});
 
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.primary,
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
-          child: Row(
-            children: <Widget>[
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Icon(Icons.qr_code_scanner_rounded,
-                    color: Colors.white, size: 27),
+    final DsTokens ds = context.ds;
+    return DsPressable(
+      onTap: onTap,
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(ds.radius2xl),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(ds.radius2xl),
+          child: Ink(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: <Color>[ds.heroEnd, ds.heroStart],
               ),
-              const SizedBox(width: 14),
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      'Scan QR code',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 19,
-                        fontWeight: FontWeight.w700,
-                        height: 1.2,
+              borderRadius: BorderRadius.circular(ds.radius2xl),
+              boxShadow: <BoxShadow>[
+                BoxShadow(
+                  color: ds.heroGlow,
+                  blurRadius: 18,
+                  offset: const Offset(0, 8),
+                ),
+              ],
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3.5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.16),
+                            borderRadius: BorderRadius.circular(ds.radiusFull),
+                          ),
+                          child: const Text(
+                            'Fastest way to report',
+                            style: TextStyle(
+                              color: Color(0xFFCCFBF1),
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.2,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        const Text(
+                          'Scan room QR code',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 21,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.3,
+                            height: 1.18,
+                          ),
+                        ),
+                        const SizedBox(height: 5),
+                        const Text(
+                          'Point your camera at the door label to auto-fill the room.',
+                          style: TextStyle(
+                            color: Color(0xFFCCFBF1),
+                            fontSize: 14,
+                            height: 1.4,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Container(
+                    width: 58,
+                    height: 58,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.24),
                       ),
                     ),
-                    SizedBox(height: 3),
-                    Text(
-                      'Point at the label on the door',
-                      style: TextStyle(
-                        color: Colors.white70,
-                        fontSize: 14,
-                        height: 1.3,
-                      ),
+                    child: const Icon(
+                      Icons.qr_code_scanner_rounded,
+                      color: Colors.white,
+                      size: 30,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-              const Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 22),
-            ],
+            ),
           ),
         ),
       ),
@@ -286,74 +408,273 @@ class _ScanCta extends StatelessWidget {
   }
 }
 
-class _StatsRow extends StatelessWidget {
-  const _StatsRow({required this.summary});
+class _ManualReportRow extends StatelessWidget {
+  const _ManualReportRow({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final DsTokens ds = context.ds;
+    return DsPressable(
+      onTap: onTap,
+      child: Card(
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+            child: Row(
+              children: <Widget>[
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: ds.surfaceSunken,
+                    borderRadius: BorderRadius.circular(ds.radiusMd),
+                  ),
+                  child: Icon(
+                    Icons.edit_note_rounded,
+                    color: ds.textPrimary,
+                    size: 22,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        'Report without QR code',
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 1),
+                      Text(
+                        'Select a building and room manually',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: ds.textSecondary,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(
+                  Icons.arrow_forward_rounded,
+                  size: 19,
+                  color: ds.textSecondary,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Asymmetric bento overview: one leading metric (Open) paired with two
+/// compact stacked totals so the eye has an immediate focal anchor.
+class _AsymmetricStatsGrid extends StatelessWidget {
+  const _AsymmetricStatsGrid({required this.summary});
 
   final HomeSummary summary;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: <Widget>[
-        Expanded(
-          child: _StatCard(
-            label: 'Total',
-            value: '${summary.total}',
-            color: AppColors.primary,
+    final DsTokens ds = context.ds;
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Expanded(
+            flex: 11,
+            child: _LeadStatCard(
+              label: 'Open reports',
+              caption: 'Active with maintenance',
+              value: summary.open?.toString() ?? '-',
+              icon: Icons.pending_actions_rounded,
+              color: ds.warning,
+              tintBg: ds.warningSoft,
+            ),
           ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: _StatCard(
-            label: 'Open',
-            value: summary.open?.toString() ?? '—',
-            color: AppColors.warning,
+          const SizedBox(width: 10),
+          Expanded(
+            flex: 10,
+            child: Column(
+              children: <Widget>[
+                Expanded(
+                  child: _CompactStatTile(
+                    label: 'Resolved',
+                    value: summary.resolved?.toString() ?? '-',
+                    icon: Icons.check_circle_outline_rounded,
+                    color: ds.success,
+                    tintBg: ds.successSoft,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Expanded(
+                  child: _CompactStatTile(
+                    label: 'Total',
+                    value: '${summary.total}',
+                    icon: Icons.receipt_long_outlined,
+                    color: ds.accentText,
+                    tintBg: ds.accentSoft,
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: _StatCard(
-            label: 'Resolved',
-            value: summary.resolved?.toString() ?? '—',
-            color: AppColors.success,
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
 
-class _StatCard extends StatelessWidget {
-  const _StatCard({required this.label, required this.value, required this.color});
+class _LeadStatCard extends StatelessWidget {
+  const _LeadStatCard({
+    required this.label,
+    required this.caption,
+    required this.value,
+    required this.icon,
+    required this.color,
+    required this.tintBg,
+  });
 
   final String label;
+  final String caption;
   final String value;
+  final IconData icon;
   final Color color;
+  final Color tintBg;
 
   @override
   Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final DsTokens ds = context.ds;
     return Card(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: <Widget>[
-            Text(
-              value,
-              style: TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.w700,
-                color: color,
-                height: 1.15,
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: tintBg,
+                borderRadius: BorderRadius.circular(ds.radiusMd),
               ),
+              child: Icon(icon, size: 19, color: color),
             ),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              style: Theme.of(context)
-                  .textTheme
-                  .bodySmall
-                  ?.copyWith(color: AppColors.muted),
+            const SizedBox(height: 14),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  value,
+                  style: TextStyle(
+                    fontSize: 32,
+                    fontWeight: FontWeight.w800,
+                    color: ds.textPrimary,
+                    height: 1.05,
+                    letterSpacing: -0.8,
+                    fontFeatures: const <FontFeature>[
+                      FontFeature.tabularFigures(),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  label,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  caption,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: ds.textSecondary,
+                    fontSize: 12.5,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CompactStatTile extends StatelessWidget {
+  const _CompactStatTile({
+    required this.label,
+    required this.value,
+    required this.icon,
+    required this.color,
+    required this.tintBg,
+  });
+
+  final String label;
+  final String value;
+  final IconData icon;
+  final Color color;
+  final Color tintBg;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final DsTokens ds = context.ds;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Row(
+          children: <Widget>[
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: tintBg,
+                borderRadius: BorderRadius.circular(9),
+              ),
+              child: Icon(icon, size: 18, color: color),
+            ),
+            const SizedBox(width: 11),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: <Widget>[
+                  Text(
+                    value,
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      color: ds.textPrimary,
+                      height: 1.1,
+                      fontFeatures: const <FontFeature>[
+                        FontFeature.tabularFigures(),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: ds.textSecondary,
+                      fontSize: 12.5,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -370,30 +691,66 @@ class _HomeSkeleton extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Row(
-          children: <Widget>[
-            for (int i = 0; i < 3; i++) ...<Widget>[
+        const SkeletonBox(width: 96, height: 18),
+        const SizedBox(height: 12),
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
               Expanded(
+                flex: 11,
                 child: Card(
                   child: Padding(
-                    padding: const EdgeInsets.all(14),
+                    padding: const EdgeInsets.all(16),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: const <Widget>[
-                        SkeletonBox(width: 34, height: 24),
+                        SkeletonBox(width: 36, height: 36, radius: 10),
+                        SizedBox(height: 22),
+                        SkeletonBox(width: 48, height: 28),
                         SizedBox(height: 8),
-                        SkeletonBox(width: 50, height: 11),
+                        SkeletonBox(width: 92, height: 13),
                       ],
                     ),
                   ),
                 ),
               ),
-              if (i != 2) const SizedBox(width: 10),
+              const SizedBox(width: 10),
+              Expanded(
+                flex: 10,
+                child: Column(
+                  children: <Widget>[
+                    for (int i = 0; i < 2; i++) ...<Widget>[
+                      Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: Row(
+                            children: const <Widget>[
+                              SkeletonBox(width: 34, height: 34, radius: 9),
+                              SizedBox(width: 10),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: <Widget>[
+                                  SkeletonBox(width: 32, height: 18),
+                                  SizedBox(height: 6),
+                                  SkeletonBox(width: 56, height: 11),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      if (i == 0) const SizedBox(height: 10),
+                    ],
+                  ],
+                ),
+              ),
             ],
-          ],
+          ),
         ),
-        const SizedBox(height: 24),
-        const SkeletonBox(width: 130, height: 16),
+        const SizedBox(height: 28),
+        const SkeletonBox(width: 130, height: 18),
         const SizedBox(height: 12),
         for (int i = 0; i < 2; i++) ...<Widget>[
           Card(
@@ -402,7 +759,7 @@ class _HomeSkeleton extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: const <Widget>[
-                  SkeletonBox(width: 120, height: 12),
+                  SkeletonBox(width: 120, height: 18, radius: 999),
                   SizedBox(height: 12),
                   SkeletonBox(width: double.infinity, height: 16),
                   SizedBox(height: 12),
@@ -411,7 +768,7 @@ class _HomeSkeleton extends StatelessWidget {
               ),
             ),
           ),
-          if (i == 0) const SizedBox(height: 12),
+          if (i == 0) const SizedBox(height: 10),
         ],
       ],
     );
@@ -423,40 +780,48 @@ class _NoReportsYet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final DsTokens ds = context.ds;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(20),
-        child: Column(
+        child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Row(
-              children: <Widget>[
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: AppColors.primary.withValues(alpha: 0.08),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(Icons.receipt_long_outlined,
-                      color: AppColors.primary, size: 21),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    'No reports yet',
-                    style: Theme.of(context).textTheme.titleSmall,
-                  ),
-                ),
-              ],
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: ds.accentSoft,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: ds.accentBorder),
+              ),
+              child: Icon(
+                Icons.receipt_long_outlined,
+                color: ds.accentText,
+                size: 22,
+              ),
             ),
-            const SizedBox(height: 10),
-            Text(
-              'Scan the QR code on a room or building label to report your first problem.',
-              style: Theme.of(context)
-                  .textTheme
-                  .bodySmall
-                  ?.copyWith(color: AppColors.muted),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    'No reports yet',
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Scan the QR code on a room or building label to report your first problem.',
+                    style: Theme.of(context)
+                        .textTheme
+                        .bodySmall
+                        ?.copyWith(color: ds.textSecondary),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -472,17 +837,34 @@ class _AlertsBell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final DsTokens ds = context.ds;
     final int unread = ref.watch(unreadBadgeProvider).valueOrNull ?? 0;
 
     return Semantics(
       button: true,
       label: unread > 0 ? 'Alerts, $unread unread' : 'Alerts',
-      child: IconButton(
-        onPressed: () => context.go('/alerts'),
-        icon: Badge(
-          isLabelVisible: unread > 0,
-          label: Text(unread > 99 ? '99+' : '$unread'),
-          child: const Icon(Icons.notifications_outlined, size: 24),
+      child: Material(
+        color: ds.surfaceCard,
+        shape: CircleBorder(side: BorderSide(color: ds.borderDefault)),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: () => context.go('/alerts'),
+          child: SizedBox(
+            width: 44,
+            height: 44,
+            child: Center(
+              child: Badge(
+                isLabelVisible: unread > 0,
+                backgroundColor: ds.danger,
+                label: Text(unread > 99 ? '99+' : '$unread'),
+                child: Icon(
+                  Icons.notifications_outlined,
+                  size: 22,
+                  color: ds.textPrimary,
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );

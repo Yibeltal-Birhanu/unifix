@@ -4,6 +4,132 @@ import '../core/api/api_exception.dart';
 import '../core/theme.dart';
 import '../core/utils/status_labels.dart';
 
+/// Tactile press-feedback wrapper (`scale(0.98)` on press down).
+/// Honors [MediaQueryData.disableAnimations] so reduced-motion users get
+/// immediate visual response without travel.
+class DsPressable extends StatefulWidget {
+  const DsPressable({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.borderRadius,
+  });
+
+  final Widget child;
+  final VoidCallback? onTap;
+  final BorderRadius? borderRadius;
+
+  @override
+  State<DsPressable> createState() => _DsPressableState();
+}
+
+class _DsPressableState extends State<DsPressable> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final DsTokens ds = context.ds;
+    final bool reduceMotion = MediaQuery.of(context).disableAnimations;
+
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onTapDown: widget.onTap == null
+          ? null
+          : (_) => setState(() => _pressed = true),
+      onTapUp: widget.onTap == null
+          ? null
+          : (_) => setState(() => _pressed = false),
+      onTapCancel: widget.onTap == null
+          ? null
+          : () => setState(() => _pressed = false),
+      child: AnimatedScale(
+        scale: !reduceMotion && _pressed ? 0.98 : 1.0,
+        duration: reduceMotion ? Duration.zero : ds.durationFast,
+        curve: ds.curveStandard,
+        child: widget.child,
+      ),
+    );
+  }
+}
+
+/// Subtle entrance reveal (`translateY(8px -> 0)` + fade) for screen blocks.
+/// Falls back to static immediate render when reduced motion is active.
+class DsEntrance extends StatefulWidget {
+  const DsEntrance({
+    super.key,
+    required this.child,
+    this.delay = Duration.zero,
+  });
+
+  final Widget child;
+  final Duration delay;
+
+  @override
+  State<DsEntrance> createState() => _DsEntranceState();
+}
+
+class _DsEntranceState extends State<DsEntrance>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<double> _opacity;
+  late final Animation<Offset> _offset;
+  bool _started = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: DsTokens.light.durationModerate,
+    );
+    _opacity = CurvedAnimation(
+      parent: _controller,
+      curve: DsTokens.light.curveEnter,
+    );
+    _offset = Tween<Offset>(
+      begin: const Offset(0, 0.04),
+      end: Offset.zero,
+    ).animate(_opacity);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    final bool reduceMotion = MediaQuery.of(context).disableAnimations;
+    if (reduceMotion) {
+      _controller.value = 1.0;
+      return;
+    }
+    if (widget.delay == Duration.zero) {
+      _controller.forward();
+    } else {
+      Future<void>.delayed(widget.delay, () {
+        if (mounted) _controller.forward();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.of(context).disableAnimations) return widget.child;
+    return FadeTransition(
+      opacity: _opacity,
+      child: SlideTransition(
+        position: _offset,
+        child: widget.child,
+      ),
+    );
+  }
+}
+
 class StatusBadge extends StatelessWidget {
   const StatusBadge({super.key, required this.status, this.large = false});
 
@@ -12,31 +138,39 @@ class StatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final DsTokens ds = context.ds;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final StatusInfo info = statusInfoFor(status);
+    final Color fg = isDark
+        ? Color.lerp(info.color, Colors.white, 0.35)!
+        : info.color;
+
     return Container(
       padding: EdgeInsets.symmetric(
-        horizontal: large ? 12 : 8,
-        vertical: large ? 8 : 4,
+        horizontal: large ? 12 : 9,
+        vertical: large ? 7 : 4,
       ),
       decoration: BoxDecoration(
-        color: info.color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: info.color.withValues(alpha: 0.28)),
+        color: info.color.withValues(alpha: isDark ? 0.18 : 0.10),
+        borderRadius: BorderRadius.circular(ds.radiusFull),
+        border: Border.all(
+          color: info.color.withValues(alpha: isDark ? 0.42 : 0.25),
+        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Container(
-            width: large ? 9 : 7,
-            height: large ? 9 : 7,
-            decoration: BoxDecoration(color: info.color, shape: BoxShape.circle),
+          Icon(
+            statusIconFor(status),
+            size: large ? 16 : 13.5,
+            color: fg,
           ),
-          SizedBox(width: large ? 8 : 6),
+          SizedBox(width: large ? 6 : 5),
           Text(
             info.label,
             style: TextStyle(
-              color: info.color,
-              fontSize: large ? 15 : 13,
+              color: fg,
+              fontSize: large ? 14 : 12,
               fontWeight: FontWeight.w700,
               height: 1.2,
             ),
@@ -54,21 +188,35 @@ class PriorityBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final DsTokens ds = context.ds;
     final PriorityInfo info = priorityInfoFor(priority);
-    final Color color = switch (priority) {
-      'Urgent' => AppColors.danger,
-      'High' => AppColors.warning,
-      _ => AppColors.muted,
+    final (Color fg, Color bg) = switch (priority) {
+      'Urgent' => (ds.danger, ds.dangerSoft),
+      'High' => (ds.warning, ds.warningSoft),
+      _ => (ds.textSecondary, ds.surfaceSunken),
     };
+
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(6),
+        color: bg,
+        borderRadius: BorderRadius.circular(ds.radiusFull),
       ),
-      child: Text(
-        '${info.label} priority',
-        style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Icon(priorityIconFor(priority), size: 13.5, color: fg),
+          const SizedBox(width: 4),
+          Text(
+            '${info.label} priority',
+            style: TextStyle(
+              color: fg,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              height: 1.2,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -90,45 +238,57 @@ class EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final DsTokens ds = context.ds;
+    final ThemeData theme = Theme.of(context);
+
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Container(
-              width: 64,
-              height: 64,
-              decoration: BoxDecoration(
-                color: AppColors.primary.withValues(alpha: 0.08),
-                shape: BoxShape.circle,
+        padding: EdgeInsets.all(ds.space8),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 340),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Container(
+                width: 68,
+                height: 68,
+                decoration: BoxDecoration(
+                  color: ds.accentSoft,
+                  borderRadius: BorderRadius.circular(ds.radiusXl),
+                  border: Border.all(color: ds.accentBorder),
+                ),
+                child: Icon(icon, size: 30, color: ds.accentText),
               ),
-              child: Icon(icon, size: 30, color: AppColors.primary),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: Theme.of(context)
-                  .textTheme
-                  .bodyMedium
-                  ?.copyWith(color: AppColors.muted),
-            ),
-            if (action != null) ...<Widget>[const SizedBox(height: 20), action!],
-          ],
+              SizedBox(height: ds.space5),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleLarge,
+              ),
+              SizedBox(height: ds.space2),
+              Text(
+                message,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: ds.textSecondary,
+                ),
+              ),
+              if (action != null) ...<Widget>[
+                SizedBox(height: ds.space6),
+                action!,
+              ],
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-String messageForError(Object error, {String fallback = 'Something went wrong. Please try again.'}) {
+String messageForError(
+  Object error, {
+  String fallback = 'Something went wrong. Please try again.',
+}) {
   if (error is ApiException) return error.message;
   return fallback;
 }
@@ -149,9 +309,11 @@ class ApiErrorView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool offline = error is ApiException && (error as ApiException).isNetwork;
-    final String heading = title ??
-        (offline ? 'You are offline' : 'Something went wrong');
+    final DsTokens ds = context.ds;
+    final bool offline =
+        error is ApiException && (error as ApiException).isNetwork;
+    final String heading =
+        title ?? (offline ? 'You are offline' : 'Something went wrong');
     final String message = messageForError(error);
 
     if (compact) {
@@ -166,39 +328,50 @@ class ApiErrorView extends StatelessWidget {
 
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Icon(
-              offline ? Icons.wifi_off_rounded : Icons.error_outline_rounded,
-              size: 44,
-              color: offline ? AppColors.warning : AppColors.danger,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              heading,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: Theme.of(context)
-                  .textTheme
-                  .bodyMedium
-                  ?.copyWith(color: AppColors.muted),
-            ),
-            if (onRetry != null) ...<Widget>[
-              const SizedBox(height: 20),
-              OutlinedButton.icon(
-                onPressed: onRetry,
-                icon: const Icon(Icons.refresh_rounded),
-                label: const Text('Try again'),
+        padding: EdgeInsets.all(ds.space8),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 340),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Container(
+                width: 64,
+                height: 64,
+                decoration: BoxDecoration(
+                  color: offline ? ds.warningSoft : ds.dangerSoft,
+                  borderRadius: BorderRadius.circular(ds.radiusXl),
+                ),
+                child: Icon(
+                  offline ? Icons.wifi_off_rounded : Icons.error_outline_rounded,
+                  size: 30,
+                  color: offline ? ds.warning : ds.danger,
+                ),
               ),
+              SizedBox(height: ds.space4),
+              Text(
+                heading,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              SizedBox(height: ds.space2),
+              Text(
+                message,
+                textAlign: TextAlign.center,
+                style: Theme.of(context)
+                    .textTheme
+                    .bodyMedium
+                    ?.copyWith(color: ds.textSecondary),
+              ),
+              if (onRetry != null) ...<Widget>[
+                SizedBox(height: ds.space5),
+                OutlinedButton.icon(
+                  onPressed: onRetry,
+                  icon: const Icon(Icons.refresh_rounded),
+                  label: const Text('Try again'),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -225,23 +398,28 @@ class InlineMessage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color color = switch (tone) {
-      InlineTone.info => AppColors.primary,
-      InlineTone.error => AppColors.danger,
-      InlineTone.success => AppColors.success,
-      InlineTone.warning => AppColors.warning,
+    final DsTokens ds = context.ds;
+    final (Color fg, Color bg) = switch (tone) {
+      InlineTone.info => (ds.accentText, ds.accentSoft),
+      InlineTone.error => (ds.danger, ds.dangerSoft),
+      InlineTone.success => (ds.success, ds.successSoft),
+      InlineTone.warning => (ds.warning, ds.warningSoft),
     };
+
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.07),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: color.withValues(alpha: 0.22)),
+        color: bg,
+        borderRadius: BorderRadius.circular(ds.radiusMd),
+        border: Border.all(color: fg.withValues(alpha: 0.25)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Icon(icon, size: 20, color: color),
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: Icon(icon, size: 19, color: fg),
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
@@ -249,14 +427,14 @@ class InlineMessage extends StatelessWidget {
               style: Theme.of(context)
                   .textTheme
                   .bodySmall
-                  ?.copyWith(color: AppColors.ink, height: 1.4),
+                  ?.copyWith(color: ds.textPrimary, height: 1.45),
             ),
           ),
           if (actionLabel != null && onAction != null)
             TextButton(
               onPressed: onAction,
               style: TextButton.styleFrom(
-                foregroundColor: color,
+                foregroundColor: fg,
                 minimumSize: const Size(48, 40),
                 padding: const EdgeInsets.symmetric(horizontal: 10),
               ),
@@ -272,16 +450,19 @@ class SectionCard extends StatelessWidget {
   const SectionCard({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.all(16),
+    this.padding = const EdgeInsets.all(18),
     this.title,
+    this.trailing,
   });
 
   final Widget child;
   final EdgeInsetsGeometry padding;
   final String? title;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
+    final DsTokens ds = context.ds;
     return Card(
       child: Padding(
         padding: padding,
@@ -289,8 +470,20 @@ class SectionCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             if (title != null) ...<Widget>[
-              Text(title!, style: Theme.of(context).textTheme.titleSmall),
-              const SizedBox(height: 10),
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Text(
+                      title!,
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                            color: ds.textPrimary,
+                          ),
+                    ),
+                  ),
+                  ?trailing,
+                ],
+              ),
+              SizedBox(height: ds.space3),
             ],
             child,
           ],
@@ -314,11 +507,12 @@ class SkeletonBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final DsTokens ds = context.ds;
     return Container(
       width: width,
       height: height,
       decoration: BoxDecoration(
-        color: AppColors.border,
+        color: ds.surfaceRaised,
         borderRadius: BorderRadius.circular(radius),
       ),
     );
@@ -332,31 +526,32 @@ class LoadingListSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final DsTokens ds = context.ds;
     return ListView.separated(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.all(ds.space4),
       physics: const AlwaysScrollableScrollPhysics(),
       itemCount: count,
-      separatorBuilder: (_, _) => const SizedBox(height: 12),
+      separatorBuilder: (_, _) => SizedBox(height: ds.space3),
       itemBuilder: (BuildContext context, int index) {
         return Card(
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: EdgeInsets.all(ds.space4),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Row(
                   children: const <Widget>[
-                    SkeletonBox(width: 120, height: 12),
+                    SkeletonBox(width: 112, height: 22, radius: 999),
                     Spacer(),
-                    SkeletonBox(width: 74, height: 22, radius: 8),
+                    SkeletonBox(width: 84, height: 22, radius: 999),
                   ],
                 ),
                 const SizedBox(height: 14),
-                const SkeletonBox(width: double.infinity, height: 16),
+                const SkeletonBox(width: double.infinity, height: 17),
                 const SizedBox(height: 8),
-                const SkeletonBox(width: 190, height: 12),
+                const SkeletonBox(width: 210, height: 13),
                 const SizedBox(height: 14),
-                const SkeletonBox(width: 150, height: 12),
+                const SkeletonBox(width: 160, height: 12),
               ],
             ),
           ),
@@ -374,6 +569,7 @@ class LabeledField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final DsTokens ds = context.ds;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -382,7 +578,7 @@ class LabeledField extends StatelessWidget {
           style: Theme.of(context)
               .textTheme
               .labelMedium
-              ?.copyWith(color: AppColors.ink),
+              ?.copyWith(color: ds.textPrimary),
         ),
         const SizedBox(height: 8),
         child,

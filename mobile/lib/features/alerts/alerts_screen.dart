@@ -31,7 +31,10 @@ class AlertsScreen extends ConsumerWidget {
 
   /// Navigate first so the tap feels instant; the read mark follows.
   static Future<void> openItem(
-      BuildContext context, WidgetRef ref, AppNotification item) async {
+    BuildContext context,
+    WidgetRef ref,
+    AppNotification item,
+  ) async {
     if (item.opensReport) context.push('/reports/${item.reportId}');
     if (!item.isRead) {
       try {
@@ -70,8 +73,7 @@ class AlertsScreen extends ConsumerWidget {
         actions: <Widget>[
           IconButton(
             tooltip: 'Mark all read',
-            onPressed:
-                inbox.hasValue ? () => markAllRead(ref) : null,
+            onPressed: inbox.hasValue ? () => markAllRead(ref) : null,
             icon: const Icon(Icons.done_all_rounded),
           ),
           IconButton(
@@ -92,13 +94,16 @@ class AlertsScreen extends ConsumerWidget {
             icon: Icons.notifications_none_rounded,
             title: 'No alerts yet',
             message:
-                'Updates about your reports — assignments, resolutions and reopens — will appear here.',
+                'Updates about your reports (assignments, resolutions, and reopens) will appear here.',
           ),
-        AsyncData<InboxState>(:final InboxState value) => _InboxList(
-            state: value,
-            onOpen: (AppNotification item) => openItem(context, ref, item),
-            onMarkAll: () => markAllRead(ref),
-            onLoadMore: () => ref.read(inboxProvider.notifier).loadMore(),
+        AsyncData<InboxState>(:final InboxState value) => RefreshIndicator(
+            onRefresh: () => _refresh(ref),
+            child: _InboxList(
+              state: value,
+              onOpen: (AppNotification item) => openItem(context, ref, item),
+              onMarkAll: () => markAllRead(ref),
+              onLoadMore: () => ref.read(inboxProvider.notifier).loadMore(),
+            ),
           ),
         _ => const LoadingListSkeleton(),
       },
@@ -122,6 +127,7 @@ class _InboxList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
+    final DsTokens ds = context.ds;
     final int unread =
         state.items.where((AppNotification n) => !n.isRead).length;
 
@@ -129,29 +135,41 @@ class _InboxList extends StatelessWidget {
       children: <Widget>[
         if (unread > 0)
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-            child: Row(
-              children: <Widget>[
-                Expanded(
-                  child: Text(
-                    '$unread unread',
-                    style: theme.textTheme.labelMedium
-                        ?.copyWith(color: AppColors.primary),
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(14, 6, 8, 6),
+              decoration: BoxDecoration(
+                color: ds.accentSoft,
+                borderRadius: BorderRadius.circular(ds.radiusMd),
+                border: Border.all(color: ds.accentBorder),
+              ),
+              child: Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Text(
+                      '$unread unread ${unread == 1 ? 'alert' : 'alerts'}',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: ds.accentText,
+                        fontFeatures: const <FontFeature>[
+                          FontFeature.tabularFigures(),
+                        ],
+                      ),
+                    ),
                   ),
-                ),
-                TextButton(
-                  onPressed: state.loadingMore ? null : onMarkAll,
-                  child: const Text('Mark all read'),
-                ),
-              ],
+                  TextButton(
+                    onPressed: state.loadingMore ? null : onMarkAll,
+                    child: const Text('Mark all read'),
+                  ),
+                ],
+              ),
             ),
           ),
         Expanded(
           child: ListView.separated(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(8, 8, 8, 24),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
             itemCount: state.items.length + (state.canLoadMore ? 1 : 0),
-            separatorBuilder: (_, _) => const SizedBox(height: 2),
+            separatorBuilder: (_, _) => const SizedBox(height: 10),
             itemBuilder: (BuildContext context, int index) {
               if (index >= state.items.length) {
                 return Center(
@@ -201,105 +219,145 @@ class _InboxTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
+    final DsTokens ds = context.ds;
     final bool unread = !item.isRead;
 
     return Semantics(
       button: true,
       label: '${unread ? 'Unread. ' : ''}${item.title}. ${item.body}',
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+      child: DsPressable(
         onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-          decoration: BoxDecoration(
-            color: unread
-                ? AppColors.primary.withValues(alpha: 0.06)
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: unread
-                      ? AppColors.primary.withValues(alpha: 0.12)
-                      : AppColors.surface,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppColors.border),
-                ),
-                child: Icon(
-                  icon,
-                  size: 20,
-                  color: unread ? AppColors.primary : AppColors.muted,
+        child: Material(
+          color: unread ? ds.accentSoft : ds.surfaceCard,
+          borderRadius: BorderRadius.circular(ds.radiusLg),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(ds.radiusLg),
+            onTap: onTap,
+            child: Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(ds.radiusLg),
+                border: Border.all(
+                  color: unread ? ds.accentBorder : ds.borderDefault,
                 ),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Row(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: unread ? ds.surfaceCard : ds.surfaceSunken,
+                      borderRadius: BorderRadius.circular(ds.radiusMd),
+                      border: Border.all(
+                        color: unread ? ds.accentBorder : ds.borderDefault,
+                      ),
+                    ),
+                    child: Icon(
+                      icon,
+                      size: 20,
+                      color: unread ? ds.accentText : ds.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
-                        Expanded(
-                          child: Text(
-                            item.title,
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              fontWeight:
-                                  unread ? FontWeight.w700 : FontWeight.w500,
+                        Row(
+                          children: <Widget>[
+                            Expanded(
+                              child: Text(
+                                item.title,
+                                style: theme.textTheme.titleSmall?.copyWith(
+                                  fontWeight: unread
+                                      ? FontWeight.w700
+                                      : FontWeight.w600,
+                                ),
+                              ),
                             ),
-                          ),
+                            if (unread)
+                              Container(
+                                width: 8,
+                                height: 8,
+                                margin: const EdgeInsets.only(left: 8),
+                                decoration: BoxDecoration(
+                                  color: ds.actionPrimary,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                          ],
                         ),
-                        if (unread)
-                          Container(
-                            width: 8,
-                            height: 8,
-                            margin: const EdgeInsets.only(left: 6),
-                            decoration: const BoxDecoration(
-                              color: AppColors.primary,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      item.body,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall
-                          ?.copyWith(color: AppColors.muted),
-                    ),
-                    const SizedBox(height: 5),
-                    Row(
-                      children: <Widget>[
-                        if (item.reportReference != null) ...<Widget>[
-                          Text(
-                            item.reportReference!,
-                            style: theme.textTheme.labelSmall
-                                ?.copyWith(color: AppColors.primary),
-                          ),
-                          const SizedBox(width: 8),
-                        ],
+                        const SizedBox(height: 4),
                         Text(
-                          timeLabel,
-                          style: theme.textTheme.labelSmall
-                              ?.copyWith(color: AppColors.muted),
-                        ),
-                        if (item.opensReport)
-                          Icon(
-                            Icons.chevron_right_rounded,
-                            size: 16,
-                            color: AppColors.muted,
+                          item.body,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: ds.textSecondary,
                           ),
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: <Widget>[
+                            Expanded(
+                              child: Wrap(
+                                spacing: 8,
+                                runSpacing: 4,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: <Widget>[
+                                  if (item.reportReference != null)
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 7,
+                                        vertical: 2.5,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: ds.surfaceCard,
+                                        borderRadius: BorderRadius.circular(6),
+                                        border:
+                                            Border.all(color: ds.borderDefault),
+                                      ),
+                                      child: Text(
+                                        item.reportReference!,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: theme.textTheme.labelSmall
+                                            ?.copyWith(
+                                          color: ds.accentText,
+                                          fontFeatures: const <FontFeature>[
+                                            FontFeature.tabularFigures(),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  Text(
+                                    timeLabel,
+                                    style:
+                                        theme.textTheme.labelSmall?.copyWith(
+                                      color: ds.textTertiary,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if (item.opensReport) ...<Widget>[
+                              const SizedBox(width: 6),
+                              Icon(
+                                Icons.chevron_right_rounded,
+                                size: 17,
+                                color: ds.textTertiary,
+                              ),
+                            ],
+                          ],
+                        ),
                       ],
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),

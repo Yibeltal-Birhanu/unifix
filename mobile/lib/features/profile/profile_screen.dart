@@ -11,6 +11,7 @@ class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
   Future<void> _confirmLogout(BuildContext context, WidgetRef ref) async {
+    final DsTokens ds = context.ds;
     final bool? confirmed = await showDialog<bool>(
       context: context,
       builder: (BuildContext dialogContext) {
@@ -26,7 +27,10 @@ class ProfileScreen extends ConsumerWidget {
             ),
             FilledButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+              style: FilledButton.styleFrom(
+                backgroundColor: ds.danger,
+                foregroundColor: Colors.white,
+              ),
               child: const Text('Sign out'),
             ),
           ],
@@ -41,55 +45,134 @@ class ProfileScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ThemeData theme = Theme.of(context);
+    final DsTokens ds = context.ds;
     final AuthState auth = ref.watch(authControllerProvider);
     final User? user = auth.user;
+    final ThemeMode themeMode = ref.watch(themeModeProvider);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Profile')),
       body: user == null
           ? const Center(child: Text('Not signed in.'))
           : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+              padding: const EdgeInsets.fromLTRB(16, 6, 16, 32),
               children: <Widget>[
                 if (auth.isOffline) ...<Widget>[
                   const InlineMessage(
-                    message: 'You are offline. Your saved profile is shown below.',
+                    message:
+                        'You are offline. Your saved profile is shown below.',
                     icon: Icons.wifi_off_rounded,
                     tone: InlineTone.warning,
                   ),
                   const SizedBox(height: 12),
                 ],
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Row(
-                      children: <Widget>[
-                        CircleAvatar(
-                          radius: 32,
-                          backgroundColor: AppColors.primary.withValues(alpha: 0.12),
-                          child: Text(
-                            user.initials,
-                            style: const TextStyle(
-                              color: AppColors.primary,
-                              fontSize: 21,
-                              fontWeight: FontWeight.w700,
+                DsEntrance(
+                  child: Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Row(
+                        children: <Widget>[
+                          Container(
+                            width: 64,
+                            height: 64,
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: <Color>[ds.heroEnd, ds.heroStart],
+                              ),
+                              shape: BoxShape.circle,
+                            ),
+                            alignment: Alignment.center,
+                            child: Text(
+                              user.initials,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 22,
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: <Widget>[
-                              Text(user.fullName, style: theme.textTheme.titleMedium),
-                              const SizedBox(height: 4),
-                              Text(
-                                user.email,
-                                style: theme.textTheme.bodySmall
-                                    ?.copyWith(color: AppColors.muted),
-                              ),
-                            ],
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                Text(
+                                  user.fullName,
+                                  style: theme.textTheme.titleLarge,
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  user.email,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: ds.textSecondary,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 9,
+                                    vertical: 3.5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: ds.accentSoft,
+                                    borderRadius:
+                                        BorderRadius.circular(ds.radiusFull),
+                                    border: Border.all(color: ds.accentBorder),
+                                  ),
+                                  child: Text(
+                                    user.roles.isEmpty
+                                        ? 'Student'
+                                        : user.roles.join(', '),
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      color: ds.accentText,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                SectionCard(
+                  title: 'Appearance',
+                  child: Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: ds.surfaceSunken,
+                      borderRadius: BorderRadius.circular(ds.radiusMd),
+                      border: Border.all(color: ds.borderDefault),
+                    ),
+                    child: Row(
+                      children: <Widget>[
+                        _ThemeOption(
+                          label: 'Auto',
+                          icon: Icons.brightness_auto_outlined,
+                          selected: themeMode == ThemeMode.system,
+                          onTap: () => ref
+                              .read(themeModeProvider.notifier)
+                              .state = ThemeMode.system,
+                        ),
+                        _ThemeOption(
+                          label: 'Light',
+                          icon: Icons.light_mode_outlined,
+                          selected: themeMode == ThemeMode.light,
+                          onTap: () => ref
+                              .read(themeModeProvider.notifier)
+                              .state = ThemeMode.light,
+                        ),
+                        _ThemeOption(
+                          label: 'Dark',
+                          icon: Icons.dark_mode_outlined,
+                          selected: themeMode == ThemeMode.dark,
+                          onTap: () => ref
+                              .read(themeModeProvider.notifier)
+                              .state = ThemeMode.dark,
                         ),
                       ],
                     ),
@@ -101,7 +184,7 @@ class ProfileScreen extends ConsumerWidget {
                   child: Column(
                     children: <Widget>[
                       _ProfileRow(
-                        icon: Icons.school_outlined,
+                        icon: Icons.account_balance_outlined,
                         label: 'University',
                         value: user.university.name,
                       ),
@@ -115,14 +198,16 @@ class ProfileScreen extends ConsumerWidget {
                       _ProfileRow(
                         icon: Icons.verified_user_outlined,
                         label: 'Role',
-                        value: user.roles.isEmpty ? 'Student' : user.roles.join(', '),
+                        value: user.roles.isEmpty
+                            ? 'Student'
+                            : user.roles.join(', '),
                       ),
                     ],
                   ),
                 ),
                 const SizedBox(height: 12),
                 SectionCard(
-                  title: 'Account',
+                  title: 'Security & account',
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
@@ -132,24 +217,26 @@ class ProfileScreen extends ConsumerWidget {
                         value: user.email,
                       ),
                       const SizedBox(height: 16),
-                      OutlinedButton.icon(
-                        onPressed: () => context.go('/change-password'),
-                        icon: const Icon(Icons.lock_outline_rounded),
-                        label: const Text('Change password'),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          onPressed: () => context.go('/change-password'),
+                          icon: const Icon(Icons.lock_outline_rounded),
+                          label: const Text('Change password'),
+                        ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 20),
                 SizedBox(
                   width: double.infinity,
                   child: OutlinedButton.icon(
                     onPressed: () => _confirmLogout(context, ref),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.danger,
-                      side: BorderSide(
-                        color: AppColors.danger.withValues(alpha: 0.4),
-                      ),
+                      backgroundColor: ds.dangerSoft,
+                      foregroundColor: ds.danger,
+                      side: BorderSide(color: ds.danger.withValues(alpha: 0.35)),
                     ),
                     icon: const Icon(Icons.logout_rounded),
                     label: const Text('Sign out'),
@@ -159,12 +246,73 @@ class ProfileScreen extends ConsumerWidget {
                 Center(
                   child: Text(
                     'UniFix 1.0.0',
-                    style: theme.textTheme.bodySmall
-                        ?.copyWith(color: AppColors.muted),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: ds.textTertiary,
+                    ),
                   ),
                 ),
               ],
             ),
+    );
+  }
+}
+
+class _ThemeOption extends StatelessWidget {
+  const _ThemeOption({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final DsTokens ds = context.ds;
+    final bool reduceMotion = MediaQuery.of(context).disableAnimations;
+    return Expanded(
+      child: Semantics(
+        button: true,
+        selected: selected,
+        label: '$label theme',
+        child: InkWell(
+          borderRadius: BorderRadius.circular(ds.radiusSm + 2),
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: reduceMotion ? Duration.zero : ds.durationFast,
+            curve: ds.curveStandard,
+            height: 42,
+            decoration: BoxDecoration(
+              color: selected ? ds.surfaceCard : Colors.transparent,
+              borderRadius: BorderRadius.circular(ds.radiusSm + 2),
+              border: selected ? Border.all(color: ds.borderDefault) : null,
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: <Widget>[
+                Icon(
+                  icon,
+                  size: 16,
+                  color: selected ? ds.accentText : ds.textSecondary,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    color: selected ? ds.textPrimary : ds.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -182,10 +330,11 @@ class _ProfileRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final DsTokens ds = context.ds;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Icon(icon, size: 18, color: AppColors.muted),
+        Icon(icon, size: 18, color: ds.textSecondary),
         const SizedBox(width: 10),
         SizedBox(
           width: 90,
@@ -194,14 +343,14 @@ class _ProfileRow extends StatelessWidget {
             style: Theme.of(context)
                 .textTheme
                 .bodySmall
-                ?.copyWith(color: AppColors.muted),
+                ?.copyWith(color: ds.textSecondary),
           ),
         ),
         Expanded(
           child: Text(
-            value.isEmpty ? '—' : value,
+            value.isEmpty ? '-' : value,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: AppColors.ink,
+                  color: ds.textPrimary,
                   fontWeight: FontWeight.w600,
                 ),
           ),

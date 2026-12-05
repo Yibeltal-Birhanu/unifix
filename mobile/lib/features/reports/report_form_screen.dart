@@ -141,12 +141,17 @@ class _ReportFormScreenState extends ConsumerState<ReportFormScreen> {
 
     setState(() {
       _restoringDraft = true;
-      if (draft.idempotencyKey.isNotEmpty) _idempotencyKey = draft.idempotencyKey;
+      if (draft.idempotencyKey.isNotEmpty) {
+        _idempotencyKey = draft.idempotencyKey;
+      }
       _titleController.text = draft.title;
       _descriptionController.text = draft.description;
       _priority = draft.priority;
       _priorityTouched = draft.priorityTouched;
-      _category = _categories.where((Category c) => c.id == draft.categoryId).cast<Category?>().firstOrNull;
+      _category = _categories
+          .where((Category c) => c.id == draft.categoryId)
+          .cast<Category?>()
+          .firstOrNull;
     });
 
     final List<_PickedPhoto> restored = <_PickedPhoto>[];
@@ -165,8 +170,10 @@ class _ReportFormScreenState extends ConsumerState<ReportFormScreen> {
     }
 
     if (!_isScanned && draft.buildingId != null) {
-      final Building? building =
-          _buildings.where((Building b) => b.id == draft.buildingId).cast<Building?>().firstOrNull;
+      final Building? building = _buildings
+          .where((Building b) => b.id == draft.buildingId)
+          .cast<Building?>()
+          .firstOrNull;
       if (building != null) {
         await _onBuildingChanged(building, restoring: true);
         if (mounted) {
@@ -213,7 +220,8 @@ class _ReportFormScreenState extends ConsumerState<ReportFormScreen> {
   }
 
   Future<void> _checkDuplicate() async {
-    final String? locationId = _isScanned ? _facility?.locationId : _location?.id;
+    final String? locationId =
+        _isScanned ? _facility?.locationId : _location?.id;
     final String? categoryId = _category?.id;
     final int request = ++_duplicateRequest;
     if (locationId == null || categoryId == null) {
@@ -240,10 +248,14 @@ class _ReportFormScreenState extends ConsumerState<ReportFormScreen> {
 
   void _showMessage(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
-  Future<void> _onBuildingChanged(Building? building, {bool restoring = false}) async {
+  Future<void> _onBuildingChanged(
+    Building? building, {
+    bool restoring = false,
+  }) async {
     if (building == null) return;
     setState(() {
       _building = building;
@@ -300,10 +312,19 @@ class _ReportFormScreenState extends ConsumerState<ReportFormScreen> {
       builder: (BuildContext sheetContext) {
         return SafeArea(
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
+                Container(
+                  width: 36,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 12),
+                  decoration: BoxDecoration(
+                    color: sheetContext.ds.borderStrong,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
                 ListTile(
                   leading: const Icon(Icons.photo_camera_outlined),
                   title: const Text('Take a photo'),
@@ -312,9 +333,9 @@ class _ReportFormScreenState extends ConsumerState<ReportFormScreen> {
                 ListTile(
                   leading: const Icon(Icons.photo_library_outlined),
                   title: const Text('Choose from gallery'),
-                  onTap: () => Navigator.of(sheetContext).pop(ImageSource.gallery),
+                  onTap: () =>
+                      Navigator.of(sheetContext).pop(ImageSource.gallery),
                 ),
-                const SizedBox(height: 8),
               ],
             ),
           ),
@@ -376,7 +397,8 @@ class _ReportFormScreenState extends ConsumerState<ReportFormScreen> {
     setState(() => _attemptedSubmit = true);
     final bool formValid = _formKey.currentState?.validate() ?? false;
     final bool categoryValid = _category != null;
-    final bool locationValid = _isScanned ? _facility != null : _location != null;
+    final bool locationValid =
+        _isScanned ? _facility != null : _location != null;
     if (!formValid || !categoryValid || !locationValid) return;
 
     setState(() {
@@ -387,7 +409,8 @@ class _ReportFormScreenState extends ConsumerState<ReportFormScreen> {
     });
 
     final api = ref.read(apiClientProvider);
-    final String locationId = _isScanned ? _facility!.locationId : _location!.id;
+    final String locationId =
+        _isScanned ? _facility!.locationId : _location!.id;
 
     CreatedReport created;
     try {
@@ -463,34 +486,42 @@ class _ReportFormScreenState extends ConsumerState<ReportFormScreen> {
   ApiException _friendlySubmitError(ApiException error) {
     if (error.isNetwork) {
       return ApiException(
-        message: 'No connection. Your details are still here. Try again when you are back online.',
+        message:
+            'No connection. Your details are still here. Try again when you are back online.',
         isNetwork: true,
       );
     }
     if (error.code == 'location_mismatch') {
       return ApiException(
-        message: 'The room on this form has changed. Scan the QR code again and resubmit.',
+        message:
+            'The room on this form has changed. Scan the QR code again and resubmit.',
         statusCode: error.statusCode,
         code: error.code,
       );
     }
     if (error.code == 'duplicate_idempotency_key') {
       return ApiException(
-        message: 'This report was already submitted. Check My Reports for it.',
+        message:
+            'This report was already submitted. Check My Reports for it.',
         statusCode: error.statusCode,
         code: error.code,
       );
     }
     if (error.statusCode == 429) {
       return ApiException(
-        message: 'Too many reports in a short time. Please wait a little and try again.',
+        message:
+            'Too many reports in a short time. Please wait a little and try again.',
         statusCode: 429,
       );
     }
     return error;
   }
 
-  Future<void> _showSuccessSheet(CreatedReport report, {required bool photosFailed}) {
+  Future<void> _showSuccessSheet(
+    CreatedReport report, {
+    required bool photosFailed,
+  }) {
+    final DsTokens ds = context.ds;
     return showModalBottomSheet<void>(
       context: context,
       isDismissible: false,
@@ -500,64 +531,73 @@ class _ReportFormScreenState extends ConsumerState<ReportFormScreen> {
           canPop: false,
           child: SafeArea(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
+              padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
                   Center(
                     child: Container(
-                      width: 64,
-                      height: 64,
+                      width: 68,
+                      height: 68,
                       decoration: BoxDecoration(
-                        color: AppColors.success.withValues(alpha: 0.10),
+                        color: ds.successSoft,
                         shape: BoxShape.circle,
+                        border: Border.all(
+                          color: ds.success.withValues(alpha: 0.3),
+                        ),
                       ),
-                      child: const Icon(Icons.check_rounded,
-                          color: AppColors.success, size: 36),
+                      child: Icon(
+                        Icons.check_rounded,
+                        color: ds.success,
+                        size: 36,
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 18),
                   Text(
                     'Report submitted',
                     textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.titleLarge,
+                    style: Theme.of(context).textTheme.headlineSmall,
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'The maintenance office has received it.',
+                    'The maintenance office has received your request.',
                     textAlign: TextAlign.center,
                     style: Theme.of(context)
                         .textTheme
                         .bodySmall
-                        ?.copyWith(color: AppColors.muted),
+                        ?.copyWith(color: ds.textSecondary),
                   ),
                   const SizedBox(height: 20),
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: AppColors.background,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppColors.border),
+                      color: ds.surfaceSunken,
+                      borderRadius: BorderRadius.circular(ds.radiusMd),
+                      border: Border.all(color: ds.borderDefault),
                     ),
                     child: Column(
                       children: <Widget>[
                         Text(
-                          'Your reference number',
+                          'Reference number',
                           style: Theme.of(context)
                               .textTheme
                               .bodySmall
-                              ?.copyWith(color: AppColors.muted),
+                              ?.copyWith(color: ds.textSecondary),
                         ),
                         const SizedBox(height: 6),
                         SelectableText(
                           report.referenceNumber,
                           textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontSize: 21,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.primary,
-                            letterSpacing: 0.5,
+                          style: TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800,
+                            color: ds.accentText,
+                            letterSpacing: 0.6,
+                            fontFeatures: const <FontFeature>[
+                              FontFeature.tabularFigures(),
+                            ],
                           ),
                         ),
                       ],
@@ -572,7 +612,7 @@ class _ReportFormScreenState extends ConsumerState<ReportFormScreen> {
                       tone: InlineTone.warning,
                     ),
                   ],
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 22),
                   FilledButton(
                     onPressed: () {
                       Navigator.of(sheetContext).pop();
@@ -580,7 +620,7 @@ class _ReportFormScreenState extends ConsumerState<ReportFormScreen> {
                     },
                     child: const Text('Track this report'),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 6),
                   TextButton(
                     onPressed: () {
                       Navigator.of(sheetContext).pop();
@@ -629,6 +669,7 @@ class _ReportFormScreenState extends ConsumerState<ReportFormScreen> {
 
   Widget _buildForm(BuildContext context) {
     final ThemeData theme = Theme.of(context);
+    final DsTokens ds = context.ds;
     final double totalUploadProgress = _photos.isEmpty
         ? 0
         : (_uploadedPhotos + _currentPhotoProgress) / _photos.length;
@@ -636,15 +677,17 @@ class _ReportFormScreenState extends ConsumerState<ReportFormScreen> {
     return Form(
       key: _formKey,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+        padding: const EdgeInsets.fromLTRB(16, 6, 16, 32),
         children: <Widget>[
           SectionCard(
             title: 'Location',
-            child: _isScanned ? _scannedLocation(context) : _manualLocation(context),
+            child: _isScanned
+                ? _scannedLocation(context)
+                : _manualLocation(context),
           ),
           const SizedBox(height: 12),
           SectionCard(
-            title: 'Problem',
+            title: 'Problem details',
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
@@ -667,12 +710,13 @@ class _ReportFormScreenState extends ConsumerState<ReportFormScreen> {
                     return null;
                   },
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
                 Text('Category', style: theme.textTheme.labelMedium),
                 const SizedBox(height: 8),
                 if (_categories.isEmpty)
                   const InlineMessage(
-                    message: 'No categories are available for this location yet.',
+                    message:
+                        'No categories are available for this location yet.',
                     icon: Icons.info_outline_rounded,
                     tone: InlineTone.warning,
                   )
@@ -682,29 +726,27 @@ class _ReportFormScreenState extends ConsumerState<ReportFormScreen> {
                     runSpacing: 8,
                     children: <Widget>[
                       for (final Category category in _categories)
-                        ChoiceChip(
-                          label: Text(category.name),
+                        _SelectablePill(
+                          label: category.name,
                           selected: _category?.id == category.id,
-                          showCheckmark: false,
-                          onSelected: _submitting
-                              ? null
-                              : (_) => _selectCategory(category),
+                          enabled: !_submitting,
+                          onTap: () => _selectCategory(category),
                         ),
                     ],
                   ),
                 if (_attemptedSubmit && _category == null) ...<Widget>[
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 8),
                   Text(
                     'Choose a category.',
-                    style: TextStyle(color: AppColors.danger, fontSize: 12),
+                    style: TextStyle(color: ds.danger, fontSize: 12.5),
                   ),
                 ],
                 if (_checkingDuplicate) ...<Widget>[
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 12),
                   const LinearProgressIndicator(minHeight: 3),
                 ],
                 if (_duplicateHint?.hasOpenReport == true) ...<Widget>[
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 12),
                   InlineMessage(
                     message: _duplicateHint!.openCount == 1
                         ? 'You already have an open report for this room and category (${_duplicateHint!.latestReferenceNumber ?? 'see My Reports'}). You can still submit a new one.'
@@ -724,7 +766,8 @@ class _ReportFormScreenState extends ConsumerState<ReportFormScreen> {
                   onChanged: (_) => _saveDraft(),
                   decoration: const InputDecoration(
                     labelText: 'Description',
-                    hintText: 'What is wrong? Add details that help the technician.',
+                    hintText:
+                        'What is wrong? Add details that help the technician.',
                     alignLabelWithHint: true,
                   ),
                   validator: (String? value) {
@@ -741,12 +784,22 @@ class _ReportFormScreenState extends ConsumerState<ReportFormScreen> {
           const SizedBox(height: 12),
           SectionCard(
             title: 'Photos',
+            trailing: Text(
+              '${_photos.length}/$_maxPhotos',
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: ds.textSecondary,
+                fontFeatures: const <FontFeature>[
+                  FontFeature.tabularFigures(),
+                ],
+              ),
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
                   'Optional. Add up to $_maxPhotos photos, each under 10 MB.',
-                  style: theme.textTheme.bodySmall?.copyWith(color: AppColors.muted),
+                  style: theme.textTheme.bodySmall
+                      ?.copyWith(color: ds.textSecondary),
                 ),
                 const SizedBox(height: 12),
                 Wrap(
@@ -788,36 +841,63 @@ class _ReportFormScreenState extends ConsumerState<ReportFormScreen> {
                   runSpacing: 8,
                   children: <Widget>[
                     for (final String priority in priorityOrder)
-                      ChoiceChip(
-                        label: Text(priorityInfoFor(priority).label),
+                      _SelectablePill(
+                        label: priorityInfoFor(priority).label,
                         selected: _priority == priority,
-                        showCheckmark: false,
-                        onSelected: _submitting
-                            ? null
-                            : (_) {
-                                setState(() {
-                                  _priority = priority;
-                                  _priorityTouched = true;
-                                });
-                                _saveDraft();
-                              },
+                        enabled: !_submitting,
+                        onTap: () {
+                          setState(() {
+                            _priority = priority;
+                            _priorityTouched = true;
+                          });
+                          _saveDraft();
+                        },
                       ),
                   ],
                 ),
-                const SizedBox(height: 10),
-                Text(
-                  priorityDescription(_priority),
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: AppColors.ink,
-                    fontWeight: FontWeight.w600,
+                const SizedBox(height: 12),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: ds.surfaceSunken,
+                    borderRadius: BorderRadius.circular(ds.radiusMd),
+                    border: Border.all(color: ds.borderDefault),
                   ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  _category != null && !_priorityTouched
-                      ? 'Default for ${_category!.name}. Raise it if the problem is serious.'
-                      : 'Raise the priority if the problem is serious or unsafe.',
-                  style: theme.textTheme.bodySmall?.copyWith(color: AppColors.muted),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Row(
+                        children: <Widget>[
+                          Icon(
+                            Icons.schedule_rounded,
+                            size: 16,
+                            color: ds.textPrimary,
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              priorityDescription(_priority),
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: ds.textPrimary,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        _category != null && !_priorityTouched
+                            ? 'Default for ${_category!.name}. Raise it if the problem is serious.'
+                            : 'Raise the priority if the problem is serious or unsafe.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: ds.textSecondary,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -844,11 +924,16 @@ class _ReportFormScreenState extends ConsumerState<ReportFormScreen> {
                       _photos.isEmpty || _uploadedPhotos == 0
                           ? 'Submitting report...'
                           : 'Uploading photo ${_uploadedPhotos + 1} of ${_photos.length}...',
-                      style: theme.textTheme.bodySmall,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: ds.textPrimary,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                     const SizedBox(height: 10),
                     LinearProgressIndicator(
-                      value: _photos.isEmpty ? null : totalUploadProgress.clamp(0.0, 1.0),
+                      value: _photos.isEmpty
+                          ? null
+                          : totalUploadProgress.clamp(0.0, 1.0),
                       minHeight: 6,
                       borderRadius: BorderRadius.circular(3),
                     ),
@@ -858,19 +943,24 @@ class _ReportFormScreenState extends ConsumerState<ReportFormScreen> {
             ),
           ],
           const SizedBox(height: 20),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              onPressed: _submitting ? null : _submit,
-              icon: _submitting
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                          strokeWidth: 2.2, color: Colors.white),
-                    )
-                  : const Icon(Icons.send_rounded, size: 20),
-              label: Text(_submitting ? 'Submitting...' : 'Submit report'),
+          DsPressable(
+            onTap: _submitting ? null : _submit,
+            child: SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: _submitting ? null : _submit,
+                icon: _submitting
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Icon(Icons.send_rounded, size: 20),
+                label: Text(_submitting ? 'Submitting...' : 'Submit report'),
+              ),
             ),
           ),
         ],
@@ -879,52 +969,72 @@ class _ReportFormScreenState extends ConsumerState<ReportFormScreen> {
   }
 
   Widget _scannedLocation(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(
-            color: AppColors.primary.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(10),
+    final DsTokens ds = context.ds;
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: ds.accentSoft,
+        borderRadius: BorderRadius.circular(ds.radiusMd),
+        border: Border.all(color: ds.accentBorder),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: ds.surfaceCard,
+              borderRadius: BorderRadius.circular(ds.radiusMd),
+              border: Border.all(color: ds.accentBorder),
+            ),
+            child: Icon(
+              Icons.place_outlined,
+              color: ds.accentText,
+              size: 21,
+            ),
           ),
-          child: const Icon(Icons.place_outlined, color: AppColors.primary, size: 21),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text(
-                _facility?.buildingAndRoom ?? 'Scanned location',
-                style: Theme.of(context).textTheme.titleSmall,
-              ),
-              const SizedBox(height: 2),
-              Row(
-                children: <Widget>[
-                  const Icon(Icons.lock_outline_rounded,
-                      size: 13, color: AppColors.muted),
-                  const SizedBox(width: 4),
-                  Expanded(
-                    child: Text(
-                      'This location comes from the QR code and cannot be changed.',
-                      style: Theme.of(context)
-                          .textTheme
-                          .bodySmall
-                          ?.copyWith(color: AppColors.muted),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  _facility?.buildingAndRoom ?? 'Scanned location',
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                ),
+                const SizedBox(height: 3),
+                Row(
+                  children: <Widget>[
+                    Icon(
+                      Icons.lock_outline_rounded,
+                      size: 13,
+                      color: ds.accentText,
                     ),
-                  ),
-                ],
-              ),
-            ],
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Text(
+                        'Locked from QR code so it routes to the exact room.',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: ds.textSecondary,
+                              fontSize: 13,
+                            ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
   Widget _manualLocation(BuildContext context) {
+    final DsTokens ds = context.ds;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -933,7 +1043,7 @@ class _ReportFormScreenState extends ConsumerState<ReportFormScreen> {
           style: Theme.of(context)
               .textTheme
               .bodySmall
-              ?.copyWith(color: AppColors.muted),
+              ?.copyWith(color: ds.textSecondary),
         ),
         const SizedBox(height: 12),
         DropdownButtonFormField<Building>(
@@ -1007,17 +1117,83 @@ class _ReportFormScreenState extends ConsumerState<ReportFormScreen> {
             style: Theme.of(context)
                 .textTheme
                 .bodySmall
-                ?.copyWith(color: AppColors.muted),
+                ?.copyWith(color: ds.textSecondary),
           ),
         ],
         if (_attemptedSubmit && _location == null) ...<Widget>[
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           Text(
             'Choose a room.',
-            style: TextStyle(color: AppColors.danger, fontSize: 12),
+            style: TextStyle(color: ds.danger, fontSize: 12.5),
           ),
         ],
       ],
+    );
+  }
+}
+
+class _SelectablePill extends StatelessWidget {
+  const _SelectablePill({
+    required this.label,
+    required this.selected,
+    required this.enabled,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final DsTokens ds = context.ds;
+    final bool disableAnimations = MediaQuery.of(context).disableAnimations;
+
+    return Semantics(
+      button: true,
+      selected: selected,
+      enabled: enabled,
+      label: label,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(ds.radiusMd),
+        onTap: enabled ? onTap : null,
+        child: AnimatedContainer(
+          duration: disableAnimations ? Duration.zero : ds.durationFast,
+          curve: ds.curveStandard,
+          constraints: const BoxConstraints(minHeight: 42),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(
+            color: selected ? ds.accentSoft : ds.surfaceCard,
+            borderRadius: BorderRadius.circular(ds.radiusMd),
+            border: Border.all(
+              color: selected ? ds.accentText : ds.borderDefault,
+              width: selected ? 1.5 : 1,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              if (selected) ...<Widget>[
+                Icon(
+                  Icons.check_rounded,
+                  size: 16,
+                  color: ds.accentText,
+                ),
+                const SizedBox(width: 6),
+              ],
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  color: selected ? ds.accentText : ds.textPrimary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -1037,30 +1213,45 @@ class _PhotoThumb extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final DsTokens ds = context.ds;
     return Stack(
       children: <Widget>[
-        ClipRRect(
-          borderRadius: BorderRadius.circular(10),
-          child: Image.memory(
-            photo.bytes,
-            width: 88,
-            height: 88,
-            fit: BoxFit.cover,
+        Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(ds.radiusMd),
+            border: Border.all(color: ds.borderDefault),
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(ds.radiusMd - 1),
+            child: Image.memory(
+              photo.bytes,
+              width: 92,
+              height: 92,
+              fit: BoxFit.cover,
+            ),
           ),
         ),
         if (enabled)
           Positioned(
-            top: 2,
-            right: 2,
-            child: Material(
-              color: Colors.black.withValues(alpha: 0.6),
-              shape: const CircleBorder(),
-              child: InkWell(
-                customBorder: const CircleBorder(),
-                onTap: onRemove,
-                child: const Padding(
-                  padding: EdgeInsets.all(4),
-                  child: Icon(Icons.close_rounded, size: 16, color: Colors.white),
+            top: 4,
+            right: 4,
+            child: Semantics(
+              button: true,
+              label: 'Remove photo ${index + 1}',
+              child: Material(
+                color: Colors.black.withValues(alpha: 0.65),
+                shape: const CircleBorder(),
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: onRemove,
+                  child: const Padding(
+                    padding: EdgeInsets.all(6),
+                    child: Icon(
+                      Icons.close_rounded,
+                      size: 15,
+                      color: Colors.white,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -1071,13 +1262,16 @@ class _PhotoThumb extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
             decoration: BoxDecoration(
-              color: Colors.black.withValues(alpha: 0.55),
+              color: Colors.black.withValues(alpha: 0.60),
               borderRadius: BorderRadius.circular(4),
             ),
             child: Text(
               '${index + 1}',
               style: const TextStyle(
-                  color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600),
+                color: Colors.white,
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
         ),
@@ -1101,29 +1295,40 @@ class _AddPhotoTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: enabled ? onTap : null,
-      borderRadius: BorderRadius.circular(10),
-      child: Container(
-        width: 88,
-        height: 88,
-        decoration: BoxDecoration(
-          color: AppColors.background,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: AppColors.border),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: <Widget>[
-            Icon(Icons.add_a_photo_outlined,
+    final DsTokens ds = context.ds;
+    return Semantics(
+      button: true,
+      label: 'Add photo, $count of $max added',
+      child: InkWell(
+        onTap: enabled ? onTap : null,
+        borderRadius: BorderRadius.circular(ds.radiusMd),
+        child: Container(
+          width: 92,
+          height: 92,
+          decoration: BoxDecoration(
+            color: ds.surfaceSunken,
+            borderRadius: BorderRadius.circular(ds.radiusMd),
+            border: Border.all(color: ds.borderDefault),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              Icon(
+                Icons.add_a_photo_outlined,
                 size: 22,
-                color: enabled ? AppColors.primary : AppColors.muted),
-            const SizedBox(height: 4),
-            Text(
-              '$count of $max',
-              style: TextStyle(fontSize: 11, color: AppColors.muted),
-            ),
-          ],
+                color: enabled ? ds.accentText : ds.textTertiary,
+              ),
+              const SizedBox(height: 5),
+              Text(
+                '$count of $max',
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: ds.textSecondary,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -1141,15 +1346,15 @@ class _FormSkeleton extends StatelessWidget {
         for (int i = 0; i < 3; i++) ...<Widget>[
           Card(
             child: Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(18),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: const <Widget>[
-                  SkeletonBox(width: 90, height: 14),
+                  SkeletonBox(width: 100, height: 15),
                   SizedBox(height: 14),
-                  SkeletonBox(width: double.infinity, height: 48, radius: 8),
+                  SkeletonBox(width: double.infinity, height: 48, radius: 10),
                   SizedBox(height: 12),
-                  SkeletonBox(width: double.infinity, height: 48, radius: 8),
+                  SkeletonBox(width: double.infinity, height: 48, radius: 10),
                 ],
               ),
             ),

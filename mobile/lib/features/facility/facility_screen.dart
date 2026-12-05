@@ -15,6 +15,8 @@ class FacilityScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final DsTokens ds = context.ds;
+    final ThemeData theme = Theme.of(context);
     final AsyncValue<Facility> facility = ref.watch(facilityProvider(token));
 
     return Scaffold(
@@ -48,6 +50,35 @@ class FacilityScreen extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: ds.accentSoft,
+                          borderRadius: BorderRadius.circular(ds.radiusFull),
+                          border: Border.all(color: ds.accentBorder),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            Icon(
+                              Icons.qr_code_2_rounded,
+                              size: 14,
+                              color: ds.accentText,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              'Verified room label',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: ds.accentText,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
@@ -55,11 +86,15 @@ class FacilityScreen extends ConsumerWidget {
                             width: 56,
                             height: 56,
                             decoration: BoxDecoration(
-                              color: AppColors.primary.withValues(alpha: 0.10),
-                              borderRadius: BorderRadius.circular(14),
+                              color: ds.accentSoft,
+                              borderRadius: BorderRadius.circular(ds.radiusLg),
+                              border: Border.all(color: ds.accentBorder),
                             ),
-                            child: const Icon(Icons.meeting_room_outlined,
-                                color: AppColors.primary, size: 28),
+                            child: Icon(
+                              Icons.meeting_room_outlined,
+                              color: ds.accentText,
+                              size: 28,
+                            ),
                           ),
                           const SizedBox(width: 14),
                           Expanded(
@@ -68,17 +103,18 @@ class FacilityScreen extends ConsumerWidget {
                               children: <Widget>[
                                 Text(
                                   data.buildingAndRoom,
-                                  style: Theme.of(context).textTheme.titleLarge,
+                                  style: theme.textTheme.headlineSmall?.copyWith(
+                                    fontSize: 22,
+                                  ),
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
                                   data.floor == null || data.floor!.isEmpty
                                       ? data.type
                                       : '${data.type} · Floor ${data.floor}',
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .bodySmall
-                                      ?.copyWith(color: AppColors.muted),
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: ds.textSecondary,
+                                  ),
                                 ),
                               ],
                             ),
@@ -86,7 +122,7 @@ class FacilityScreen extends ConsumerWidget {
                         ],
                       ),
                       const SizedBox(height: 18),
-                      const Divider(height: 1),
+                      Divider(height: 1, color: ds.borderDefault),
                       const SizedBox(height: 16),
                       _InfoRow(
                         icon: Icons.business_outlined,
@@ -122,12 +158,11 @@ class FacilityScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 10),
               Text(
-                'You will choose a category, describe the problem and can add up to 3 photos.',
+                'Choose a category, describe what is wrong, and attach up to 5 photos.',
                 textAlign: TextAlign.center,
-                style: Theme.of(context)
-                    .textTheme
-                    .bodySmall
-                    ?.copyWith(color: AppColors.muted),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: ds.textSecondary,
+                ),
               ),
               if (data.categories.isNotEmpty) ...<Widget>[
                 const SizedBox(height: 24),
@@ -138,10 +173,34 @@ class FacilityScreen extends ConsumerWidget {
                     runSpacing: 8,
                     children: <Widget>[
                       for (final Category category in data.categories)
-                        Chip(
-                          label: Text(category.name),
-                          avatar: const Icon(Icons.check_circle_outline_rounded,
-                              size: 16, color: AppColors.muted),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: ds.surfaceSunken,
+                            borderRadius: BorderRadius.circular(ds.radiusMd),
+                            border: Border.all(color: ds.borderDefault),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              Icon(
+                                Icons.check_circle_outline_rounded,
+                                size: 15,
+                                color: ds.accentText,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                category.name,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: ds.textPrimary,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                     ],
                   ),
@@ -168,28 +227,27 @@ class _InfoRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final DsTokens ds = context.ds;
+    final ThemeData theme = Theme.of(context);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Icon(icon, size: 18, color: AppColors.muted),
+        Icon(icon, size: 18, color: ds.textTertiary),
         const SizedBox(width: 10),
         SizedBox(
           width: 104,
           child: Text(
             label,
-            style: Theme.of(context)
-                .textTheme
-                .bodySmall
-                ?.copyWith(color: AppColors.muted),
+            style: theme.textTheme.bodySmall?.copyWith(color: ds.textSecondary),
           ),
         ),
         Expanded(
           child: Text(
-            value.isEmpty ? '—' : value,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: AppColors.ink,
-                  fontWeight: FontWeight.w600,
-                ),
+            value.isEmpty ? '-' : value,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: ds.textPrimary,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
       ],
@@ -205,6 +263,9 @@ class _FacilityError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final DsTokens ds = context.ds;
+    final ThemeData theme = Theme.of(context);
+
     if (error is ApiException) {
       final ApiException apiError = error as ApiException;
       if (apiError.isNetwork) {
@@ -219,7 +280,8 @@ class _FacilityError extends StatelessWidget {
             'The label on the door has changed. Scan the new label, or ask the maintenance office for help.';
       } else if (apiError.isQrNotFound) {
         title = 'Code not recognised';
-        message = 'This code is not valid. Scan the QR label on the door again.';
+        message =
+            'This code is not valid. Scan the QR label on the door again.';
       } else if (apiError.isFacilityInactive) {
         title = 'Room not available';
         message = 'This room is not accepting reports right now.';
@@ -234,34 +296,48 @@ class _FacilityError extends StatelessWidget {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              const Icon(Icons.qr_code_2_rounded, size: 44, color: AppColors.warning),
-              const SizedBox(height: 16),
-              Text(
-                title,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                message,
-                textAlign: TextAlign.center,
-                style: Theme.of(context)
-                    .textTheme
-                    .bodyMedium
-                    ?.copyWith(color: AppColors.muted),
-              ),
-              const SizedBox(height: 20),
-              FilledButton.icon(
-                onPressed: () => context.go('/scan'),
-                icon: const Icon(Icons.qr_code_scanner_rounded),
-                label: const Text('Scan again'),
-              ),
-              const SizedBox(height: 6),
-              TextButton(onPressed: onRetry, child: const Text('Try again')),
-            ],
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 340),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Container(
+                  width: 64,
+                  height: 64,
+                  decoration: BoxDecoration(
+                    color: ds.warningSoft,
+                    borderRadius: BorderRadius.circular(ds.radiusXl),
+                  ),
+                  child: Icon(
+                    Icons.qr_code_2_rounded,
+                    size: 32,
+                    color: ds.warning,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.titleLarge,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  message,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: ds.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                FilledButton.icon(
+                  onPressed: () => context.go('/scan'),
+                  icon: const Icon(Icons.qr_code_scanner_rounded),
+                  label: const Text('Scan again'),
+                ),
+                const SizedBox(height: 8),
+                TextButton(onPressed: onRetry, child: const Text('Try again')),
+              ],
+            ),
           ),
         ),
       );
@@ -279,12 +355,14 @@ class _FacilitySkeleton extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: <Widget>[
-        Card(
+        const Card(
           child: Padding(
-            padding: const EdgeInsets.all(20),
+            padding: EdgeInsets.all(20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: const <Widget>[
+              children: <Widget>[
+                SkeletonBox(width: 120, height: 22, radius: 999),
+                SizedBox(height: 16),
                 Row(
                   children: <Widget>[
                     SkeletonBox(width: 56, height: 56, radius: 14),
@@ -312,7 +390,7 @@ class _FacilitySkeleton extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
-        const SkeletonBox(width: double.infinity, height: 52, radius: 12),
+        const SkeletonBox(width: double.infinity, height: 52, radius: 10),
       ],
     );
   }

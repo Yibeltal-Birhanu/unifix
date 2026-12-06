@@ -144,4 +144,18 @@ public sealed class NotificationRulesTests
         Assert.DoesNotContain(planned, p => p.UserId == ReporterId);
         Assert.All(planned, p => Assert.Equal(NotificationType.ReportSubmitted, p.Type));
     }
+
+    [Fact]
+    public void Feedback_notifies_assigned_technician_and_admins_except_actor()
+    {
+        var planned = NotificationRules.ForFeedback(
+            Report(ReportStatus.Resolved), 5, ReporterId, [AdminId, OtherAdminId, TechnicianId, ReporterId]);
+
+        Assert.Equal(3, planned.Count);
+        Assert.Contains(planned, p => p.UserId == TechnicianId && p.Title.Contains("5/5"));
+        Assert.Contains(planned, p => p.UserId == AdminId);
+        Assert.Contains(planned, p => p.UserId == OtherAdminId);
+        Assert.DoesNotContain(planned, p => p.UserId == ReporterId);
+        Assert.All(planned, p => Assert.Equal(NotificationType.NewComment, p.Type));
+    }
 }

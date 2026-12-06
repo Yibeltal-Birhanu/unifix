@@ -43,6 +43,7 @@ class ReportSummary {
     required this.location,
     required this.categoryName,
     this.hasFeedback = false,
+    this.feedbackRating,
   });
 
   final String id;
@@ -58,6 +59,7 @@ class ReportSummary {
 
   /// True once the reporter has answered "Is the problem solved?".
   final bool hasFeedback;
+  final int? feedbackRating;
 
   factory ReportSummary.fromJson(Map<String, dynamic> json) {
     return ReportSummary(
@@ -76,6 +78,7 @@ class ReportSummary {
               'name'] as String? ??
           'General',
       hasFeedback: json['hasFeedback'] as bool? ?? false,
+      feedbackRating: (json['feedbackRating'] as num?)?.toInt(),
     );
   }
 }

@@ -256,6 +256,22 @@ class AssignmentTile extends StatelessWidget {
                   _metaRow(theme, Icons.place_outlined, task.locationDisplay),
                   const SizedBox(height: 4),
                   _metaRow(theme, Icons.category_outlined, task.categoryName),
+                  if (task.hasFeedback || resolved) ...<Widget>[
+                    const SizedBox(height: 12),
+                    Row(
+                      children: <Widget>[
+                        _studentVerificationPill(theme),
+                        if (resolved) ...<Widget>[
+                          const Spacer(),
+                          const Icon(
+                            Icons.chevron_right_rounded,
+                            size: 20,
+                            color: AppColors.muted,
+                          ),
+                        ],
+                      ],
+                    ),
+                  ],
                   if (!resolved) ...<Widget>[
                     const SizedBox(height: 12),
                     Row(
@@ -293,6 +309,39 @@ class AssignmentTile extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _studentVerificationPill(ThemeData theme) {
+    final bool verified = task.hasFeedback;
+    final Color color = verified ? AppColors.success : AppColors.warning;
+    final IconData icon =
+        verified ? Icons.star_rounded : Icons.hourglass_top_rounded;
+    final String label = verified
+        ? (task.feedbackRating != null
+              ? 'Student verified · ${task.feedbackRating}/5'
+              : 'Student verified')
+        : 'Awaiting student verification';
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.09),
+        borderRadius: BorderRadius.circular(7),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Icon(icon, size: 15, color: color),
+          const SizedBox(width: 5),
+          Text(
+            label,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: color,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
     );
   }
 

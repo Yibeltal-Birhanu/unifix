@@ -279,7 +279,8 @@ public sealed class GetReportsHandler
                 AssigneeName = r.CurrentAssignee == null ? null : r.CurrentAssignee.FullName,
                 DepartmentId = r.AssignedDepartment == null ? (Guid?)null : r.AssignedDepartment.Id,
                 DepartmentName = r.AssignedDepartment == null ? null : r.AssignedDepartment.Name,
-                HasFeedback = r.Feedback != null
+                HasFeedback = r.Feedback != null,
+                FeedbackRating = r.Feedback == null ? (int?)null : r.Feedback.Rating
             })
             .ToListAsync(ct);
 
@@ -339,7 +340,8 @@ public sealed class GetReportsHandler
             r.AssigneeId is null ? null : new UserRefDto(r.AssigneeId.Value, r.AssigneeName!),
             r.DepartmentId is null ? null : new DepartmentRefDto(r.DepartmentId.Value, r.DepartmentName!),
             ReportRules.RowVersion(r.UpdatedAt),
-            r.HasFeedback)).ToList();
+            r.HasFeedback,
+            r.FeedbackRating)).ToList();
 
         string? next = null;
         if (pageRows.Count > limit)
@@ -475,7 +477,9 @@ public sealed class GetMyAssignmentsHandler
                 item.Category.Name,
                 assignment?.AssignedAt ?? item.SubmittedAt,
                 assignment?.AcceptedAt,
-                ReportRules.RowVersion(version.UpdatedAt));
+                ReportRules.RowVersion(version.UpdatedAt),
+                item.HasFeedback,
+                item.FeedbackRating);
         }).ToList();
 
         return new PagedResult<AssignmentListItemDto>(items, page.NextCursor, page.Total);

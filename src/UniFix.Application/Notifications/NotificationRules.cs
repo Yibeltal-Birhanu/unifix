@@ -72,6 +72,27 @@ public static class NotificationRules
                 "New report submitted", body))
             .ToList();
     }
+
+    public static IReadOnlyList<Planned> ForFeedback(
+        Report report, int rating, Guid actorId, IReadOnlyCollection<Guid> adminIds)
+    {
+        var body = $"{report.ReferenceNumber}: {report.Title} ({rating}/5)";
+        var title = $"Student verified fix ({rating}/5)";
+        var planned = new List<Planned>();
+
+        if (report.CurrentAssigneeId is { } technicianId && technicianId != actorId)
+        {
+            planned.Add(new Planned(technicianId, NotificationType.NewComment, title, body));
+        }
+
+        foreach (var adminId in adminIds)
+        {
+            if (adminId == actorId || adminId == report.CurrentAssigneeId) continue;
+            planned.Add(new Planned(adminId, NotificationType.NewComment, title, body));
+        }
+
+        return planned;
+    }
 }
 
 /// <summary>Materialises planned notifications as inbox rows.</summary>

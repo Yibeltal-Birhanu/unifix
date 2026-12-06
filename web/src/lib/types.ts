@@ -101,6 +101,8 @@ export interface ReportSummary {
   category: CategoryRef | null
   assignee: UserRef | null
   department: DepartmentRef | null
+  hasFeedback?: boolean
+  feedbackRating?: number | null
 }
 
 export interface ReportMedia {
@@ -136,6 +138,7 @@ export interface WorkUpdate {
 export interface ReportFeedback {
   rating: number
   comment: string | null
+  createdAt?: string | null
   submittedAt?: string | null
 }
 

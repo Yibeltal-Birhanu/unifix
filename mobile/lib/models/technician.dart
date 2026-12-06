@@ -16,6 +16,8 @@ class AssignmentItem {
     required this.assignedAt,
     required this.acceptedAt,
     required this.rowVersion,
+    this.hasFeedback = false,
+    this.feedbackRating,
   });
 
   final String assignmentId;
@@ -32,6 +34,8 @@ class AssignmentItem {
   final DateTime? assignedAt;
   final DateTime? acceptedAt;
   final String rowVersion;
+  final bool hasFeedback;
+  final int? feedbackRating;
 
   String get locationDisplay =>
       buildingName.isEmpty ? locationName : '$buildingName · $locationName';
@@ -52,6 +56,8 @@ class AssignmentItem {
       assignedAt: DateTime.tryParse(json['assignedAt'] as String? ?? '')?.toLocal(),
       acceptedAt: DateTime.tryParse(json['acceptedAt'] as String? ?? '')?.toLocal(),
       rowVersion: json['rowVersion']?.toString() ?? '',
+      hasFeedback: json['hasFeedback'] as bool? ?? false,
+      feedbackRating: (json['feedbackRating'] as num?)?.toInt(),
     );
   }
 }

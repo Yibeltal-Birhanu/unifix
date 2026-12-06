@@ -8,6 +8,7 @@ import {
   CheckCircleIcon,
   ImageIcon,
   RefreshIcon,
+  StarIcon,
 } from '@/components/icons'
 import { PriorityBadge, StatusBadge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
@@ -30,6 +31,7 @@ import {
 } from '@/lib/format'
 import { PRIORITY_META, STATUS_META } from '@/lib/status'
 import { inputBase } from '@/lib/styles'
+import { StudentVerificationCard } from './StudentVerificationCard'
 import type {
   AssignReportPayload,
   ChangeStatusPayload,
@@ -519,6 +521,12 @@ export function ReportDetailPage() {
                     Overdue
                   </span>
                 ) : null}
+                {report.feedback ? (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-green-50 px-2.5 py-1 text-xs font-medium text-green-700 ring-1 ring-green-200 ring-inset">
+                    <StarIcon filled className="h-3.5 w-3.5 text-amber-500" />
+                    {report.feedback.rating}/5 · Student verified
+                  </span>
+                ) : null}
               </div>
 
               <h1 className="mt-4 text-2xl font-semibold tracking-tight text-slate-900">
@@ -695,6 +703,8 @@ export function ReportDetailPage() {
               </div>
             </CardBody>
           </Card>
+
+          <StudentVerificationCard report={report} />
 
           <Card>
             <CardHeader title="Assignment" />

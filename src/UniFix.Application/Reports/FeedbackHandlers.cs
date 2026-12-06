@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using UniFix.Application.Abstractions;
 using UniFix.Application.Common;
+using UniFix.Application.Notifications;
 using UniFix.Contracts;
 using UniFix.Domain;
 
@@ -51,6 +52,7 @@ public sealed class SubmitFeedbackHandler
         if (existing)
             throw AppException.Conflict("feedback_exists", "Feedback has already been submitted for this report.");
 
+        var now = DateTime.UtcNow;
         _db.Feedbacks.Add(new Feedback
         {
             Id = Guid.NewGuid(),
@@ -58,8 +60,12 @@ public sealed class SubmitFeedbackHandler
             StudentId = _current.UserId,
             Rating = request.Rating,
             Comment = string.IsNullOrWhiteSpace(comment) ? null : comment,
-            CreatedAt = DateTime.UtcNow
+            CreatedAt = now
         });
+
+        var adminIds = await NotificationFanout.AdminIdsAsync(_db, report.UniversityId, ct);
+        foreach (var planned in NotificationRules.ForFeedback(report, request.Rating, _current.UserId, adminIds))
+            NotificationFanout.Add(_db, report, planned, now);
 
         await _db.SaveChangesAsync(ct);
         return await ReportDetailLoader.LoadAsync(_db, _current, _signer, reportId, ct);

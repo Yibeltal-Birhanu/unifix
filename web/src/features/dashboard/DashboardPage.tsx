@@ -7,6 +7,7 @@ import {
   ChevronRightIcon,
   InboxIcon,
   ReportsIcon,
+  StarIcon,
 } from '@/components/icons'
 import { PriorityBadge, StatusBadge } from '@/components/ui/Badge'
 import { Card, CardHeader } from '@/components/ui/Card'
@@ -138,6 +139,7 @@ export function DashboardPage() {
         open: overview.open,
         overdue: overview.overdue,
         resolved: overview.resolvedThisWeek,
+        satisfaction: overview.satisfaction,
         exact: true,
       }
     }
@@ -148,6 +150,7 @@ export function DashboardPage() {
       open: reports.filter((report) => OPEN_STATUSES.includes(report.status)).length,
       overdue: reports.filter((report) => report.isOverdue).length,
       resolved: reports.filter((report) => report.status === 'Resolved').length,
+      satisfaction: null,
       exact: false,
     }
   }, [isAdmin, overviewQuery.data, reports, reportsQuery.data?.total])
@@ -306,7 +309,32 @@ export function DashboardPage() {
               )}
             </Card>
 
-            <Card className="overflow-hidden">
+            <div className="space-y-6">
+              {stats.satisfaction ? (
+                <Card className="p-5">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <p className="text-[11px] font-semibold tracking-[0.12em] text-slate-500 uppercase">
+                        Student verification rating
+                      </p>
+                      <p className="mt-2 flex items-baseline gap-1.5 text-3xl font-semibold tracking-tight text-slate-900 tabular-nums">
+                        {stats.satisfaction.count > 0 ? stats.satisfaction.average.toFixed(1) : '—'}
+                        <span className="text-base font-normal text-slate-500">/ 5</span>
+                      </p>
+                    </div>
+                    <span className="grid h-10 w-10 place-items-center rounded-lg bg-amber-50 text-amber-500">
+                      <StarIcon filled className="h-5 w-5" />
+                    </span>
+                  </div>
+                  <p className="mt-3 text-xs leading-relaxed text-slate-500">
+                    {stats.satisfaction.count === 0
+                      ? 'No student ratings submitted yet.'
+                      : `Based on ${formatNumber(stats.satisfaction.count)} verified student ${stats.satisfaction.count === 1 ? 'rating' : 'ratings'}.`}
+                  </p>
+                </Card>
+              ) : null}
+
+              <Card className="overflow-hidden">
               <CardHeader
                 title="Overdue"
                 description="Reports that need attention first."
@@ -356,6 +384,7 @@ export function DashboardPage() {
                 </ul>
               )}
             </Card>
+            </div>
           </div>
         </>
       ) : null}

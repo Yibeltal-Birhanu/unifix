@@ -4,6 +4,7 @@ import {
   AlertTriangleIcon,
   ChevronRightIcon,
   SearchIcon,
+  StarIcon,
 } from '@/components/icons'
 import { PriorityBadge, StatusBadge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
@@ -25,6 +26,7 @@ const COLUMNS = [
   'Category',
   'Priority',
   'Status',
+  'Student verification',
   'Assignee',
   'Submitted',
   'Due',
@@ -199,6 +201,24 @@ export function ReportsPage() {
                     </td>
                     <td className={table.td}>
                       <StatusBadge status={report.status} />
+                    </td>
+                    <td className={cn(table.td, 'whitespace-nowrap')}>
+                      {report.feedbackRating != null ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-green-50 px-2.5 py-1 text-xs font-medium text-green-700 ring-1 ring-green-200 ring-inset tabular-nums">
+                          <StarIcon filled className="h-3.5 w-3.5 text-amber-500" />
+                          {report.feedbackRating}/5 · Verified
+                        </span>
+                      ) : report.hasFeedback ? (
+                        <span className="inline-flex items-center rounded-full bg-green-50 px-2.5 py-1 text-xs font-medium text-green-700 ring-1 ring-green-200 ring-inset">
+                          Verified
+                        </span>
+                      ) : report.status === 'Resolved' ? (
+                        <span className="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800 ring-1 ring-amber-200 ring-inset">
+                          Awaiting
+                        </span>
+                      ) : (
+                        <span className="text-slate-400">—</span>
+                      )}
                     </td>
                     <td className={cn(table.td, 'whitespace-nowrap')}>
                       {report.assignee ? (

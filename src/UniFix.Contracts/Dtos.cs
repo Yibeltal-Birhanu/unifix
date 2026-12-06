@@ -156,7 +156,8 @@ public sealed record ReportListItemDto(
     UserRefDto? Assignee,
     DepartmentRefDto? Department,
     string? RowVersion = null,
-    bool HasFeedback = false);
+    bool HasFeedback = false,
+    int? FeedbackRating = null);
 
 public sealed record MediaDto(
     Guid Id,
@@ -263,7 +264,9 @@ public sealed record AssignmentListItemDto(
     string CategoryName,
     DateTime AssignedAt,
     DateTime? AcceptedAt,
-    string RowVersion);
+    string RowVersion,
+    bool HasFeedback = false,
+    int? FeedbackRating = null);
 
 public sealed record AcceptTaskRequest(string? RowVersion);
 

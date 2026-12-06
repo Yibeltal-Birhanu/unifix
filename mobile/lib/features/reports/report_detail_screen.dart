@@ -240,6 +240,13 @@ class ReportDetailScreen extends ConsumerWidget {
                   const SizedBox(height: 12),
                   TechnicianTaskActions(reportId: reportId, detail: detail),
                 ],
+                if (!isStudent &&
+                    (detail.status == 'Resolved' ||
+                        detail.status == 'Reopened' ||
+                        detail.feedback != null)) ...<Widget>[
+                  const SizedBox(height: 12),
+                  _StudentVerificationCard(detail: detail),
+                ],
                 const SizedBox(height: 12),
                 SectionCard(
                   title: 'Description',
@@ -386,9 +393,15 @@ class ReportDetailScreen extends ConsumerWidget {
                   const SizedBox(height: 12),
                   TechnicianWorkLog(reportId: reportId),
                 ],
-                if (isStudent && detail.status == 'Resolved') ...<Widget>[
+                if (isStudent &&
+                    (detail.status == 'Resolved' ||
+                        detail.feedback != null)) ...<Widget>[
                   const SizedBox(height: 12),
-                  _FeedbackCard(reportId: reportId, feedback: detail.feedback),
+                  _FeedbackCard(
+                    reportId: reportId,
+                    feedback: detail.feedback,
+                    canSubmit: detail.status == 'Resolved',
+                  ),
                 ],
                 if (isStudent && detail.status == 'Resolved') ...<Widget>[
                   const SizedBox(height: 12),
@@ -640,10 +653,15 @@ class _DetailSkeleton extends StatelessWidget {
 }
 
 class _FeedbackCard extends ConsumerStatefulWidget {
-  const _FeedbackCard({required this.reportId, this.feedback});
+  const _FeedbackCard({
+    required this.reportId,
+    this.feedback,
+    this.canSubmit = true,
+  });
 
   final String reportId;
   final ReportFeedback? feedback;
+  final bool canSubmit;
 
   @override
   ConsumerState<_FeedbackCard> createState() => _FeedbackCardState();
@@ -737,6 +755,10 @@ class _FeedbackCardState extends ConsumerState<_FeedbackCard> {
       );
     }
 
+    if (!widget.canSubmit) {
+      return const SizedBox.shrink();
+    }
+
     return SectionCard(
       title: 'Is the problem solved?',
       child: Column(
@@ -813,6 +835,157 @@ class _FeedbackCardState extends ConsumerState<_FeedbackCard> {
                   : const Text('Submit feedback'),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StudentVerificationCard extends StatelessWidget {
+  const _StudentVerificationCard({required this.detail});
+
+  final ReportDetail detail;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final DsTokens ds = context.ds;
+    final ReportFeedback? feedback = detail.feedback;
+    final bool isReopened = detail.status == 'Reopened';
+
+    final (String badgeLabel, Color badgeColor, Color badgeBg, IconData badgeIcon) =
+        feedback != null
+            ? (isReopened
+                ? (
+                    'Reopened after rating',
+                    ds.warning,
+                    ds.warningSoft,
+                    Icons.replay_rounded,
+                  )
+                : (
+                    'Verified by student',
+                    ds.success,
+                    ds.successSoft,
+                    Icons.verified_rounded,
+                  ))
+            : isReopened
+                ? (
+                    'Reopened by student',
+                    ds.warning,
+                    ds.warningSoft,
+                    Icons.replay_rounded,
+                  )
+                : (
+                    'Awaiting student',
+                    ds.warning,
+                    ds.warningSoft,
+                    Icons.hourglass_top_rounded,
+                  );
+
+    String? reopenNote;
+    if (isReopened) {
+      for (final ReportTimelineEntry entry in detail.timeline.reversed) {
+        if (entry.newStatus == 'Reopened' &&
+            entry.note != null &&
+            entry.note!.trim().isNotEmpty) {
+          reopenNote = entry.note!.trim();
+          break;
+        }
+      }
+    }
+
+    return SectionCard(
+      title: 'Student verification',
+      trailing: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+        decoration: BoxDecoration(
+          color: badgeBg,
+          borderRadius: BorderRadius.circular(ds.radiusFull),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Icon(badgeIcon, size: 14, color: badgeColor),
+            const SizedBox(width: 5),
+            Text(
+              badgeLabel,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: badgeColor,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          if (feedback != null) ...<Widget>[
+            Row(
+              children: <Widget>[
+                for (int i = 1; i <= 5; i++)
+                  Icon(
+                    i <= feedback.rating
+                        ? Icons.star_rounded
+                        : Icons.star_border_rounded,
+                    color: i <= feedback.rating ? ds.warning : ds.borderStrong,
+                    size: 22,
+                  ),
+                const SizedBox(width: 8),
+                Text(
+                  '${feedback.rating}/5',
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontFeatures: const <FontFeature>[
+                      FontFeature.tabularFigures(),
+                    ],
+                  ),
+                ),
+                if (feedback.createdAt != null) ...<Widget>[
+                  const Spacer(),
+                  Text(
+                    formatDateTime(feedback.createdAt),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: ds.textSecondary,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            const SizedBox(height: 10),
+            if (feedback.comment != null && feedback.comment!.trim().isNotEmpty)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: ds.surfaceSunken,
+                  borderRadius: BorderRadius.circular(ds.radiusMd),
+                ),
+                child: Text(
+                  '“${feedback.comment!.trim()}”',
+                  style: theme.textTheme.bodyMedium,
+                ),
+              )
+            else
+              Text(
+                'No written comment was provided.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: ds.textSecondary,
+                ),
+              ),
+          ] else if (isReopened) ...<Widget>[
+            Text(
+              reopenNote ?? 'The student reopened this report for review.',
+              style: theme.textTheme.bodyMedium,
+            ),
+          ] else ...<Widget>[
+            Text(
+              'The maintenance office approved this fix. Waiting for the student to confirm whether the issue is solved and rate your work.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: ds.textSecondary,
+                height: 1.45,
+              ),
+            ),
+          ],
         ],
       ),
     );

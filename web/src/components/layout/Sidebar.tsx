@@ -13,6 +13,7 @@ import {
   UsersIcon,
   WrenchIcon,
 } from '@/components/icons'
+import { useNewReportsCount } from '@/features/reports/useNewReportsCount'
 import { usePendingVerificationCount } from '@/features/verification/usePendingVerificationCount'
 import { useAuth } from '@/lib/auth-context'
 import { cn } from '@/lib/cn'
@@ -122,7 +123,11 @@ export function Sidebar({
   const { session } = useAuth()
   const roles = session?.user.roles
   const isAdmin = hasAnyRole(roles, ['Admin'])
+  const newReportsCount = useNewReportsCount()
   const pendingVerificationCount = usePendingVerificationCount()
+  const operations = OPERATIONS.map((item) =>
+    item.to === '/reports' && isAdmin ? { ...item, badgeCount: newReportsCount } : item,
+  )
   const administration = [
     ...(isAdmin
       ? [{ ...VERIFICATION_ADMIN, badgeCount: pendingVerificationCount }]
@@ -183,7 +188,7 @@ export function Sidebar({
         </div>
 
         <nav className="flex-1 space-y-6 overflow-y-auto py-5" aria-label="Sections">
-          <NavSection title="Operations" items={OPERATIONS} onNavigate={onClose} />
+          <NavSection title="Operations" items={operations} onNavigate={onClose} />
           <NavSection title="Administration" items={administration} onNavigate={onClose} />
         </nav>
 

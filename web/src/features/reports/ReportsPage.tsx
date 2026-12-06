@@ -91,7 +91,7 @@ export function ReportsPage() {
   const total = reportsQuery.data?.pages[0]?.total ?? rows.length
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       <PageHeader
         title="Reports"
         description="Every maintenance report in the university, newest first."
@@ -112,7 +112,7 @@ export function ReportsPage() {
 
       {reportsQuery.isPending ? (
         <div className={table.wrapper}>
-          <table className={cn(table.table, 'min-w-[1080px]')}>
+          <table className={table.table}>
             <ReportTableHead />
             <tbody className={table.tbody}>
               <TableRowsSkeleton rows={10} columns={COLUMNS.length} />
@@ -155,9 +155,9 @@ export function ReportsPage() {
       ) : null}
 
       {reportsQuery.isSuccess && rows.length > 0 ? (
-        <Card className="overflow-hidden">
-          <div className="scroll-slim max-h-[62vh] overflow-auto">
-            <table className={cn(table.table, 'min-w-[1080px]')}>
+        <Card className="min-w-0 overflow-hidden">
+          <div className="scroll-slim max-h-[62vh] w-full overflow-auto">
+            <table className={table.table}>
               <caption className="sr-only">
                 Report queue, newest first. Select a reference to open a report.
               </caption>
@@ -174,7 +174,7 @@ export function ReportsPage() {
                         <ChevronRightIcon className="h-3.5 w-3.5 opacity-0 transition-opacity group-hover:opacity-100" />
                       </Link>
                     </td>
-                    <td className={cn(table.td, 'max-w-[20rem]')}>
+                    <td className={cn(table.td, 'max-w-[16rem]')}>
                       <Link
                         to={`/reports/${report.id}`}
                         className="block truncate text-slate-900 hover:text-primary"

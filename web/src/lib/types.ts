@@ -306,6 +306,112 @@ export interface Department {
   id: string
   name: string
   code: string
+  email?: string | null
+  isActive?: boolean
+  technicianCount?: number
+  openReportCount?: number
+  defaultCategoryIds?: string[]
+}
+
+export interface CreateDepartmentPayload {
+  name: string
+  code: string
+  email?: string | null
+}
+
+export interface UpdateDepartmentPayload {
+  name?: string | null
+  code?: string | null
+  email?: string | null
+  isActive?: boolean | null
+}
+
+export interface CategorySetting {
+  id: string
+  name: string
+  code: string
+  defaultPriority: Priority
+  slaHours: number
+  sortOrder: number
+  isActive: boolean
+  defaultDepartmentId: string | null
+  defaultDepartmentName: string | null
+}
+
+export interface CreateCategoryPayload {
+  name: string
+  code: string
+  defaultPriority: Priority
+  slaHours: number
+  sortOrder?: number
+  defaultDepartmentId?: string | null
+}
+
+export interface UpdateCategoryPayload {
+  name?: string | null
+  code?: string | null
+  defaultPriority?: Priority | null
+  slaHours?: number | null
+  sortOrder?: number | null
+  isActive?: boolean | null
+  defaultDepartmentId?: string | null
+  clearDefaultDepartment?: boolean
+}
+
+export interface UniversitySettings {
+  id: string
+  name: string
+  code: string
+  timezone: string
+  isActive: boolean
+  createdAt: string
+  updatedAt: string
+  activeDepartmentsCount: number
+  activeCategoriesCount: number
+  activeBuildingsCount: number
+  activeLocationsCount: number
+}
+
+export interface UpdateUniversitySettingsPayload {
+  name?: string | null
+  timezone?: string | null
+}
+
+export interface RatingBucket {
+  rating: number
+  count: number
+}
+
+export interface AnalyticsBreakdownRow {
+  id: string | null
+  name: string
+  total: number
+  open: number
+  resolved: number
+  overdue: number
+  averageResolutionHours: number
+  slaCompliancePercent: number
+}
+
+export interface DetailedAnalytics {
+  days: number
+  totalReports: number
+  openReports: number
+  resolvedReports: number
+  overdueReports: number
+  resolvedWithinSlaCount: number
+  resolvedWithSlaCount: number
+  slaCompliancePercent: number
+  averageResolutionHours: number
+  medianResolutionHours: number
+  averageFirstResponseHours: number
+  satisfaction: { average: number; count: number }
+  ratingDistribution: RatingBucket[]
+  byStatus: StatusCount[]
+  trend: TrendPoint[]
+  byCategory: AnalyticsBreakdownRow[]
+  byBuilding: AnalyticsBreakdownRow[]
+  byDepartment: AnalyticsBreakdownRow[]
 }
 
 export interface StatusCount {

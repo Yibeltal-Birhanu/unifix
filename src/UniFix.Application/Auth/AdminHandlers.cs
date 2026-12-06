@@ -324,3 +324,110 @@ public static class AdminRules
             : new UniversityRefDto(user.University.Id, user.University.Name, user.University.Code),
         user.DepartmentId);
 }
+
+public sealed class GetUniversitySettingsHandler
+{
+    private readonly IUniFixDbContext _db;
+    private readonly ICurrentUser _current;
+
+    public GetUniversitySettingsHandler(IUniFixDbContext db, ICurrentUser current)
+    {
+        _db = db;
+        _current = current;
+    }
+
+    public async Task<UniversitySettingsDto> HandleAsync(CancellationToken ct)
+    {
+        if (!_current.IsInRole(RoleName.Admin) || _current.UniversityId is not { } universityId)
+            throw AppException.Forbidden();
+
+        var university = await _db.Universities.AsNoTracking()
+            .FirstOrDefaultAsync(u => u.Id == universityId, ct)
+            ?? throw AppException.NotFound("university_not_found", "University not found.");
+
+        var activeDepts = await _db.Departments.AsNoTracking().CountAsync(d => d.IsActive, ct);
+        var activeCats = await _db.Categories.AsNoTracking().CountAsync(c => c.IsActive, ct);
+        var activeBuildings = await _db.Buildings.AsNoTracking().CountAsync(b => b.IsActive, ct);
+        var activeLocations = await _db.Locations.AsNoTracking().CountAsync(l => l.IsActive, ct);
+
+        return new UniversitySettingsDto(
+            university.Id,
+            university.Name,
+            university.Code,
+            university.Timezone,
+            university.IsActive,
+            university.CreatedAt,
+            university.UpdatedAt,
+            activeDepts,
+            activeCats,
+            activeBuildings,
+            activeLocations);
+    }
+}
+
+public sealed class UpdateUniversitySettingsHandler
+{
+    private readonly IUniFixDbContext _db;
+    private readonly ICurrentUser _current;
+
+    public UpdateUniversitySettingsHandler(IUniFixDbContext db, ICurrentUser current)
+    {
+        _db = db;
+        _current = current;
+    }
+
+    public async Task<UniversitySettingsDto> HandleAsync(
+        UpdateUniversitySettingsRequest request, CancellationToken ct)
+    {
+        if (!_current.IsInRole(RoleName.Admin) || _current.UniversityId is not { } universityId)
+            throw AppException.Forbidden();
+
+        var university = await _db.Universities
+            .FirstOrDefaultAsync(u => u.Id == universityId, ct)
+            ?? throw AppException.NotFound("university_not_found", "University not found.");
+
+        if (request.Name is not null)
+        {
+            var name = request.Name.Trim();
+            if (name.Length == 0 || name.Length > 160)
+                throw AppException.Validation("name", "University name must be 1-160 characters.");
+            university.Name = name;
+        }
+
+        if (request.Timezone is not null)
+        {
+            var tz = request.Timezone.Trim();
+            if (tz.Length == 0 || tz.Length > 80 || !TryValidTimeZone(tz))
+                throw AppException.Validation("timezone", "Enter a valid timezone identifier (for example Africa/Addis_Ababa).");
+            university.Timezone = tz;
+        }
+
+        university.UpdatedAt = DateTime.UtcNow;
+        await _db.SaveChangesAsync(ct);
+
+        var activeDepts = await _db.Departments.AsNoTracking().CountAsync(d => d.IsActive, ct);
+        var activeCats = await _db.Categories.AsNoTracking().CountAsync(c => c.IsActive, ct);
+        var activeBuildings = await _db.Buildings.AsNoTracking().CountAsync(b => b.IsActive, ct);
+        var activeLocations = await _db.Locations.AsNoTracking().CountAsync(l => l.IsActive, ct);
+
+        return new UniversitySettingsDto(
+            university.Id,
+            university.Name,
+            university.Code,
+            university.Timezone,
+            university.IsActive,
+            university.CreatedAt,
+            university.UpdatedAt,
+            activeDepts,
+            activeCats,
+            activeBuildings,
+            activeLocations);
+    }
+
+    private static bool TryValidTimeZone(string id)
+    {
+        if (TimeZoneInfo.TryFindSystemTimeZoneById(id, out _))
+            return true;
+        return TimeZoneInfo.TryConvertIanaIdToWindowsId(id, out _);
+    }
+}

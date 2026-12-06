@@ -15,7 +15,13 @@ public sealed class LookupsController : ControllerBase
     private readonly ListLocationsHandler _locations;
     private readonly GetLocationHandler _getLocation;
     private readonly ListCategoriesHandler _categories;
+    private readonly ManageCategoriesHandler _manageCategories;
+    private readonly CreateCategoryHandler _createCategory;
+    private readonly UpdateCategoryHandler _updateCategory;
+    private readonly SetCategoryDefaultDepartmentHandler _setCategoryDefaultDepartment;
     private readonly ListDepartmentsHandler _departments;
+    private readonly CreateDepartmentHandler _createDepartment;
+    private readonly UpdateDepartmentHandler _updateDepartment;
     private readonly CreateBuildingHandler _createBuilding;
     private readonly UpdateBuildingHandler _updateBuilding;
     private readonly CreateLocationHandler _createLocation;
@@ -26,7 +32,13 @@ public sealed class LookupsController : ControllerBase
         ListLocationsHandler locations,
         GetLocationHandler getLocation,
         ListCategoriesHandler categories,
+        ManageCategoriesHandler manageCategories,
+        CreateCategoryHandler createCategory,
+        UpdateCategoryHandler updateCategory,
+        SetCategoryDefaultDepartmentHandler setCategoryDefaultDepartment,
         ListDepartmentsHandler departments,
+        CreateDepartmentHandler createDepartment,
+        UpdateDepartmentHandler updateDepartment,
         CreateBuildingHandler createBuilding,
         UpdateBuildingHandler updateBuilding,
         CreateLocationHandler createLocation,
@@ -36,7 +48,13 @@ public sealed class LookupsController : ControllerBase
         _locations = locations;
         _getLocation = getLocation;
         _categories = categories;
+        _manageCategories = manageCategories;
+        _createCategory = createCategory;
+        _updateCategory = updateCategory;
+        _setCategoryDefaultDepartment = setCategoryDefaultDepartment;
         _departments = departments;
+        _createDepartment = createDepartment;
+        _updateDepartment = updateDepartment;
         _createBuilding = createBuilding;
         _updateBuilding = updateBuilding;
         _createLocation = createLocation;
@@ -91,7 +109,38 @@ public sealed class LookupsController : ControllerBase
     public Task<IReadOnlyList<CategoryRefDto>> Categories(CancellationToken ct) =>
         _categories.HandleAsync(ct);
 
+    [HttpGet("categories/manage")]
+    public Task<IReadOnlyList<CategorySettingDto>> ManageCategories(
+        [FromQuery] bool includeInactive, CancellationToken ct) =>
+        _manageCategories.HandleAsync(includeInactive, ct);
+
+    [HttpPost("categories")]
+    public Task<CategorySettingDto> CreateCategory(
+        [FromBody] CreateCategoryRequest request, CancellationToken ct) =>
+        _createCategory.HandleAsync(request, ct);
+
+    [HttpPatch("categories/{id:guid}")]
+    public Task<CategorySettingDto> UpdateCategory(
+        Guid id, [FromBody] UpdateCategoryRequest request, CancellationToken ct) =>
+        _updateCategory.HandleAsync(id, request, ct);
+
+    [HttpPut("categories/{id:guid}/default-department")]
+    public Task<CategorySettingDto> SetCategoryDefaultDepartment(
+        Guid id, [FromBody] SetCategoryDefaultDepartmentRequest request, CancellationToken ct) =>
+        _setCategoryDefaultDepartment.HandleAsync(id, request, ct);
+
     [HttpGet("departments")]
-    public Task<IReadOnlyList<DepartmentDto>> Departments(CancellationToken ct) =>
-        _departments.HandleAsync(ct);
+    public Task<IReadOnlyList<DepartmentDto>> Departments(
+        [FromQuery] bool includeInactive, CancellationToken ct) =>
+        _departments.HandleAsync(includeInactive, ct);
+
+    [HttpPost("departments")]
+    public Task<DepartmentDto> CreateDepartment(
+        [FromBody] CreateDepartmentRequest request, CancellationToken ct) =>
+        _createDepartment.HandleAsync(request, ct);
+
+    [HttpPatch("departments/{id:guid}")]
+    public Task<DepartmentDto> UpdateDepartment(
+        Guid id, [FromBody] UpdateDepartmentRequest request, CancellationToken ct) =>
+        _updateDepartment.HandleAsync(id, request, ct);
 }

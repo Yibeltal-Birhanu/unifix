@@ -31,17 +31,22 @@ const OPERATIONS: NavItem[] = [
   { to: '/buildings', label: 'Buildings', icon: BuildingsIcon },
 ]
 
-const ADMINISTRATION: NavItem[] = [
-  { to: '/departments', label: 'Departments', icon: DepartmentsIcon },
-  { to: '/analytics', label: 'Analytics', icon: AnalyticsIcon },
-  { to: '/settings', label: 'Settings', icon: SettingsIcon },
-]
-
 const VERIFICATION_ADMIN: NavItem = {
   to: '/verification',
   label: 'Verification',
   icon: CheckCircleIcon,
 }
+const DEPARTMENTS_ADMIN: NavItem = {
+  to: '/departments',
+  label: 'Departments',
+  icon: DepartmentsIcon,
+}
+const ANALYTICS_ADMIN: NavItem = {
+  to: '/analytics',
+  label: 'Analytics',
+  icon: AnalyticsIcon,
+}
+const SETTINGS_ITEM: NavItem = { to: '/settings', label: 'Settings', icon: SettingsIcon }
 const USER_ADMIN: NavItem = { to: '/users', label: 'Users', icon: UsersIcon }
 const TENANT_ADMIN: NavItem = { to: '/universities', label: 'Universities', icon: WrenchIcon }
 
@@ -106,12 +111,12 @@ export function Sidebar({
 }) {
   const { session } = useAuth()
   const roles = session?.user.roles
+  const isAdmin = hasAnyRole(roles, ['Admin'])
   const administration = [
-    ...(hasAnyRole(roles, ['Admin']) ? [VERIFICATION_ADMIN] : []),
-    ...ADMINISTRATION.slice(0, 2),
+    ...(isAdmin ? [VERIFICATION_ADMIN, DEPARTMENTS_ADMIN, ANALYTICS_ADMIN] : []),
     ...(hasAnyRole(roles, ['Admin', 'SuperAdmin']) ? [USER_ADMIN] : []),
     ...(hasAnyRole(roles, ['SuperAdmin']) ? [TENANT_ADMIN] : []),
-    ...ADMINISTRATION.slice(2),
+    SETTINGS_ITEM,
   ]
 
   return (

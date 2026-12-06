@@ -19,19 +19,25 @@ public sealed class AdminController : ControllerBase
     private readonly UpdateUserHandler _updateUser;
     private readonly ListUniversitiesHandler _listUniversities;
     private readonly CreateUniversityHandler _createUniversity;
+    private readonly GetUniversitySettingsHandler _getUniversitySettings;
+    private readonly UpdateUniversitySettingsHandler _updateUniversitySettings;
 
     public AdminController(
         ListUsersHandler listUsers,
         CreateUserHandler createUser,
         UpdateUserHandler updateUser,
         ListUniversitiesHandler listUniversities,
-        CreateUniversityHandler createUniversity)
+        CreateUniversityHandler createUniversity,
+        GetUniversitySettingsHandler getUniversitySettings,
+        UpdateUniversitySettingsHandler updateUniversitySettings)
     {
         _listUsers = listUsers;
         _createUser = createUser;
         _updateUser = updateUser;
         _listUniversities = listUniversities;
         _createUniversity = createUniversity;
+        _getUniversitySettings = getUniversitySettings;
+        _updateUniversitySettings = updateUniversitySettings;
     }
 
     [HttpGet("users")]
@@ -55,4 +61,13 @@ public sealed class AdminController : ControllerBase
     public async Task<IActionResult> CreateUniversity(
         [FromBody] CreateUniversityRequest request, CancellationToken ct) =>
         Created(string.Empty, await _createUniversity.HandleAsync(request, ct));
+
+    [HttpGet("settings/university")]
+    public Task<UniversitySettingsDto> GetUniversitySettings(CancellationToken ct) =>
+        _getUniversitySettings.HandleAsync(ct);
+
+    [HttpPatch("settings/university")]
+    public Task<UniversitySettingsDto> UpdateUniversitySettings(
+        [FromBody] UpdateUniversitySettingsRequest request, CancellationToken ct) =>
+        _updateUniversitySettings.HandleAsync(request, ct);
 }

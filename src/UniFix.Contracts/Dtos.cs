@@ -205,7 +205,69 @@ public sealed record FeedbackDto(int Rating, string? Comment, DateTime CreatedAt
 
 public sealed record SubmitFeedbackRequest(int Rating, string? Comment);
 
-public sealed record DepartmentDto(Guid Id, string Name, string Code);
+public sealed record DepartmentDto(
+    Guid Id,
+    string Name,
+    string Code,
+    string? Email = null,
+    bool IsActive = true,
+    int TechnicianCount = 0,
+    int OpenReportCount = 0,
+    IReadOnlyList<Guid>? DefaultCategoryIds = null);
+
+public sealed record CreateDepartmentRequest(string Name, string Code, string? Email);
+
+public sealed record UpdateDepartmentRequest(
+    string? Name,
+    string? Code,
+    string? Email,
+    bool? IsActive);
+
+public sealed record CategorySettingDto(
+    Guid Id,
+    string Name,
+    string Code,
+    string DefaultPriority,
+    int SlaHours,
+    int SortOrder,
+    bool IsActive,
+    Guid? DefaultDepartmentId,
+    string? DefaultDepartmentName);
+
+public sealed record CreateCategoryRequest(
+    string Name,
+    string Code,
+    string DefaultPriority,
+    int SlaHours,
+    int SortOrder = 0,
+    Guid? DefaultDepartmentId = null);
+
+public sealed record UpdateCategoryRequest(
+    string? Name,
+    string? Code,
+    string? DefaultPriority,
+    int? SlaHours,
+    int? SortOrder,
+    bool? IsActive,
+    Guid? DefaultDepartmentId = null,
+    bool ClearDefaultDepartment = false);
+
+public sealed record SetCategoryDefaultDepartmentRequest(Guid? DepartmentId);
+
+public sealed record UniversitySettingsDto(
+    Guid Id,
+    string Name,
+    string Code,
+    string Timezone,
+    bool IsActive,
+    DateTime CreatedAt,
+    DateTime UpdatedAt,
+    int ActiveDepartmentsCount,
+    int ActiveCategoriesCount,
+    int ActiveBuildingsCount,
+    int ActiveLocationsCount);
+
+public sealed record UpdateUniversitySettingsRequest(string? Name, string? Timezone);
 
 public sealed record AssignReportRequest(
     Guid TechnicianId,

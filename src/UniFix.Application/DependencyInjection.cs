@@ -29,6 +29,8 @@ public static class DependencyInjection
         services.AddScoped<UpdateUserHandler>();
         services.AddScoped<CreateUniversityHandler>();
         services.AddScoped<ListUniversitiesHandler>();
+        services.AddScoped<GetUniversitySettingsHandler>();
+        services.AddScoped<UpdateUniversitySettingsHandler>();
 
         services.AddScoped<ResolveFacilityHandler>();
         services.AddScoped<GenerateQrHandler>();
@@ -43,6 +45,10 @@ public static class DependencyInjection
         services.AddScoped<ListLocationsHandler>();
         services.AddScoped<GetLocationHandler>();
         services.AddScoped<ListCategoriesHandler>();
+        services.AddScoped<ManageCategoriesHandler>();
+        services.AddScoped<CreateCategoryHandler>();
+        services.AddScoped<UpdateCategoryHandler>();
+        services.AddScoped<SetCategoryDefaultDepartmentHandler>();
 
         services.AddScoped<SubmitReportHandler>();
         services.AddScoped<GetReportsHandler>();
@@ -63,8 +69,12 @@ public static class DependencyInjection
         services.AddScoped<WithdrawReportHandler>();
         services.AddScoped<SubmitFeedbackHandler>();
         services.AddScoped<ListDepartmentsHandler>();
+        services.AddScoped<CreateDepartmentHandler>();
+        services.AddScoped<UpdateDepartmentHandler>();
 
         services.AddScoped<GetOverviewHandler>();
+        services.AddScoped<GetDetailedAnalyticsHandler>();
+        services.AddScoped<ExportAnalyticsCsvHandler>();
 
         services.AddScoped<GetNotificationsHandler>();
         services.AddScoped<GetUnreadCountHandler>();

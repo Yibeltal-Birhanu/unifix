@@ -10,13 +10,17 @@ import type {
   AuthResponse,
   Building,
   Category,
+  CategorySetting,
   ChangeStatusPayload,
   CreateBuildingPayload,
+  CreateCategoryPayload,
+  CreateDepartmentPayload,
   CreateLocationPayload,
   CreateQrResponse,
   CreateUniversityPayload,
   CreateUserPayload,
   Department,
+  DetailedAnalytics,
   Facility,
   FacilityLocation,
   Overview,
@@ -28,8 +32,12 @@ import type {
   ReportSummary,
   SetPriorityPayload,
   University,
+  UniversitySettings,
   UpdateBuildingPayload,
+  UpdateCategoryPayload,
+  UpdateDepartmentPayload,
   UpdateLocationPayload,
+  UpdateUniversitySettingsPayload,
   UpdateUserPayload,
   UserDetail,
   VerificationDecisionPayload,
@@ -256,6 +264,13 @@ async function downloadFile(path: string, fallbackName: string): Promise<void> {
   URL.revokeObjectURL(url)
 }
 
+export interface AnalyticsQuery {
+  days?: number
+  buildingId?: string | null
+  categoryId?: string | null
+  departmentId?: string | null
+}
+
 export interface ReportQuery {
   limit?: number
   cursor?: string | null
@@ -377,6 +392,29 @@ export const api = {
     return request<Overview>('/analytics/overview')
   },
 
+  detailedAnalytics(query: AnalyticsQuery = {}): Promise<DetailedAnalytics> {
+    return request<DetailedAnalytics>(
+      `/analytics/detailed${buildQuery({
+        days: query.days,
+        buildingId: query.buildingId,
+        categoryId: query.categoryId,
+        departmentId: query.departmentId,
+      })}`,
+    )
+  },
+
+  exportAnalyticsCsv(query: AnalyticsQuery = {}): Promise<void> {
+    return downloadFile(
+      `/analytics/export${buildQuery({
+        days: query.days,
+        buildingId: query.buildingId,
+        categoryId: query.categoryId,
+        departmentId: query.departmentId,
+      })}`,
+      'unifix-analytics.csv',
+    )
+  },
+
   listBuildings(includeInactive = false): Promise<Building[]> {
     return request<Building[]>(`/buildings${buildQuery({ includeInactive })}`)
   },
@@ -449,8 +487,64 @@ export const api = {
     return request<Category[]>('/categories')
   },
 
-  listDepartments(): Promise<Department[]> {
-    return request<Department[]>('/departments')
+  manageCategories(includeInactive = false): Promise<CategorySetting[]> {
+    return request<CategorySetting[]>(
+      `/categories/manage${buildQuery({ includeInactive: includeInactive ? 'true' : undefined })}`,
+    )
+  },
+
+  createCategory(payload: CreateCategoryPayload): Promise<CategorySetting> {
+    return request<CategorySetting>('/categories', { method: 'POST', body: payload })
+  },
+
+  updateCategory(id: string, payload: UpdateCategoryPayload): Promise<CategorySetting> {
+    return request<CategorySetting>(`/categories/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: payload,
+    })
+  },
+
+  setCategoryDefaultDepartment(
+    categoryId: string,
+    departmentId: string | null,
+  ): Promise<CategorySetting> {
+    return request<CategorySetting>(
+      `/categories/${encodeURIComponent(categoryId)}/default-department`,
+      {
+        method: 'PUT',
+        body: { departmentId },
+      },
+    )
+  },
+
+  listDepartments(includeInactive = false): Promise<Department[]> {
+    return request<Department[]>(
+      `/departments${buildQuery({ includeInactive: includeInactive ? 'true' : undefined })}`,
+    )
+  },
+
+  createDepartment(payload: CreateDepartmentPayload): Promise<Department> {
+    return request<Department>('/departments', { method: 'POST', body: payload })
+  },
+
+  updateDepartment(id: string, payload: UpdateDepartmentPayload): Promise<Department> {
+    return request<Department>(`/departments/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: payload,
+    })
+  },
+
+  getUniversitySettings(): Promise<UniversitySettings> {
+    return request<UniversitySettings>('/settings/university')
+  },
+
+  updateUniversitySettings(
+    payload: UpdateUniversitySettingsPayload,
+  ): Promise<UniversitySettings> {
+    return request<UniversitySettings>('/settings/university', {
+      method: 'PATCH',
+      body: payload,
+    })
   },
 
   listUsers(): Promise<UserDetail[]> {

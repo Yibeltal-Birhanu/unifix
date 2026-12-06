@@ -374,6 +374,7 @@ export interface UniversitySettings {
 
 export interface UpdateUniversitySettingsPayload {
   name?: string | null
+  code?: string | null
   timezone?: string | null
 }
 

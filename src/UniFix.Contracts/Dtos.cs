@@ -267,7 +267,7 @@ public sealed record UniversitySettingsDto(
     int ActiveBuildingsCount,
     int ActiveLocationsCount);
 
-public sealed record UpdateUniversitySettingsRequest(string? Name, string? Timezone);
+public sealed record UpdateUniversitySettingsRequest(string? Name, string? Code = null, string? Timezone = null);
 
 public sealed record AssignReportRequest(
     Guid TechnicianId,

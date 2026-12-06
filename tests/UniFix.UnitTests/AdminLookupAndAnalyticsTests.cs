@@ -1,4 +1,5 @@
 using UniFix.Application.Analytics;
+using UniFix.Application.Auth;
 using UniFix.Application.Common;
 using UniFix.Application.Lookups;
 using UniFix.Domain;
@@ -72,5 +73,25 @@ public sealed class AdminLookupAndAnalyticsTests
         Assert.False(AnalyticsCalculator.IsOpen(ReportStatus.Resolved));
         Assert.False(AnalyticsCalculator.IsOpen(ReportStatus.Rejected));
         Assert.False(AnalyticsCalculator.IsOpen(ReportStatus.Withdrawn));
+    }
+
+    [Theory]
+    [InlineData("wsu", "WSU")]
+    [InlineData(" bdu ", "BDU")]
+    public void University_code_normalizes_to_uppercase_letters(string input, string expected)
+    {
+        Assert.Equal(expected, UpdateUniversitySettingsHandler.NormalizeUniversityCode(input));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("A")]
+    [InlineData("WSU1")]
+    [InlineData("TOOLONGCODE")]
+    public void Invalid_university_code_throws_validation_error(string input)
+    {
+        var ex = Assert.Throws<AppException>(
+            () => UpdateUniversitySettingsHandler.NormalizeUniversityCode(input));
+        Assert.Equal(422, ex.StatusCode);
     }
 }

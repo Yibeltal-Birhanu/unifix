@@ -72,6 +72,7 @@ function UniversityProfileSection({
   onSaved: (updated: UniversitySettings) => void
 }) {
   const [name, setName] = useState(settings.name)
+  const [code, setCode] = useState(settings.code)
   const [timezone, setTimezone] = useState(settings.timezone)
   const [error, setError] = useState<string | null>(null)
 
@@ -79,6 +80,7 @@ function UniversityProfileSection({
     mutationFn: () =>
       api.updateUniversitySettings({
         name: name.trim(),
+        code: code.trim().toUpperCase(),
         timezone: timezone.trim(),
       }),
     onSuccess: (updated) => {
@@ -94,6 +96,11 @@ function UniversityProfileSection({
       setError('University name is required.')
       return
     }
+    const normalizedCode = code.trim().toUpperCase()
+    if (!/^[A-Z]{2,8}$/.test(normalizedCode)) {
+      setError('University code must be 2–8 uppercase letters.')
+      return
+    }
     if (!timezone.trim()) {
       setError('Timezone is required.')
       return
@@ -101,7 +108,11 @@ function UniversityProfileSection({
     mutation.mutate()
   }
 
-  const dirty = name.trim() !== settings.name || timezone.trim() !== settings.timezone
+  const normalizedCode = code.trim().toUpperCase()
+  const dirty =
+    name.trim() !== settings.name ||
+    normalizedCode !== settings.code ||
+    timezone.trim() !== settings.timezone
 
   return (
     <Card>
@@ -133,9 +144,17 @@ function UniversityProfileSection({
           <Field
             label="University code"
             htmlFor="settings-uni-code"
-            hint="Fixed tenant prefix for report reference numbers."
+            hint="2–8 uppercase letters. Applies to new report references; existing references stay unchanged."
           >
-            <TextInput id="settings-uni-code" value={settings.code} disabled />
+            <TextInput
+              id="settings-uni-code"
+              required
+              maxLength={8}
+              value={code}
+              onChange={(event) =>
+                setCode(event.target.value.toUpperCase().replace(/[^A-Z]/g, ''))
+              }
+            />
           </Field>
 
           <Field
@@ -195,7 +214,7 @@ function UniversityProfileSection({
 }
 
 export function SettingsPage() {
-  const { session } = useAuth()
+  const { session, updateUniversity } = useAuth()
   const queryClient = useQueryClient()
   const isAdmin = session?.user.roles.includes('Admin') ?? false
 
@@ -400,6 +419,13 @@ export function SettingsPage() {
               settings={universityQuery.data}
               onSaved={(updated) => {
                 queryClient.setQueryData(['settings', 'university'], updated)
+                void queryClient.invalidateQueries({ queryKey: ['settings', 'university'] })
+                void queryClient.invalidateQueries({ queryKey: ['universities'] })
+                updateUniversity({
+                  id: updated.id,
+                  name: updated.name,
+                  code: updated.code,
+                })
                 setNotice('University profile saved.')
               }}
             />

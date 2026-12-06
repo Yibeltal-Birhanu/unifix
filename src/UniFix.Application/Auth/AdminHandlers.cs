@@ -394,6 +394,14 @@ public sealed class UpdateUniversitySettingsHandler
             university.Name = name;
         }
 
+        if (request.Code is not null)
+        {
+            var code = NormalizeUniversityCode(request.Code);
+            if (await _db.Universities.AnyAsync(u => u.Code == code && u.Id != universityId, ct))
+                throw AppException.Conflict("code_taken", "A university with this code already exists.");
+            university.Code = code;
+        }
+
         if (request.Timezone is not null)
         {
             var tz = request.Timezone.Trim();
@@ -422,6 +430,14 @@ public sealed class UpdateUniversitySettingsHandler
             activeCats,
             activeBuildings,
             activeLocations);
+    }
+
+    public static string NormalizeUniversityCode(string? value)
+    {
+        var code = (value ?? string.Empty).Trim().ToUpperInvariant();
+        if (!Regex.IsMatch(code, "^[A-Z]{2,8}$"))
+            throw AppException.Validation("code", "Code must be 2-8 uppercase letters.");
+        return code;
     }
 
     private static bool TryValidTimeZone(string id)

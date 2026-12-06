@@ -27,6 +27,44 @@ public static class ReportRules
         _ => 72
     };
 
+    public static int PriorityCapHours(PriorityLevel priority, University? university) =>
+        university is null
+            ? PriorityCapHours(priority)
+            : priority switch
+            {
+                PriorityLevel.Urgent => university.UrgentSlaHours,
+                PriorityLevel.High => university.HighSlaHours,
+                PriorityLevel.Normal => university.NormalSlaHours,
+                PriorityLevel.Low => university.LowSlaHours,
+                _ => university.NormalSlaHours
+            };
+
+    public static async Task<int> PriorityCapHoursAsync(
+        IUniFixDbContext db, Guid universityId, PriorityLevel priority, CancellationToken ct)
+    {
+        var university = await db.Universities.AsNoTracking()
+            .Where(u => u.Id == universityId)
+            .Select(u => new
+            {
+                u.UrgentSlaHours,
+                u.HighSlaHours,
+                u.NormalSlaHours,
+                u.LowSlaHours
+            })
+            .FirstOrDefaultAsync(ct);
+
+        if (university is null) return PriorityCapHours(priority);
+
+        return priority switch
+        {
+            PriorityLevel.Urgent => university.UrgentSlaHours,
+            PriorityLevel.High => university.HighSlaHours,
+            PriorityLevel.Normal => university.NormalSlaHours,
+            PriorityLevel.Low => university.LowSlaHours,
+            _ => university.NormalSlaHours
+        };
+    }
+
     /// <summary>
     /// Stable optimistic-concurrency token. PostgreSQL timestamptz has microsecond
     /// precision while DateTime.Ticks has 100 ns steps, so truncate to microseconds
@@ -593,7 +631,8 @@ public sealed class SubmitReportHandler
         }
 
         var now = DateTime.UtcNow;
-        var dueAt = now.AddHours(Math.Min(category.SlaHours, ReportRules.PriorityCapHours(priority)));
+        var capHours = await ReportRules.PriorityCapHoursAsync(_db, universityId, priority, ct);
+        var dueAt = now.AddHours(Math.Min(category.SlaHours, capHours));
 
         var report = new Report
         {

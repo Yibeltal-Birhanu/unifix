@@ -2,6 +2,7 @@ using UniFix.Application.Analytics;
 using UniFix.Application.Auth;
 using UniFix.Application.Common;
 using UniFix.Application.Lookups;
+using UniFix.Application.Reports;
 using UniFix.Domain;
 
 namespace UniFix.UnitTests;
@@ -92,6 +93,34 @@ public sealed class AdminLookupAndAnalyticsTests
     {
         var ex = Assert.Throws<AppException>(
             () => UpdateUniversitySettingsHandler.NormalizeUniversityCode(input));
+        Assert.Equal(422, ex.StatusCode);
+    }
+
+    [Fact]
+    public void University_priority_sla_overrides_default_caps()
+    {
+        var university = new University
+        {
+            UrgentSlaHours = 1,
+            HighSlaHours = 6,
+            NormalSlaHours = 2,
+            LowSlaHours = 48
+        };
+
+        Assert.Equal(1, ReportRules.PriorityCapHours(PriorityLevel.Urgent, university));
+        Assert.Equal(6, ReportRules.PriorityCapHours(PriorityLevel.High, university));
+        Assert.Equal(2, ReportRules.PriorityCapHours(PriorityLevel.Normal, university));
+        Assert.Equal(48, ReportRules.PriorityCapHours(PriorityLevel.Low, university));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(8761)]
+    public void Invalid_priority_sla_hours_throw_validation_error(int hours)
+    {
+        var ex = Assert.Throws<AppException>(
+            () => UpdateUniversitySettingsHandler.RequirePrioritySlaHours(hours, "normalSlaHours"));
         Assert.Equal(422, ex.StatusCode);
     }
 }

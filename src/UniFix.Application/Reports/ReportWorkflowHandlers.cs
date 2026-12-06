@@ -200,10 +200,11 @@ public sealed class AssignReportHandler
             if (string.IsNullOrWhiteSpace(request.Note))
                 throw AppException.Validation("note", "A reason is required when changing priority.");
             newPriority = parsed;
+            var capHours = await ReportRules.PriorityCapHoursAsync(_db, report.UniversityId, parsed, ct);
             newDueAt = report.SubmittedAt.AddHours(Math.Min(
                 await _db.Categories.Where(c => c.Id == report.CategoryId)
                     .Select(c => c.SlaHours).FirstAsync(ct),
-                ReportRules.PriorityCapHours(parsed)));
+                capHours));
         }
 
         var expected = ReportRules.RequireRowVersion(request.RowVersion);
@@ -569,7 +570,8 @@ public sealed class SetReportPriorityHandler
 
         var slaHours = await _db.Categories.Where(c => c.Id == report.CategoryId)
             .Select(c => c.SlaHours).FirstAsync(ct);
-        var dueAt = report.SubmittedAt.AddHours(Math.Min(slaHours, ReportRules.PriorityCapHours(priority)));
+        var capHours = await ReportRules.PriorityCapHoursAsync(_db, report.UniversityId, priority, ct);
+        var dueAt = report.SubmittedAt.AddHours(Math.Min(slaHours, capHours));
 
         var expected = ReportRules.RequireRowVersion(request.RowVersion);
         var now = DateTime.UtcNow;

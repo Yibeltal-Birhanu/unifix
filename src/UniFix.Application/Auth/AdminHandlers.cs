@@ -361,7 +361,11 @@ public sealed class GetUniversitySettingsHandler
             activeDepts,
             activeCats,
             activeBuildings,
-            activeLocations);
+            activeLocations,
+            university.UrgentSlaHours,
+            university.HighSlaHours,
+            university.NormalSlaHours,
+            university.LowSlaHours);
     }
 }
 
@@ -410,6 +414,15 @@ public sealed class UpdateUniversitySettingsHandler
             university.Timezone = tz;
         }
 
+        if (request.UrgentSlaHours is { } urgentHours)
+            university.UrgentSlaHours = RequirePrioritySlaHours(urgentHours, "urgentSlaHours");
+        if (request.HighSlaHours is { } highHours)
+            university.HighSlaHours = RequirePrioritySlaHours(highHours, "highSlaHours");
+        if (request.NormalSlaHours is { } normalHours)
+            university.NormalSlaHours = RequirePrioritySlaHours(normalHours, "normalSlaHours");
+        if (request.LowSlaHours is { } lowHours)
+            university.LowSlaHours = RequirePrioritySlaHours(lowHours, "lowSlaHours");
+
         university.UpdatedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync(ct);
 
@@ -429,7 +442,18 @@ public sealed class UpdateUniversitySettingsHandler
             activeDepts,
             activeCats,
             activeBuildings,
-            activeLocations);
+            activeLocations,
+            university.UrgentSlaHours,
+            university.HighSlaHours,
+            university.NormalSlaHours,
+            university.LowSlaHours);
+    }
+
+    public static int RequirePrioritySlaHours(int hours, string field)
+    {
+        if (hours is < 1 or > 8760)
+            throw AppException.Validation(field, "Priority SLA hours must be between 1 and 8760.");
+        return hours;
     }
 
     public static string NormalizeUniversityCode(string? value)

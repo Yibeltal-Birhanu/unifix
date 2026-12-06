@@ -87,16 +87,24 @@ $$;
 -- Tenancy
 -- ---------------------------------------------------------------------------
 create table universities (
-  id          uuid primary key default gen_random_uuid(),
-  name        text        not null,
-  code        text        not null,                -- 'WSU' — used in report references
-  timezone    text        not null default 'Africa/Addis_Ababa',
-  logo_key    text,
-  is_active   boolean     not null default true,
-  created_at  timestamptz not null default now(),
-  updated_at  timestamptz not null default now(),
+  id               uuid primary key default gen_random_uuid(),
+  name             text        not null,
+  code             text        not null,                -- 'WSU' — used in report references
+  timezone         text        not null default 'Africa/Addis_Ababa',
+  logo_key         text,
+  urgent_sla_hours integer     not null default 4,
+  high_sla_hours   integer     not null default 24,
+  normal_sla_hours integer     not null default 72,
+  low_sla_hours    integer     not null default 168,
+  is_active        boolean     not null default true,
+  created_at       timestamptz not null default now(),
+  updated_at       timestamptz not null default now(),
   constraint ux_universities_code unique (code),
-  constraint ck_universities_code check (code ~ '^[A-Z]{2,8}$')
+  constraint ck_universities_code check (code ~ '^[A-Z]{2,8}$'),
+  constraint ck_universities_urgent_sla check (urgent_sla_hours between 1 and 8760),
+  constraint ck_universities_high_sla check (high_sla_hours between 1 and 8760),
+  constraint ck_universities_normal_sla check (normal_sla_hours between 1 and 8760),
+  constraint ck_universities_low_sla check (low_sla_hours between 1 and 8760)
 );
 
 create trigger trg_universities_updated

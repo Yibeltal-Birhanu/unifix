@@ -7,6 +7,10 @@ public class University
     public string Code { get; set; } = string.Empty;
     public string Timezone { get; set; } = "Africa/Addis_Ababa";
     public string? LogoKey { get; set; }
+    public int UrgentSlaHours { get; set; } = 4;
+    public int HighSlaHours { get; set; } = 24;
+    public int NormalSlaHours { get; set; } = 72;
+    public int LowSlaHours { get; set; } = 168;
     public bool IsActive { get; set; } = true;
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }

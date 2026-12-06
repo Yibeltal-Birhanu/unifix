@@ -64,6 +64,161 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'The request could not be completed.'
 }
 
+function formatDurationHint(rawHours: string): string {
+  const hours = Number(rawHours)
+  if (!Number.isFinite(hours) || hours < 1) return 'Enter 1–8760h'
+  if (hours % 24 === 0 && hours >= 24) {
+    const days = hours / 24
+    return `${hours}h (${days} ${days === 1 ? 'day' : 'days'})`
+  }
+  return `${hours} ${hours === 1 ? 'hour' : 'hours'}`
+}
+
+function PrioritySlaSection({
+  settings,
+  onSaved,
+}: {
+  settings: UniversitySettings
+  onSaved: (updated: UniversitySettings) => void
+}) {
+  const [urgent, setUrgent] = useState(String(settings.urgentSlaHours ?? 4))
+  const [high, setHigh] = useState(String(settings.highSlaHours ?? 24))
+  const [normal, setNormal] = useState(String(settings.normalSlaHours ?? 72))
+  const [low, setLow] = useState(String(settings.lowSlaHours ?? 168))
+  const [error, setError] = useState<string | null>(null)
+
+  const mutation = useMutation({
+    mutationFn: () =>
+      api.updateUniversitySettings({
+        urgentSlaHours: Number(urgent),
+        highSlaHours: Number(high),
+        normalSlaHours: Number(normal),
+        lowSlaHours: Number(low),
+      }),
+    onSuccess: (updated) => {
+      setError(null)
+      onSaved(updated)
+    },
+    onError: (err) => setError(errorMessage(err)),
+  })
+
+  function parseValid(value: string): number | null {
+    const n = Number(value)
+    return Number.isInteger(n) && n >= 1 && n <= 8760 ? n : null
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (
+      parseValid(urgent) === null ||
+      parseValid(high) === null ||
+      parseValid(normal) === null ||
+      parseValid(low) === null
+    ) {
+      setError('Each priority time must be a whole number between 1 and 8760 hours.')
+      return
+    }
+    setError(null)
+    mutation.mutate()
+  }
+
+  function resetDefaults() {
+    setUrgent('4')
+    setHigh('24')
+    setNormal('72')
+    setLow('168')
+    setError(null)
+  }
+
+  const dirty =
+    Number(urgent) !== (settings.urgentSlaHours ?? 4) ||
+    Number(high) !== (settings.highSlaHours ?? 24) ||
+    Number(normal) !== (settings.normalSlaHours ?? 72) ||
+    Number(low) !== (settings.lowSlaHours ?? 168)
+
+  const rows: Array<{
+    priority: Priority
+    id: string
+    value: string
+    onChange: (value: string) => void
+  }> = [
+    { priority: 'Urgent', id: 'sla-urgent', value: urgent, onChange: setUrgent },
+    { priority: 'High', id: 'sla-high', value: high, onChange: setHigh },
+    { priority: 'Normal', id: 'sla-normal', value: normal, onChange: setNormal },
+    { priority: 'Low', id: 'sla-low', value: low, onChange: setLow },
+  ]
+
+  return (
+    <Card>
+      <CardHeader
+        title="Priority SLA adjustment"
+        description="Set the maximum hours allowed for each priority level. Applies to new reports and future priority changes."
+      />
+      <CardBody>
+        {error ? (
+          <div
+            role="alert"
+            className="mb-4 flex gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
+          >
+            <AlertTriangleIcon className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>{error}</span>
+          </div>
+        ) : null}
+
+        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+          <div className="divide-y divide-line/70">
+            {rows.map((row) => (
+              <div
+                key={row.priority}
+                className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0"
+              >
+                <div className="space-y-1">
+                  <PriorityBadge priority={row.priority} />
+                  <p className="text-xs text-slate-500">{formatDurationHint(row.value)}</p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <label htmlFor={row.id} className="sr-only">
+                    {row.priority} SLA hours
+                  </label>
+                  <TextInput
+                    id={row.id}
+                    type="number"
+                    min={1}
+                    max={8760}
+                    required
+                    className="w-28 text-right tabular-nums"
+                    value={row.value}
+                    onChange={(event) => row.onChange(event.target.value)}
+                  />
+                  <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500">
+                    <ClockIcon className="h-3.5 w-3.5 text-slate-400" />
+                    hrs
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line/80 pt-4">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={mutation.isPending}
+              onClick={resetDefaults}
+            >
+              Reset defaults
+            </Button>
+            <Button type="submit" loading={mutation.isPending} disabled={!dirty}>
+              Save priority times
+            </Button>
+          </div>
+        </form>
+      </CardBody>
+    </Card>
+  )
+}
+
 function UniversityProfileSection({
   settings,
   onSaved,
@@ -546,34 +701,23 @@ export function SettingsPage() {
           </Card>
 
           <div className="grid gap-6 lg:grid-cols-2">
-            <Card>
-              <CardHeader
-                title="Priority SLA caps"
-                description="Priority overrides cap the category SLA window and never extend it."
+            {universityQuery.data ? (
+              <PrioritySlaSection
+                key={`sla-${universityQuery.data.id}-${universityQuery.data.updatedAt}`}
+                settings={universityQuery.data}
+                onSaved={(updated) => {
+                  queryClient.setQueryData(['settings', 'university'], updated)
+                  void queryClient.invalidateQueries({ queryKey: ['settings', 'university'] })
+                  setNotice('Priority SLA times updated.')
+                }}
               />
-              <CardBody>
-                <dl className="divide-y divide-line/70 text-sm">
-                  {(
-                    [
-                      ['Urgent', '4 hours maximum'],
-                      ['High', '24 hours maximum'],
-                      ['Normal', '72 hours maximum'],
-                      ['Low', '168 hours (7 days) maximum'],
-                    ] as const
-                  ).map(([priority, cap]) => (
-                    <div key={priority} className="flex items-center justify-between py-2.5">
-                      <dt>
-                        <PriorityBadge priority={priority} />
-                      </dt>
-                      <dd className="inline-flex items-center gap-1.5 font-medium text-slate-700 tabular-nums">
-                        <ClockIcon className="h-3.5 w-3.5 text-slate-400" />
-                        {cap}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-              </CardBody>
-            </Card>
+            ) : (
+              <Card>
+                <CardBody>
+                  <CardSkeleton lines={4} />
+                </CardBody>
+              </Card>
+            )}
 
             <Card>
               <CardHeader

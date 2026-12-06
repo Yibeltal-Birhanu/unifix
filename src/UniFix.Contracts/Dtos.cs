@@ -265,9 +265,20 @@ public sealed record UniversitySettingsDto(
     int ActiveDepartmentsCount,
     int ActiveCategoriesCount,
     int ActiveBuildingsCount,
-    int ActiveLocationsCount);
+    int ActiveLocationsCount,
+    int UrgentSlaHours = 4,
+    int HighSlaHours = 24,
+    int NormalSlaHours = 72,
+    int LowSlaHours = 168);
 
-public sealed record UpdateUniversitySettingsRequest(string? Name, string? Code = null, string? Timezone = null);
+public sealed record UpdateUniversitySettingsRequest(
+    string? Name,
+    string? Code = null,
+    string? Timezone = null,
+    int? UrgentSlaHours = null,
+    int? HighSlaHours = null,
+    int? NormalSlaHours = null,
+    int? LowSlaHours = null);
 
 public sealed record AssignReportRequest(
     Guid TechnicianId,

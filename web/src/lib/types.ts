@@ -370,12 +370,20 @@ export interface UniversitySettings {
   activeCategoriesCount: number
   activeBuildingsCount: number
   activeLocationsCount: number
+  urgentSlaHours: number
+  highSlaHours: number
+  normalSlaHours: number
+  lowSlaHours: number
 }
 
 export interface UpdateUniversitySettingsPayload {
   name?: string | null
   code?: string | null
   timezone?: string | null
+  urgentSlaHours?: number | null
+  highSlaHours?: number | null
+  normalSlaHours?: number | null
+  lowSlaHours?: number | null
 }
 
 export interface RatingBucket {

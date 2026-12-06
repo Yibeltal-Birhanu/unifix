@@ -1,20 +1,26 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { LogoutIcon, MenuIcon } from '@/components/icons'
+import { Link, useNavigate } from 'react-router-dom'
+import { CheckCircleIcon, LogoutIcon, MenuIcon } from '@/components/icons'
 import { Button } from '@/components/ui/Button'
+import { usePendingVerificationCount } from '@/features/verification/usePendingVerificationCount'
 import { useAuth } from '@/lib/auth-context'
 import { cn } from '@/lib/cn'
 import { initials } from '@/lib/format'
+import { hasAnyRole } from '@/lib/roles'
 import { focusRing } from '@/lib/styles'
 
 export function Topbar({ onOpenSidebar }: { onOpenSidebar: () => void }) {
   const { session, signOut } = useAuth()
   const navigate = useNavigate()
   const [signingOut, setSigningOut] = useState(false)
+  const pendingVerificationCount = usePendingVerificationCount()
 
   const user = session?.user
   const university = user?.university
   const role = user?.roles?.[0] ?? 'Admin'
+  const isAdmin = hasAnyRole(user?.roles, ['Admin'])
+  const badgeText =
+    pendingVerificationCount > 99 ? '99+' : String(pendingVerificationCount)
 
   async function handleSignOut() {
     setSigningOut(true)
@@ -57,6 +63,35 @@ export function Topbar({ onOpenSidebar }: { onOpenSidebar: () => void }) {
         </div>
 
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          {isAdmin ? (
+            <Link
+              to="/verification"
+              title={
+                pendingVerificationCount > 0
+                  ? `${pendingVerificationCount} awaiting verification`
+                  : 'Verification queue'
+              }
+              aria-label={
+                pendingVerificationCount > 0
+                  ? `Verification queue, ${pendingVerificationCount} pending`
+                  : 'Verification queue'
+              }
+              className={cn(
+                'relative grid h-9 w-9 place-items-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900',
+                focusRing,
+              )}
+            >
+              <CheckCircleIcon className="h-5 w-5" />
+              {pendingVerificationCount > 0 ? (
+                <span
+                  aria-hidden="true"
+                  className="absolute -top-1 -right-1 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-red-600 px-1 text-[10px] leading-none font-bold text-white tabular-nums ring-2 ring-white"
+                >
+                  {badgeText}
+                </span>
+              ) : null}
+            </Link>
+          ) : null}
           <div className="hidden text-right md:block">
             <p className="text-sm font-medium text-slate-900">{user?.fullName ?? 'Administrator'}</p>
             <p className="text-xs text-slate-500">{role}</p>

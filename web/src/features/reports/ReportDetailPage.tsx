@@ -280,6 +280,7 @@ export function ReportDetailPage() {
   const onSuccess = (updated: ReportDetail) => {
     queryClient.setQueryData(['report', id], updated)
     void queryClient.invalidateQueries({ queryKey: ['reports'] })
+    void queryClient.invalidateQueries({ queryKey: ['verification'] })
     void queryClient.invalidateQueries({ queryKey: ['analytics'] })
     setDialog(null)
     setFormError(null)

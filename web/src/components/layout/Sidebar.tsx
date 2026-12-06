@@ -13,6 +13,7 @@ import {
   UsersIcon,
   WrenchIcon,
 } from '@/components/icons'
+import { usePendingVerificationCount } from '@/features/verification/usePendingVerificationCount'
 import { useAuth } from '@/lib/auth-context'
 import { cn } from '@/lib/cn'
 import { hasAnyRole } from '@/lib/roles'
@@ -22,6 +23,7 @@ interface NavItem {
   to: string
   label: string
   icon: typeof DashboardIcon
+  badgeCount?: number
 }
 
 const OPERATIONS: NavItem[] = [
@@ -91,6 +93,14 @@ function NavSection({
                       )}
                     />
                     <span className="truncate">{item.label}</span>
+                    {item.badgeCount && item.badgeCount > 0 ? (
+                      <span
+                        aria-label={`${item.badgeCount} pending`}
+                        className="ml-auto inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-red-600 px-1.5 text-[11px] leading-none font-semibold text-white tabular-nums"
+                      >
+                        {item.badgeCount > 99 ? '99+' : item.badgeCount}
+                      </span>
+                    ) : null}
                   </>
                 )}
               </NavLink>
@@ -112,8 +122,12 @@ export function Sidebar({
   const { session } = useAuth()
   const roles = session?.user.roles
   const isAdmin = hasAnyRole(roles, ['Admin'])
+  const pendingVerificationCount = usePendingVerificationCount()
   const administration = [
-    ...(isAdmin ? [VERIFICATION_ADMIN, DEPARTMENTS_ADMIN, ANALYTICS_ADMIN] : []),
+    ...(isAdmin
+      ? [{ ...VERIFICATION_ADMIN, badgeCount: pendingVerificationCount }]
+      : []),
+    ...(isAdmin ? [DEPARTMENTS_ADMIN, ANALYTICS_ADMIN] : []),
     ...(hasAnyRole(roles, ['Admin', 'SuperAdmin']) ? [USER_ADMIN] : []),
     ...(hasAnyRole(roles, ['SuperAdmin']) ? [TENANT_ADMIN] : []),
     SETTINGS_ITEM,

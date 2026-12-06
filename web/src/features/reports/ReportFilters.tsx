@@ -11,26 +11,30 @@ import type { FilterPatch, ReportFilterState } from './useReportFilters'
 const PRIORITIES = Object.keys(PRIORITY_META) as Priority[]
 
 function OverdueToggle({
+  id,
   checked,
   onChange,
 }: {
+  id: string
   checked: boolean
   onChange: (checked: boolean) => void
 }) {
   return (
     <button
+      id={id}
       type="button"
       role="switch"
       aria-checked={checked}
       onClick={() => onChange(!checked)}
       className={cn(
-        'flex h-10 w-full items-center gap-2.5 rounded-lg border px-3 text-sm font-medium transition-colors',
+        'flex h-10 w-full items-center justify-between gap-3 rounded-lg border px-3 text-sm font-medium whitespace-nowrap shadow-sm transition-colors',
         focusRing,
         checked
-          ? 'border-primary/30 bg-primary-soft text-primary-strong'
-          : 'border-line bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50',
+          ? 'border-primary/40 bg-primary-soft text-primary-strong'
+          : 'border-line bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50',
       )}
     >
+      <span>Overdue only</span>
       <span
         className={cn(
           'relative h-5 w-9 shrink-0 rounded-full transition-colors',
@@ -45,7 +49,6 @@ function OverdueToggle({
           )}
         />
       </span>
-      <span>Overdue only</span>
     </button>
   )
 }
@@ -90,11 +93,10 @@ export function ReportFilters({
         }
       />
       <CardBody>
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-12">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Field
             label="Search"
             htmlFor="report-search"
-            className="xl:col-span-3"
             hint="Matches reference, title and location."
           >
             <div className="relative">
@@ -111,7 +113,7 @@ export function ReportFilters({
             </div>
           </Field>
 
-          <Field label="Status" htmlFor="report-status" className="xl:col-span-2">
+          <Field label="Status" htmlFor="report-status">
             <Select
               id="report-status"
               value={filters.status ?? ''}
@@ -126,7 +128,22 @@ export function ReportFilters({
             </Select>
           </Field>
 
-          <Field label="Building" htmlFor="report-building" className="xl:col-span-2">
+          <Field label="Priority" htmlFor="report-priority">
+            <Select
+              id="report-priority"
+              value={filters.priority ?? ''}
+              onChange={(event) => onChange({ priority: event.target.value || null })}
+            >
+              <option value="">All priorities</option>
+              {PRIORITIES.map((priority) => (
+                <option key={priority} value={priority}>
+                  {PRIORITY_META[priority].label}
+                </option>
+              ))}
+            </Select>
+          </Field>
+
+          <Field label="Building" htmlFor="report-building">
             <Select
               id="report-building"
               value={filters.buildingId}
@@ -143,7 +160,7 @@ export function ReportFilters({
             </Select>
           </Field>
 
-          <Field label="Category" htmlFor="report-category" className="xl:col-span-2">
+          <Field label="Category" htmlFor="report-category">
             <Select
               id="report-category"
               value={filters.categoryId}
@@ -159,28 +176,13 @@ export function ReportFilters({
             </Select>
           </Field>
 
-          <Field label="Priority" htmlFor="report-priority" className="xl:col-span-2">
-            <Select
-              id="report-priority"
-              value={filters.priority ?? ''}
-              onChange={(event) => onChange({ priority: event.target.value || null })}
-            >
-              <option value="">All priorities</option>
-              {PRIORITIES.map((priority) => (
-                <option key={priority} value={priority}>
-                  {PRIORITY_META[priority].label}
-                </option>
-              ))}
-            </Select>
-          </Field>
-
-          <div className="xl:col-span-1">
-            <span className="mb-1.5 block text-sm font-medium text-slate-700">SLA</span>
+          <Field label="SLA" htmlFor="report-overdue">
             <OverdueToggle
+              id="report-overdue"
               checked={filters.overdue}
               onChange={(checked) => onChange({ overdue: checked ? 'true' : null })}
             />
-          </div>
+          </Field>
         </div>
       </CardBody>
     </Card>

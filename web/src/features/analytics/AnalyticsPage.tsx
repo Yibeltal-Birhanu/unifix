@@ -8,7 +8,6 @@ import {
   InboxIcon,
   StarIcon,
 } from '@/components/icons'
-import { StatusBadge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card, CardBody, CardHeader } from '@/components/ui/Card'
 import { Field, Select } from '@/components/ui/Field'
@@ -19,7 +18,13 @@ import { api, isApiError } from '@/lib/api'
 import { cn } from '@/lib/cn'
 import { formatNumber } from '@/lib/format'
 import { table } from '@/lib/styles'
-import type { AnalyticsBreakdownRow, TrendPoint } from '@/lib/types'
+import type { AnalyticsBreakdownRow } from '@/lib/types'
+import {
+  ActivityTrendChart,
+  BreakdownBarChart,
+  SlaAndSatisfactionCard,
+  StatusDonutChart,
+} from './AnalyticsCharts'
 
 type BreakdownTab = 'category' | 'building' | 'department'
 
@@ -72,72 +77,6 @@ function MetricCard({
       </div>
       <p className="mt-3 text-xs leading-relaxed text-slate-500">{caption}</p>
     </Card>
-  )
-}
-
-function TrendChart({ points }: { points: TrendPoint[] }) {
-  const maxVal = Math.max(
-    1,
-    ...points.flatMap((point) => [point.submitted, point.resolved]),
-  )
-  const labelEvery = points.length <= 10 ? 1 : points.length <= 31 ? 5 : 14
-
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-4 text-xs text-slate-600">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-sm bg-primary" aria-hidden="true" />
-            Submitted
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-sm bg-emerald-500" aria-hidden="true" />
-            Resolved
-          </span>
-        </div>
-        <span className="text-xs text-slate-500 tabular-nums">
-          Peak daily volume: {formatNumber(maxVal)}
-        </span>
-      </div>
-
-      <div
-        className="flex h-48 items-end gap-1 rounded-lg border border-line/70 bg-slate-50/50 px-3 pt-4 pb-2"
-        role="img"
-        aria-label="Daily submitted and resolved report trend"
-      >
-        {points.map((point) => {
-          const submittedPct = Math.round((point.submitted / maxVal) * 100)
-          const resolvedPct = Math.round((point.resolved / maxVal) * 100)
-          return (
-            <div
-              key={point.date}
-              className="group relative flex h-full flex-1 items-end justify-center gap-[2px]"
-              title={`${point.date}: ${point.submitted} submitted, ${point.resolved} resolved`}
-            >
-              <div
-                className="w-full max-w-[10px] rounded-t bg-primary/85 transition-opacity group-hover:opacity-100"
-                style={{ height: `${point.submitted > 0 ? Math.max(6, submittedPct) : 0}%` }}
-              />
-              <div
-                className="w-full max-w-[10px] rounded-t bg-emerald-500/85 transition-opacity group-hover:opacity-100"
-                style={{ height: `${point.resolved > 0 ? Math.max(6, resolvedPct) : 0}%` }}
-              />
-            </div>
-          )
-        })}
-      </div>
-
-      <div className="flex justify-between text-[11px] text-slate-500 tabular-nums">
-        {points.map((point, index) => {
-          const show = index === 0 || index === points.length - 1 || index % labelEvery === 0
-          return (
-            <span key={point.date} className={show ? 'block' : 'hidden sm:invisible sm:block'}>
-              {show ? point.date.slice(5) : ''}
-            </span>
-          )
-        })}
-      </div>
-    </div>
   )
 }
 
@@ -463,79 +402,39 @@ export function AnalyticsPage() {
           <Card>
             <CardHeader
               title={`${data.days}-day activity trend`}
-              description="Daily submitted vs resolved reports inside the selected scope."
+              description="Daily submitted vs resolved reports inside the selected scope. Hover any day to inspect counts."
             />
             <CardBody>
-              <TrendChart points={data.trend} />
+              <ActivityTrendChart points={data.trend} />
             </CardBody>
           </Card>
 
           <div className="grid gap-6 lg:grid-cols-2">
             <Card>
               <CardHeader
-                title="Status distribution"
-                description="Current lifecycle stages for reports submitted in this period."
+                title="Lifecycle status mix"
+                description="Interactive share of reports across workflow stages."
               />
-              <CardBody className="space-y-3">
-                {data.byStatus
-                  .filter((item) => item.count > 0)
-                  .map((item) => {
-                    const pct =
-                      data.totalReports > 0
-                        ? Math.round((item.count / data.totalReports) * 100)
-                        : 0
-                    return (
-                      <div key={item.status} className="space-y-1.5">
-                        <div className="flex items-center justify-between gap-3">
-                          <StatusBadge status={item.status} />
-                          <span className="text-xs font-medium text-slate-600 tabular-nums">
-                            {formatNumber(item.count)} ({pct}%)
-                          </span>
-                        </div>
-                        <div className="h-2 overflow-hidden rounded-full bg-slate-100">
-                          <div
-                            className="h-full rounded-full bg-primary/80"
-                            style={{ width: `${pct}%` }}
-                          />
-                        </div>
-                      </div>
-                    )
-                  })}
-                {data.totalReports === 0 ? (
-                  <p className="text-sm text-slate-500">No reports in this window.</p>
-                ) : null}
+              <CardBody>
+                <StatusDonutChart byStatus={data.byStatus} total={data.totalReports} />
               </CardBody>
             </Card>
 
             <Card>
               <CardHeader
-                title="Student verification ratings"
-                description="Distribution of post-resolution star ratings from reporters."
+                title="SLA & student verification"
+                description="On-time completion gauge and post-resolution rating distribution."
               />
-              <CardBody className="space-y-3">
-                {data.ratingDistribution.map((bucket) => {
-                  const pct =
-                    data.satisfaction.count > 0
-                      ? Math.round((bucket.count / data.satisfaction.count) * 100)
-                      : 0
-                  return (
-                    <div key={bucket.rating} className="flex items-center gap-3">
-                      <span className="inline-flex w-12 items-center gap-1 text-xs font-medium text-slate-700 tabular-nums">
-                        {bucket.rating}
-                        <StarIcon filled className="h-3.5 w-3.5 text-amber-500" />
-                      </span>
-                      <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100">
-                        <div
-                          className="h-full rounded-full bg-amber-500"
-                          style={{ width: `${pct}%` }}
-                        />
-                      </div>
-                      <span className="w-16 text-right text-xs text-slate-600 tabular-nums">
-                        {formatNumber(bucket.count)} ({pct}%)
-                      </span>
-                    </div>
-                  )
-                })}
+              <CardBody>
+                <SlaAndSatisfactionCard
+                  slaCompliancePercent={data.slaCompliancePercent}
+                  resolvedWithinSlaCount={data.resolvedWithinSlaCount}
+                  resolvedWithSlaCount={data.resolvedWithSlaCount}
+                  averageResolutionHours={data.averageResolutionHours}
+                  medianResolutionHours={data.medianResolutionHours}
+                  satisfaction={data.satisfaction}
+                  ratingDistribution={data.ratingDistribution}
+                />
               </CardBody>
             </Card>
           </div>
@@ -568,6 +467,15 @@ export function AnalyticsPage() {
                     </button>
                   ))}
                 </div>
+              }
+            />
+            <BreakdownBarChart
+              rows={
+                tab === 'category'
+                  ? data.byCategory
+                  : tab === 'building'
+                    ? data.byBuilding
+                    : data.byDepartment
               }
             />
             {tab === 'category' ? (

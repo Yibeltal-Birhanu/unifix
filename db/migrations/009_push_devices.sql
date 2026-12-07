@@ -6,6 +6,22 @@ create table if not exists schema_migrations (
   name text primary key, applied_at timestamptz not null default now()
 );
 
+do $$
+begin
+  if not exists (
+    select 1 from pg_cast
+    where castsource = 'text'::regtype and casttarget = 'outbox_channel'::regtype
+  ) then
+    create cast (text as outbox_channel) with inout as implicit;
+  end if;
+  if not exists (
+    select 1 from pg_cast
+    where castsource = 'text'::regtype and casttarget = 'outbox_status'::regtype
+  ) then
+    create cast (text as outbox_status) with inout as implicit;
+  end if;
+end $$;
+
 create table if not exists device_tokens (
   id            uuid primary key default gen_random_uuid(),
   university_id uuid not null,

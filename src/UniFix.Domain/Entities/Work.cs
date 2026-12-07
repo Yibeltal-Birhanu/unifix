@@ -171,6 +171,8 @@ public class NotificationOutbox
     public DateTime NextAttemptAt { get; set; }
     public DateTime? SentAt { get; set; }
     public string? LastError { get; set; }
+
+    public Notification Notification { get; set; } = null!;
 }
 
 /// <summary>FCM registration token for one signed-in user/device.</summary>

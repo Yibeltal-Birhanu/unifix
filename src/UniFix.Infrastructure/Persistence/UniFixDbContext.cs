@@ -227,6 +227,10 @@ public sealed class UniFixDbContext : DbContext, IUniFixDbContext
             e.Property(x => x.Id).ValueGeneratedOnAdd();
             e.Property(x => x.Channel).HasColumnType("outbox_channel").HasConversion<string>();
             e.Property(x => x.Status).HasColumnType("outbox_status").HasConversion<string>();
+            e.HasOne(x => x.Notification)
+                .WithMany()
+                .HasForeignKey(x => x.NotificationId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         b.Entity<DeviceToken>(e =>

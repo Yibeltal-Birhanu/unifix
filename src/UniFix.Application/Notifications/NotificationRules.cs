@@ -95,6 +95,18 @@ public static class NotificationRules
     }
 }
 
+public sealed record PushMessage(
+    string Token,
+    string Title,
+    string Body,
+    IReadOnlyDictionary<string, string> Data);
+
+public interface IPushSender
+{
+    bool IsConfigured { get; }
+    Task SendAsync(PushMessage message, CancellationToken ct);
+}
+
 /// <summary>Materialises planned notifications as inbox rows.</summary>
 public static class NotificationFanout
 {

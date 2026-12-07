@@ -62,8 +62,10 @@ create type notification_type as enum (
 create cast (text as notification_type) with inout as implicit;
 
 create type outbox_channel as enum ('Push', 'Email');
+create cast (text as outbox_channel) with inout as implicit;
 
 create type outbox_status as enum ('Pending', 'Sent', 'Failed', 'Abandoned');
+create cast (text as outbox_status) with inout as implicit;
 
 -- ---------------------------------------------------------------------------
 -- Shared trigger helpers

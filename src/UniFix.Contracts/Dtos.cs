@@ -371,3 +371,5 @@ public sealed record NotificationDto(
     DateTime CreatedAt);
 
 public sealed record UnreadCountDto(int Count);
+
+public sealed record PushTokenRequest(string Token, string Platform = "android");

@@ -178,12 +178,15 @@ client → POST /reports/{id}/images (multipart, ≤ 10 MB)
   3. decode with ImageSharp; reject > 40 MP
   4. strip EXIF (GPS, device), auto-orient, resize longest edge to 1600 px
   5. re-encode to JPEG q82, compute sha256
-  6. store under {Media:RootPath}/{universityId}/{yyyy}/{MM}/{uuid}.jpg
-     (local filesystem in the MVP; IMediaStorage is the S3-compatible swap point)
-  7. insert report_media row
+  6. store processed bytes in `media_content.content`, keyed by
+     {universityId}/{yyyy}/{MM}/{uuid}.jpg
+     (PostgreSQL `bytea`; `IMediaStorage` remains the S3-compatible swap point)
+  7. insert `report_media` metadata + storage key
 ```
 
-- Binaries never enter Postgres. `report_media` holds metadata and a storage key.
+- Processed image binaries are stored in Postgres `media_content`; `report_media`
+  holds metadata, authorization relationships and a storage key. PostgreSQL
+  persistence removes the pilot's persistent-filesystem requirement.
 - Reading: `GET /media/{id}` authorises the caller, then 302s to
   `/media/{id}/content?expires=&sig=`. The content endpoint is anonymous: the HMAC over
   media id and expiry is the capability, so a browser `<img>` tag works without a

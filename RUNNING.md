@@ -400,10 +400,11 @@ push and pull request; smoke scripts run against staging before a demo or pilot 
   (60 minutes), self-registration and the dev-only token response. Override with
   `Identity__MaxFailedLogins`, `Identity__LockoutMinutes`,
   `Identity__ReturnResetTokenInResponse`, etc.
-- Media files are written to `src/UniFix.Api/bin/.../media` by default; set
-  `Media__RootPath` to change it. `Media__SigningKey` is a development placeholder —
-  override it with a random 32+ character value before any shared deployment, and
-  note that rotating it invalidates all outstanding photo links.
+- Processed uploaded images are stored in Postgres `media_content`. `Media__SigningKey`
+  is a development placeholder - override it with a random 32+ character value
+  before any shared deployment, and note that rotating it invalidates all
+  outstanding photo links. Optional `FileMediaStorage` local-disk rollback uses
+  `Media__RootPath` only when registered instead of `DbMediaStorage`.
 - `SixLabors.ImageSharp` 4.1.4 is a direct dependency of `UniFix.Infrastructure`, so
   Release builds require a Six Labors licence key. Open-source/source-available
   projects can request a free assembly-scoped community key for assembly name

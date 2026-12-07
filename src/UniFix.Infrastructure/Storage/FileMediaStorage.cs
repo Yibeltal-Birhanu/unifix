@@ -10,9 +10,9 @@ public sealed class MediaStorageOptions
 }
 
 /// <summary>
-/// Content-addressed local disk storage: files are sharded by the first two bytes of
-/// their SHA-256 hash. Adequate for the pilot; swap for S3/MinIO behind the same
-/// interface when media volume grows.
+/// Optional local-disk fallback for `IMediaStorage`. Files are sharded under a
+/// tenant/date key with a server-generated file name. `DbMediaStorage` is the
+/// registered pilot implementation.
 /// </summary>
 public sealed class FileMediaStorage : IMediaStorage
 {

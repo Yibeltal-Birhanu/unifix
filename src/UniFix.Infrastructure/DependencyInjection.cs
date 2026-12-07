@@ -56,7 +56,8 @@ public static class DependencyInjection
 
         services.Configure<MediaStorageOptions>(configuration.GetSection("Media"));
         services.Configure<MediaUrlOptions>(configuration.GetSection("Media"));
-        services.AddSingleton<IMediaStorage, FileMediaStorage>();
+        // services.AddSingleton<IMediaStorage, FileMediaStorage>(); // optional local-disk rollback
+        services.AddSingleton<IMediaStorage, DbMediaStorage>();
         services.AddSingleton<IMediaUrlSigner, HmacMediaUrlSigner>();
         services.AddSingleton<IReportImageProcessor, ImageSharpReportImageProcessor>();
 

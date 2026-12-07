@@ -5,9 +5,11 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Npgsql;
 using UniFix.Application.Abstractions;
+using UniFix.Application.Notifications;
 using UniFix.Domain;
 using UniFix.Infrastructure.Labels;
 using UniFix.Infrastructure.Media;
+using UniFix.Infrastructure.Notifications;
 using UniFix.Infrastructure.Persistence;
 using UniFix.Infrastructure.Reporting;
 using UniFix.Infrastructure.Security;
@@ -60,6 +62,9 @@ public static class DependencyInjection
         services.AddSingleton<IMediaStorage, DbMediaStorage>();
         services.AddSingleton<IMediaUrlSigner, HmacMediaUrlSigner>();
         services.AddSingleton<IReportImageProcessor, ImageSharpReportImageProcessor>();
+        services.AddSingleton<IPushSender, FirebasePushSender>();
+        services.AddScoped<PushOutboxProcessor>();
+        services.AddHostedService<PushOutboxWorker>();
 
         return services;
     }

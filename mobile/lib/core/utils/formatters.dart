@@ -1,5 +1,7 @@
 import 'package:intl/intl.dart';
 
+import '../l10n/l10n.dart';
+
 final DateFormat _dateFormat = DateFormat('d MMM yyyy');
 final DateFormat _dateTimeFormat = DateFormat('d MMM yyyy, HH:mm');
 final DateFormat _timeFormat = DateFormat('HH:mm');
@@ -25,10 +27,14 @@ String greetingForHour(int hour) {
   return 'Good evening';
 }
 
-String dueLabel(DateTime? dueAt, {required bool isOverdue}) {
-  if (dueAt == null) return 'No due date';
-  if (isOverdue) return 'Overdue since ${formatDate(dueAt)}';
-  return 'Due ${formatDate(dueAt)}';
+String dueLabel(
+  DateTime? dueAt, {
+  required bool isOverdue,
+  AppStrings l10n = AppStrings.en,
+}) {
+  if (dueAt == null) return l10n.noDueDate;
+  if (isOverdue) return l10n.dueSince(formatDate(dueAt));
+  return l10n.dueOn(formatDate(dueAt));
 }
 
 /// Compact deadline text for a task card. "Today" and "Tomorrow" are easier to

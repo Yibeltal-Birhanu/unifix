@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/api/api_exception.dart';
+import '../core/l10n/l10n.dart';
 import '../core/theme.dart';
 import '../core/utils/status_labels.dart';
 
@@ -166,14 +167,18 @@ class StatusBadge extends StatelessWidget {
             color: fg,
           ),
           SizedBox(width: large ? 6 : 5),
-          Text(
-            info.label,
-            style: TextStyle(
-              color: fg,
-              fontSize: large ? 14 : 12,
-              fontWeight: FontWeight.w700,
-              height: 1.2,
-            ),
+          L10nConsumer(
+            builder: (BuildContext context, AppStrings l10n) {
+              return Text(
+                l10n.statusLabel(status),
+                style: TextStyle(
+                  color: fg,
+                  fontSize: large ? 14 : 12,
+                  fontWeight: FontWeight.w700,
+                  height: 1.2,
+                ),
+              );
+            },
           ),
         ],
       ),
@@ -189,7 +194,6 @@ class PriorityBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final DsTokens ds = context.ds;
-    final PriorityInfo info = priorityInfoFor(priority);
     final (Color fg, Color bg) = switch (priority) {
       'Urgent' => (ds.danger, ds.dangerSoft),
       'High' => (ds.warning, ds.warningSoft),
@@ -207,14 +211,18 @@ class PriorityBadge extends StatelessWidget {
         children: <Widget>[
           Icon(priorityIconFor(priority), size: 13.5, color: fg),
           const SizedBox(width: 4),
-          Text(
-            '${info.label} priority',
-            style: TextStyle(
-              color: fg,
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              height: 1.2,
-            ),
+          L10nConsumer(
+            builder: (BuildContext context, AppStrings l10n) {
+              return Text(
+                l10n.priorityBadgeText(priority),
+                style: TextStyle(
+                  color: fg,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  height: 1.2,
+                ),
+              );
+            },
           ),
         ],
       ),

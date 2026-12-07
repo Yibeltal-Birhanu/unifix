@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/l10n/l10n.dart';
 import '../core/theme.dart';
 import '../core/utils/formatters.dart';
 import '../models/report.dart';
@@ -124,14 +125,22 @@ class ReportTile extends StatelessWidget {
                         ),
                         const SizedBox(width: 6),
                         Flexible(
-                          child: Text(
-                            dueLabel(report.dueAt, isOverdue: true),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: ds.danger,
-                              fontWeight: FontWeight.w700,
-                            ),
+                          child: L10nConsumer(
+                            builder: (BuildContext context, AppStrings l10n) {
+                              return Text(
+                                dueLabel(
+                                  report.dueAt,
+                                  isOverdue: true,
+                                  l10n: l10n,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: ds.danger,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              );
+                            },
                           ),
                         ),
                       ],

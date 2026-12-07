@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:app_links/app_links.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -63,9 +64,20 @@ class _UniFixAppState extends ConsumerState<UniFixApp> {
     final GoRouter router = ref.watch(routerProvider);
     final ThemeMode themeMode = ref.watch(themeModeProvider);
     final AppStrings l10n = ref.watch(stringsProvider);
+    final AppLanguage appLanguage = ref.watch(appLanguageProvider);
     return MaterialApp.router(
       title: l10n.appName,
       debugShowCheckedModeBanner: false,
+      locale: Locale(appLanguage.code),
+      supportedLocales: <Locale>[
+        for (final AppLanguage language in AppLanguage.values)
+          Locale(language.code),
+      ],
+      localizationsDelegates: <LocalizationsDelegate<dynamic>>[
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
       theme: buildAppTheme(),
       darkTheme: buildDarkAppTheme(),
       themeMode: themeMode,

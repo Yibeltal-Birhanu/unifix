@@ -573,6 +573,18 @@ create table report_media (
 create index ix_media_report on report_media (report_id, created_at);
 
 -- ---------------------------------------------------------------------------
+-- Database-backed processed image bytes for pilot deployments without a
+-- persistent filesystem. `report_media` remains the authorization + metadata
+-- source; `media_content` is only read after that check succeeds.
+-- ---------------------------------------------------------------------------
+create table media_content (
+  storage_key  text primary key,
+  content      bytea not null check (octet_length(content) > 0),
+  content_type text not null check (content_type in ('image/jpeg', 'image/png', 'image/webp')),
+  created_at   timestamptz not null default now()
+);
+
+-- ---------------------------------------------------------------------------
 -- History (append-only audit of status transitions)
 -- ---------------------------------------------------------------------------
 create table report_history (

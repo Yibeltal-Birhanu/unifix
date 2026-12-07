@@ -98,6 +98,7 @@ public sealed class PushOutboxProcessor
 
         var sentCount = 0;
         var failures = new List<string>();
+        var invalidTokens = new List<string>();
         foreach (var token in tokens)
         {
             try
@@ -109,10 +110,22 @@ public sealed class PushOutboxProcessor
             {
                 throw;
             }
+            catch (PushTokenInvalidException error)
+            {
+                invalidTokens.Add(token);
+                failures.Add(error.Message);
+            }
             catch (Exception error)
             {
                 failures.Add($"{error.GetType().Name}: {error.Message}");
             }
+        }
+
+        if (invalidTokens.Count > 0)
+        {
+            await _db.DeviceTokens
+                .Where(d => invalidTokens.Contains(d.Token))
+                .ExecuteDeleteAsync(ct);
         }
 
         if (sentCount > 0)

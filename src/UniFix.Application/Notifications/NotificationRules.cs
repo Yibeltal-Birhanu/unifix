@@ -107,6 +107,15 @@ public interface IPushSender
     Task SendAsync(PushMessage message, CancellationToken ct);
 }
 
+/// <summary>FCM token is no longer valid for this app/device.</summary>
+public sealed class PushTokenInvalidException : Exception
+{
+    public PushTokenInvalidException()
+        : base("FCM registration token is invalid or unregistered.")
+    {
+    }
+}
+
 /// <summary>Materialises planned notifications as inbox rows.</summary>
 public static class NotificationFanout
 {

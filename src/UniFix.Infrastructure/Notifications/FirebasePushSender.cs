@@ -47,6 +47,12 @@ public sealed class FirebasePushSender : IPushSender
         {
             throw;
         }
+        catch (FirebaseMessagingException error) when (
+            error.MessagingErrorCode == MessagingErrorCode.Unregistered
+            || error.MessagingErrorCode == MessagingErrorCode.SenderIdMismatch)
+        {
+            throw new PushTokenInvalidException();
+        }
         catch (Exception error)
         {
             // Do not leak registration token / provider internals into outbox logs.

@@ -122,6 +122,68 @@ public sealed class PushOutboxProcessorTests
     }
 
     [Fact]
+    public async Task Invalid_fcm_token_is_removed_but_transient_failure_does_not_remove_tokens()
+    {
+        await using var db = CreateDb();
+        var (universityId, userId) = await SeedRecipientAsync(db);
+        var notificationId = Guid.NewGuid();
+        await SeedPendingAsync(db, notificationId, universityId, userId);
+        var token = "test-fcm-invalid-" + Guid.NewGuid().ToString("N");
+        db.DeviceTokens.Add(NewDevice(universityId, userId, token));
+        await db.SaveChangesAsync();
+
+        var sender = new FakePushSender
+        {
+            IsConfigured = true,
+            Failure = new PushTokenInvalidException(),
+        };
+
+        try
+        {
+            await new PushOutboxProcessor(db, sender).ProcessDueAsync(ct: CancellationToken.None);
+            Assert.False(await db.DeviceTokens.AnyAsync(d => d.Token == token));
+            Assert.True(await db.Notifications.IgnoreQueryFilters()
+                .AnyAsync(n => n.Id == notificationId));
+        }
+        finally
+        {
+            await CleanupAsync(universityId, userId, notificationId, token, null);
+        }
+    }
+
+    [Fact]
+    public async Task Partial_device_success_marks_sent_and_removes_only_invalid_tokens()
+    {
+        await using var db = CreateDb();
+        var (universityId, userId) = await SeedRecipientAsync(db);
+        var notificationId = Guid.NewGuid();
+        var outboxId = await SeedPendingAsync(db, notificationId, universityId, userId);
+        var valid = NewDevice(universityId, userId, "test-fcm-valid-" + Guid.NewGuid().ToString("N"));
+        var invalid = NewDevice(universityId, userId, "test-fcm-invalid-" + Guid.NewGuid().ToString("N"));
+        db.DeviceTokens.AddRange(valid, invalid);
+        await db.SaveChangesAsync();
+
+        var sender = new FakePushSender { IsConfigured = true };
+        sender.FailureFor = message =>
+            message.Token == invalid.Token ? new PushTokenInvalidException() : null;
+
+        try
+        {
+            await new PushOutboxProcessor(db, sender).ProcessDueAsync(ct: CancellationToken.None);
+
+            Assert.True(await db.DeviceTokens.AnyAsync(d => d.Token == valid.Token));
+            Assert.False(await db.DeviceTokens.AnyAsync(d => d.Token == invalid.Token));
+            var saved = await db.NotificationOutbox.AsNoTracking().SingleAsync(o => o.Id == outboxId);
+            Assert.Equal("Sent", saved.Status);
+            Assert.Contains("partial_delivery", saved.LastError);
+        }
+        finally
+        {
+            await CleanupAsync(universityId, userId, notificationId, valid.Token, invalid.Token);
+        }
+    }
+
+    [Fact]
     public async Task Firebase_not_configured_leaves_outbox_untouched()
     {
         await using var db = CreateDb();
@@ -240,11 +302,14 @@ public sealed class PushOutboxProcessorTests
     {
         public bool IsConfigured { get; set; }
         public Exception? Failure { get; set; }
+        public Func<PushMessage, Exception?>? FailureFor { get; set; }
         public List<PushMessage> Messages { get; } = new();
 
         public Task SendAsync(PushMessage message, CancellationToken ct)
         {
             if (Failure != null) return Task.FromException(Failure);
+            var selectiveFailure = FailureFor?.Invoke(message);
+            if (selectiveFailure != null) return Task.FromException(selectiveFailure);
             Messages.Add(message);
             return Task.CompletedTask;
         }

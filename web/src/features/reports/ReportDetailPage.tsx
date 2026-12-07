@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
 import {
@@ -159,14 +159,29 @@ function DetailSkeleton() {
   )
 }
 
-function MediaThumb({ media, index }: { media: ReportMedia; index: number }) {
-  const [failed, setFailed] = useState(false)
+function MediaThumb({
+  media,
+  index,
+  onRetry,
+}: {
+  media: ReportMedia
+  index: number
+  onRetry: () => void
+}) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null)
+  const autoRetried = useRef(false)
   const src = resolveMediaUrl(media.url)
   const kindLabel = media.kind === 'Completion' ? 'Completion' : 'Problem'
+  const failed = failedSrc === src
+
+  const retry = () => {
+    setFailedSrc(null)
+    onRetry()
+  }
 
   return (
     <a
-      href={src}
+      href={failed ? undefined : src}
       target="_blank"
       rel="noreferrer"
       className="group relative block overflow-hidden rounded-lg border border-line bg-slate-100 focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:outline-none"
@@ -175,6 +190,17 @@ function MediaThumb({ media, index }: { media: ReportMedia; index: number }) {
         <div className="flex aspect-[4/3] flex-col items-center justify-center gap-2 text-slate-400">
           <ImageIcon className="h-6 w-6" />
           <span className="text-xs">Image unavailable</span>
+          <button
+            type="button"
+            className="rounded-md border border-line bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:outline-none"
+            onClick={(event) => {
+              event.preventDefault()
+              event.stopPropagation()
+              retry()
+            }}
+          >
+            Retry
+          </button>
         </div>
       ) : (
         <img
@@ -182,7 +208,13 @@ function MediaThumb({ media, index }: { media: ReportMedia; index: number }) {
           alt={`${kindLabel} photo ${index + 1}`}
           loading="lazy"
           className="aspect-[4/3] w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
-          onError={() => setFailed(true)}
+          onError={() => {
+            setFailedSrc(src)
+            if (!autoRetried.current) {
+              autoRetried.current = true
+              onRetry()
+            }
+          }}
         />
       )}
       <span className="absolute top-2 left-2 rounded bg-slate-900/70 px-1.5 py-0.5 text-[10px] font-medium tracking-wide text-white uppercase">
@@ -567,7 +599,14 @@ export function ReportDetailPage() {
             {report.media.length > 0 ? (
               <div className="grid grid-cols-2 gap-3 p-5 sm:grid-cols-3">
                 {report.media.map((media, index) => (
-                  <MediaThumb key={media.id} media={media} index={index} />
+                  <MediaThumb
+  key={media.id}
+  media={media}
+  index={index}
+  onRetry={() => {
+    void reportQuery.refetch()
+  }}
+/>
                 ))}
               </div>
             ) : (

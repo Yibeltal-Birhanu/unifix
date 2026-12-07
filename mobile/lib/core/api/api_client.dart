@@ -44,10 +44,12 @@ class ApiClient {
         },
         onError: (DioException error, ErrorInterceptorHandler handler) async {
           final RequestOptions request = error.requestOptions;
-          final bool isAuthCall = request.path.contains('/auth/login') ||
+          final bool isAuthCall =
+              request.path.contains('/auth/login') ||
               request.path.contains('/auth/refresh');
           final bool alreadyRetried = request.extra['retried'] == true;
-          final bool shouldRefresh = error.response?.statusCode == 401 &&
+          final bool shouldRefresh =
+              error.response?.statusCode == 401 &&
               !isAuthCall &&
               request.extra['skipRefresh'] != true &&
               !alreadyRetried;
@@ -68,7 +70,9 @@ class ApiClient {
           request.extra['retried'] = true;
           request.headers['Authorization'] = 'Bearer $_accessToken';
           try {
-            final Response<dynamic> response = await _dio.fetch<dynamic>(request);
+            final Response<dynamic> response = await _dio.fetch<dynamic>(
+              request,
+            );
             handler.resolve(response);
           } on DioException catch (retryError) {
             handler.next(retryError);
@@ -102,12 +106,17 @@ class ApiClient {
   // Session
   // ---------------------------------------------------------------------------
 
-  Future<AuthSession> login({required String email, required String password}) async {
+  Future<AuthSession> login({
+    required String email,
+    required String password,
+  }) async {
     try {
       final Response<dynamic> response = await _dio.post<dynamic>(
         '/auth/login',
         data: <String, dynamic>{'email': email.trim(), 'password': password},
-        options: Options(extra: <String, dynamic>{'skipAuth': true, 'skipRefresh': true}),
+        options: Options(
+          extra: <String, dynamic>{'skipAuth': true, 'skipRefresh': true},
+        ),
       );
       final AuthSession session = AuthSession.fromJson(_asMap(response.data));
       _accessToken = session.accessToken;
@@ -174,7 +183,9 @@ class ApiClient {
       final Response<dynamic> response = await _dio.post<dynamic>(
         '/auth/refresh',
         data: <String, dynamic>{'refreshToken': refreshToken},
-        options: Options(extra: <String, dynamic>{'skipAuth': true, 'skipRefresh': true}),
+        options: Options(
+          extra: <String, dynamic>{'skipAuth': true, 'skipRefresh': true},
+        ),
       );
       final Map<String, dynamic> body = _asMap(response.data);
       final String? access = body['accessToken'] as String?;
@@ -190,7 +201,9 @@ class ApiClient {
       );
       return true;
     } on DioException catch (error) {
-      _log.debug('Token refresh failed: ${error.response?.statusCode ?? error.type}');
+      _log.debug(
+        'Token refresh failed: ${error.response?.statusCode ?? error.type}',
+      );
       return false;
     } catch (error) {
       _log.error('Unexpected refresh failure', error);
@@ -214,7 +227,9 @@ class ApiClient {
               ? null
               : universityCode!.trim().toUpperCase(),
         },
-        options: Options(extra: <String, dynamic>{'skipAuth': true, 'skipRefresh': true}),
+        options: Options(
+          extra: <String, dynamic>{'skipAuth': true, 'skipRefresh': true},
+        ),
       );
       return _asMap(response.data)['token'] as String?;
     } on DioException catch (error) {
@@ -226,15 +241,23 @@ class ApiClient {
     try {
       await _dio.post<dynamic>(
         '/auth/reset-password',
-        data: <String, dynamic>{'token': token.trim(), 'newPassword': newPassword},
-        options: Options(extra: <String, dynamic>{'skipAuth': true, 'skipRefresh': true}),
+        data: <String, dynamic>{
+          'token': token.trim(),
+          'newPassword': newPassword,
+        },
+        options: Options(
+          extra: <String, dynamic>{'skipAuth': true, 'skipRefresh': true},
+        ),
       );
     } on DioException catch (error) {
       throw ApiException.fromDio(error);
     }
   }
 
-  Future<void> changePassword(String currentPassword, String newPassword) async {
+  Future<void> changePassword(
+    String currentPassword,
+    String newPassword,
+  ) async {
     try {
       await _dio.post<dynamic>(
         '/me/password',
@@ -256,6 +279,35 @@ class ApiClient {
   Future<User> me() async {
     final dynamic data = await _get('/me');
     return User.fromJson(_asMap(data));
+  }
+
+  // ---------------------------------------------------------------------------
+  // OS push device registration
+  // ---------------------------------------------------------------------------
+
+  Future<void> registerPushToken({
+    required String token,
+    required String platform,
+  }) async {
+    try {
+      await _dio.post<dynamic>(
+        '/devices/push-token',
+        data: <String, dynamic>{'token': token, 'platform': platform},
+      );
+    } on DioException catch (error) {
+      throw ApiException.fromDio(error);
+    }
+  }
+
+  Future<void> removePushToken(String token) async {
+    try {
+      await _dio.delete<dynamic>(
+        '/devices/push-token',
+        data: <String, dynamic>{'token': token},
+      );
+    } on DioException catch (error) {
+      throw ApiException.fromDio(error);
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -284,10 +336,13 @@ class ApiClient {
     required String locationId,
     required String categoryId,
   }) async {
-    final dynamic data = await _get('/reports/duplicate-hint', query: <String, dynamic>{
-      'locationId': locationId,
-      'categoryId': categoryId,
-    });
+    final dynamic data = await _get(
+      '/reports/duplicate-hint',
+      query: <String, dynamic>{
+        'locationId': locationId,
+        'categoryId': categoryId,
+      },
+    );
     return DuplicateHint.fromJson(_asMap(data));
   }
 
@@ -312,7 +367,9 @@ class ApiClient {
       final Response<dynamic> response = await _dio.post<dynamic>(
         '/reports',
         data: body,
-        options: Options(headers: <String, dynamic>{'Idempotency-Key': idempotencyKey}),
+        options: Options(
+          headers: <String, dynamic>{'Idempotency-Key': idempotencyKey},
+        ),
       );
       return CreatedReport.fromJson(_asMap(response.data));
     } on DioException catch (error) {
@@ -458,8 +515,9 @@ class ApiClient {
   /// Marks everything read; returns the remaining unread count (always 0).
   Future<int> markAllNotificationsRead() async {
     try {
-      final Response<dynamic> response =
-          await _dio.post<dynamic>('/notifications/read-all');
+      final Response<dynamic> response = await _dio.post<dynamic>(
+        '/notifications/read-all',
+      );
       return (_asMap(response.data)['count'] as num?)?.toInt() ?? 0;
     } on DioException catch (error) {
       throw ApiException.fromDio(error);
@@ -467,20 +525,22 @@ class ApiClient {
   }
 
   Future<List<WorkUpdateItem>> workUpdates(String reportId) async {
-    final dynamic data =
-        await _get('/reports/${Uri.encodeComponent(reportId)}/work-updates');
+    final dynamic data = await _get(
+      '/reports/${Uri.encodeComponent(reportId)}/work-updates',
+    );
     return _asList(data)
         .whereType<Map<String, dynamic>>()
         .map(WorkUpdateItem.fromJson)
         .toList(growable: false);
   }
 
-  Future<WorkUpdateItem> addWorkNote(String reportId, String description) async {
-    return _postWorkUpdate(
-      reportId,
-      '/work-updates',
-      <String, dynamic>{'description': description.trim()},
-    );
+  Future<WorkUpdateItem> addWorkNote(
+    String reportId,
+    String description,
+  ) async {
+    return _postWorkUpdate(reportId, '/work-updates', <String, dynamic>{
+      'description': description.trim(),
+    });
   }
 
   Future<WorkUpdateItem> logWorkTime(
@@ -488,15 +548,11 @@ class ApiClient {
     required int minutes,
     String? description,
   }) async {
-    return _postWorkUpdate(
-      reportId,
-      '/work-updates/time',
-      <String, dynamic>{
-        'minutes': minutes,
-        if (description != null && description.trim().isNotEmpty)
-          'description': description.trim(),
-      },
-    );
+    return _postWorkUpdate(reportId, '/work-updates/time', <String, dynamic>{
+      'minutes': minutes,
+      if (description != null && description.trim().isNotEmpty)
+        'description': description.trim(),
+    });
   }
 
   Future<WorkUpdateItem> _postWorkUpdate(
@@ -516,39 +572,38 @@ class ApiClient {
   }
 
   Future<ReportDetail> acceptTask(String reportId, String rowVersion) =>
-      _taskAction(reportId, '/accept', <String, dynamic>{'rowVersion': rowVersion});
+      _taskAction(reportId, '/accept', <String, dynamic>{
+        'rowVersion': rowVersion,
+      });
 
   Future<ReportDetail> holdTask(
     String reportId,
     String note,
     String rowVersion,
-  ) =>
-      _taskAction(reportId, '/hold', <String, dynamic>{
-        'note': note.trim(),
-        'rowVersion': rowVersion,
-      });
+  ) => _taskAction(reportId, '/hold', <String, dynamic>{
+    'note': note.trim(),
+    'rowVersion': rowVersion,
+  });
 
   Future<ReportDetail> resumeTask(
     String reportId,
     String note,
     String rowVersion,
-  ) =>
-      _taskAction(reportId, '/resume', <String, dynamic>{
-        'note': note.trim(),
-        'rowVersion': rowVersion,
-      });
+  ) => _taskAction(reportId, '/resume', <String, dynamic>{
+    'note': note.trim(),
+    'rowVersion': rowVersion,
+  });
 
   Future<ReportDetail> submitForVerification(
     String reportId, {
     required List<String> evidenceMediaIds,
     required String rowVersion,
     String? note,
-  }) =>
-      _taskAction(reportId, '/submit', <String, dynamic>{
-        'evidenceMediaIds': evidenceMediaIds,
-        'rowVersion': rowVersion,
-        if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
-      });
+  }) => _taskAction(reportId, '/submit', <String, dynamic>{
+    'evidenceMediaIds': evidenceMediaIds,
+    'rowVersion': rowVersion,
+    if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+  });
 
   Future<ReportDetail> _taskAction(
     String reportId,
@@ -594,7 +649,9 @@ class ApiClient {
   // ---------------------------------------------------------------------------
 
   Future<Facility> facility(String token) async {
-    final dynamic data = await _get('/facilities/${Uri.encodeComponent(token)}');
+    final dynamic data = await _get(
+      '/facilities/${Uri.encodeComponent(token)}',
+    );
     return Facility.fromJson(_asMap(data));
   }
 
@@ -630,8 +687,10 @@ class ApiClient {
 
   Future<dynamic> _get(String path, {Map<String, dynamic>? query}) async {
     try {
-      final Response<dynamic> response =
-          await _dio.get<dynamic>(path, queryParameters: query);
+      final Response<dynamic> response = await _dio.get<dynamic>(
+        path,
+        queryParameters: query,
+      );
       return response.data;
     } on DioException catch (error) {
       throw ApiException.fromDio(error);
@@ -641,7 +700,9 @@ class ApiClient {
   Map<String, dynamic> _asMap(dynamic data) {
     if (data is Map<String, dynamic>) return data;
     if (data is Map) {
-      return data.map((Object? key, Object? value) => MapEntry(key.toString(), value));
+      return data.map(
+        (Object? key, Object? value) => MapEntry(key.toString(), value),
+      );
     }
     throw ApiException(message: 'The server returned an unexpected response.');
   }

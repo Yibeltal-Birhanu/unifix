@@ -6,6 +6,7 @@ import '../../core/api/api_exception.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/theme.dart';
 import '../../providers/auth_providers.dart';
+import '../../providers/push_providers.dart';
 import '../../widgets/common.dart';
 
 /// Password policy mirrored from the API so the user gets immediate feedback.
@@ -473,6 +474,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
           .read(apiClientProvider)
           .changePassword(_currentController.text, _passwordController.text);
       // The API revokes every active session, including this one.
+      await ref.read(pushNotificationsProvider).unregister();
       await ref.read(authControllerProvider.notifier).logout();
       if (!mounted) return;
       context.go('/login');

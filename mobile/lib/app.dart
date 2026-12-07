@@ -10,6 +10,8 @@ import 'package:go_router/go_router.dart';
 import 'core/l10n/l10n.dart';
 import 'core/router.dart';
 import 'core/theme.dart';
+import 'providers/auth_providers.dart';
+import 'providers/push_providers.dart';
 
 class UniFixApp extends ConsumerStatefulWidget {
   const UniFixApp({super.key});
@@ -26,6 +28,7 @@ class _UniFixAppState extends ConsumerState<UniFixApp> {
   void initState() {
     super.initState();
     _handleInitialLink();
+    unawaited(_initPush());
     _subscription = _links.uriLinkStream.listen(
       _handleLink,
       onError: (Object _) {
@@ -36,8 +39,31 @@ class _UniFixAppState extends ConsumerState<UniFixApp> {
 
   @override
   void dispose() {
-    _subscription?.cancel();
+    unawaited(_subscription?.cancel());
+    unawaited(ref.read(pushNotificationsProvider).dispose());
     super.dispose();
+  }
+
+  Future<void> _initPush() async {
+    try {
+      await ref.read(pushNotificationsProvider).init();
+      if (ref.read(authControllerProvider).isAuthenticated) {
+        await ref.read(pushNotificationsProvider).registerForCurrentUser();
+      }
+    } catch (error) {
+      // OS push is optional; in-app notifications remain available.
+    }
+  }
+
+  Future<void> _registerPushIfAuthenticated(AuthState state) async {
+    if (!state.isAuthenticated) return;
+    try {
+      final push = ref.read(pushNotificationsProvider);
+      await push.init();
+      await push.registerForCurrentUser();
+    } catch (_) {
+      // Push registration must not block sign-in or report access.
+    }
   }
 
   Future<void> _handleInitialLink() async {
@@ -61,6 +87,15 @@ class _UniFixAppState extends ConsumerState<UniFixApp> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<AuthState>(authControllerProvider, (
+      AuthState? previous,
+      AuthState next,
+    ) {
+      if (next.isAuthenticated && previous?.isAuthenticated != true) {
+        unawaited(_registerPushIfAuthenticated(next));
+      }
+    });
+
     final GoRouter router = ref.watch(routerProvider);
     final ThemeMode themeMode = ref.watch(themeModeProvider);
     final AppStrings l10n = ref.watch(stringsProvider);

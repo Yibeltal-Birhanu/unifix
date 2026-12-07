@@ -6,6 +6,7 @@ import '../../core/l10n/l10n.dart';
 import '../../core/theme.dart';
 import '../../models/user.dart';
 import '../../providers/auth_providers.dart';
+import '../../providers/push_providers.dart';
 import '../../widgets/common.dart';
 import '../../widgets/language_selector.dart';
 
@@ -39,6 +40,7 @@ class ProfileScreen extends ConsumerWidget {
       },
     );
     if (confirmed == true) {
+      await ref.read(pushNotificationsProvider).unregister();
       await ref.read(authControllerProvider.notifier).logout();
     }
   }

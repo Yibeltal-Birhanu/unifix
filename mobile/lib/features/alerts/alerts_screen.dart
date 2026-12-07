@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/l10n/l10n.dart';
 import '../../core/theme.dart';
 import '../../models/notification.dart';
 import '../../providers/inbox_providers.dart';
@@ -54,30 +55,25 @@ class AlertsScreen extends ConsumerWidget {
         _ => Icons.notifications_none_rounded,
       };
 
-  static String timeAgo(DateTime createdAt) {
-    final Duration age = DateTime.now().difference(createdAt);
-    if (age.inMinutes < 1) return 'Just now';
-    if (age.inMinutes < 60) return '${age.inMinutes}m ago';
-    if (age.inHours < 24) return '${age.inHours}h ago';
-    if (age.inDays < 7) return '${age.inDays}d ago';
-    return '${createdAt.day}/${createdAt.month}/${createdAt.year}';
-  }
+  static String timeAgo(DateTime createdAt) =>
+      AppStrings.en.timeAgo(createdAt);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AsyncValue<InboxState> inbox = ref.watch(inboxProvider);
+    final AppStrings l10n = ref.watch(stringsProvider);
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Alerts'),
+        title: Text(l10n.alertsTitle),
         actions: <Widget>[
           IconButton(
-            tooltip: 'Mark all read',
+            tooltip: l10n.markAllRead,
             onPressed: inbox.hasValue ? () => markAllRead(ref) : null,
             icon: const Icon(Icons.done_all_rounded),
           ),
           IconButton(
-            tooltip: 'Refresh',
+            tooltip: l10n.refresh,
             onPressed: () => _refresh(ref),
             icon: const Icon(Icons.refresh_rounded),
           ),
@@ -90,11 +86,10 @@ class AlertsScreen extends ConsumerWidget {
           ),
         AsyncData<InboxState>(:final InboxState value)
             when value.items.isEmpty =>
-          const EmptyState(
+          EmptyState(
             icon: Icons.notifications_none_rounded,
-            title: 'No alerts yet',
-            message:
-                'Updates about your reports (assignments, resolutions, and reopens) will appear here.',
+            title: l10n.noAlertsTitle,
+            message: l10n.noAlertsMessage,
           ),
         AsyncData<InboxState>(:final InboxState value) => RefreshIndicator(
             onRefresh: () => _refresh(ref),
@@ -111,7 +106,7 @@ class AlertsScreen extends ConsumerWidget {
   }
 }
 
-class _InboxList extends StatelessWidget {
+class _InboxList extends ConsumerWidget {
   const _InboxList({
     required this.state,
     required this.onOpen,
@@ -125,9 +120,10 @@ class _InboxList extends StatelessWidget {
   final VoidCallback onLoadMore;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final ThemeData theme = Theme.of(context);
     final DsTokens ds = context.ds;
+    final AppStrings l10n = ref.watch(stringsProvider);
     final int unread =
         state.items.where((AppNotification n) => !n.isRead).length;
 
@@ -147,7 +143,7 @@ class _InboxList extends StatelessWidget {
                 children: <Widget>[
                   Expanded(
                     child: Text(
-                      '$unread unread ${unread == 1 ? 'alert' : 'alerts'}',
+                      l10n.unreadAlertCount(unread),
                       style: theme.textTheme.labelMedium?.copyWith(
                         color: ds.accentText,
                         fontFeatures: const <FontFeature>[
@@ -158,7 +154,7 @@ class _InboxList extends StatelessWidget {
                   ),
                   TextButton(
                     onPressed: state.loadingMore ? null : onMarkAll,
-                    child: const Text('Mark all read'),
+                    child: Text(l10n.markAllRead),
                   ),
                 ],
               ),
@@ -183,7 +179,7 @@ class _InboxList extends StatelessWidget {
                               height: 18,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
-                          : const Text('Load more'),
+                          : Text(l10n.loadMore),
                     ),
                   ),
                 );
@@ -192,7 +188,7 @@ class _InboxList extends StatelessWidget {
               return _InboxTile(
                 item: item,
                 icon: AlertsScreen.iconFor(item.type),
-                timeLabel: AlertsScreen.timeAgo(item.createdAt),
+                timeLabel: l10n.timeAgo(item.createdAt),
                 onTap: () => onOpen(item),
               );
             },
@@ -203,7 +199,7 @@ class _InboxList extends StatelessWidget {
   }
 }
 
-class _InboxTile extends StatelessWidget {
+class _InboxTile extends ConsumerWidget {
   const _InboxTile({
     required this.item,
     required this.icon,
@@ -217,14 +213,15 @@ class _InboxTile extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final ThemeData theme = Theme.of(context);
     final DsTokens ds = context.ds;
     final bool unread = !item.isRead;
+    final AppStrings l10n = ref.watch(stringsProvider);
 
     return Semantics(
       button: true,
-      label: '${unread ? 'Unread. ' : ''}${item.title}. ${item.body}',
+      label: l10n.notificationA11y(unread, item.title, item.body),
       child: DsPressable(
         onTap: onTap,
         child: Material(

@@ -3,9 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/api/api_exception.dart';
+import '../../core/l10n/l10n.dart';
 import '../../core/theme.dart';
 import '../../providers/auth_providers.dart';
 import '../../widgets/common.dart';
+import '../../widgets/language_selector.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -52,22 +54,24 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       // The router redirect moves to /home when auth state changes.
     } on ApiException catch (error) {
       if (!mounted) return;
+      final AppStrings l10n = ref.read(stringsProvider);
       setState(() {
         _submitting = false;
         _errorIsNetwork = error.isNetwork;
         _errorMessage = switch (error.statusCode) {
-          401 => 'Email or password is incorrect.',
-          423 => 'This account is locked. Contact the maintenance office.',
-          429 => 'Too many attempts. Please wait a few minutes and try again.',
+          401 => l10n.wrongCredentials,
+          423 => l10n.accountLocked,
+          429 => l10n.tooManyAttemptsWait,
           _ => error.message,
         };
       });
     } catch (_) {
       if (!mounted) return;
+      final AppStrings l10n = ref.read(stringsProvider);
       setState(() {
         _submitting = false;
         _errorIsNetwork = false;
-        _errorMessage = 'Something went wrong. Please try again.';
+        _errorMessage = l10n.somethingWrongTryAgain;
       });
     }
   }
@@ -76,6 +80,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final DsTokens ds = context.ds;
+    final AppStrings l10n = ref.watch(stringsProvider);
     final String? sessionMessage = ref.watch(authControllerProvider).message;
 
     return Scaffold(
@@ -89,6 +94,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
+                    const Align(
+                      alignment: Alignment.centerRight,
+                      child: LanguageSelector(compact: true),
+                    ),
+                    const SizedBox(height: 16),
                     Row(
                       children: <Widget>[
                         Container(
@@ -120,7 +130,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             border: Border.all(color: ds.accentBorder),
                           ),
                           child: Text(
-                            'UNIFIX CAMPUS',
+                            l10n.signInEyebrow,
                             style: theme.textTheme.labelSmall?.copyWith(
                               color: ds.accentText,
                               fontWeight: FontWeight.w700,
@@ -133,12 +143,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
                     const SizedBox(height: 22),
                     Text(
-                      'Sign in to UniFix',
+                      l10n.signInTitle,
                       style: theme.textTheme.displaySmall,
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'Report a campus issue and follow every step until it is fixed.',
+                      l10n.signInSubtitle,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: ds.textSecondary,
                       ),
@@ -178,19 +188,20 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   AutofillHints.username,
                                 ],
                                 enabled: !_submitting,
-                                decoration: const InputDecoration(
-                                  labelText: 'University email',
-                                  hintText: 'you@university.edu.et',
-                                  prefixIcon: Icon(Icons.mail_outline_rounded),
+                                decoration: InputDecoration(
+                                  labelText: l10n.universityEmail,
+                                  hintText: l10n.emailHint,
+                                  prefixIcon:
+                                      const Icon(Icons.mail_outline_rounded),
                                 ),
                                 validator: (String? value) {
                                   final String email = (value ?? '').trim();
                                   if (email.isEmpty) {
-                                    return 'Enter your email address.';
+                                    return l10n.enterEmail;
                                   }
                                   if (!email.contains('@') ||
                                       !email.contains('.')) {
-                                    return 'Enter a valid email address.';
+                                    return l10n.enterValidEmail;
                                   }
                                   return null;
                                 },
@@ -208,13 +219,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 ],
                                 enabled: !_submitting,
                                 decoration: InputDecoration(
-                                  labelText: 'Password',
+                                  labelText: l10n.passwordLabel,
                                   prefixIcon:
                                       const Icon(Icons.lock_outline_rounded),
                                   suffixIcon: IconButton(
                                     tooltip: _obscurePassword
-                                        ? 'Show password'
-                                        : 'Hide password',
+                                        ? l10n.showPassword
+                                        : l10n.hidePassword,
                                     onPressed: () => setState(
                                       () =>
                                           _obscurePassword = !_obscurePassword,
@@ -228,7 +239,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 ),
                                 validator: (String? value) {
                                   if (value == null || value.isEmpty) {
-                                    return 'Enter your password.';
+                                    return l10n.enterPassword;
                                   }
                                   return null;
                                 },
@@ -240,7 +251,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 child: TextButton(
                                   onPressed: () =>
                                       context.go('/forgot-password'),
-                                  child: const Text('Forgot password?'),
+                                  child: Text(l10n.forgotPassword),
                                 ),
                               ),
                               const SizedBox(height: 10),
@@ -259,7 +270,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                               color: Colors.white,
                                             ),
                                           )
-                                        : const Text('Sign in'),
+                                        : Text(l10n.signInButton),
                                   ),
                                 ),
                               ),
@@ -283,7 +294,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            'Use your university email. Contact the maintenance office if you cannot sign in.',
+                            l10n.signInHelpFooter,
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: ds.textSecondary,
                             ),

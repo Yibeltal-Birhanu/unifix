@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/l10n/l10n.dart';
 import '../core/theme.dart';
 import '../providers/auth_providers.dart';
 import 'common.dart';
@@ -11,63 +12,63 @@ class _NavTarget {
     required this.index,
     required this.icon,
     required this.activeIcon,
-    required this.label,
+    required this.labelBuilder,
     this.isScan = false,
   });
 
   final int index;
   final IconData icon;
   final IconData activeIcon;
-  final String label;
+  final String Function(AppStrings l10n) labelBuilder;
   final bool isScan;
 }
 
-const List<_NavTarget> _studentNav = <_NavTarget>[
+final List<_NavTarget> _studentNav = <_NavTarget>[
   _NavTarget(
     index: 0,
     icon: Icons.home_outlined,
     activeIcon: Icons.home_rounded,
-    label: 'Home',
+    labelBuilder: (AppStrings l10n) => l10n.navHome,
   ),
   _NavTarget(
     index: 1,
     icon: Icons.receipt_long_outlined,
     activeIcon: Icons.receipt_long_rounded,
-    label: 'My Reports',
+    labelBuilder: (AppStrings l10n) => l10n.navMyReports,
   ),
   _NavTarget(
     index: 2,
     icon: Icons.qr_code_scanner_rounded,
     activeIcon: Icons.qr_code_scanner_rounded,
-    label: 'Scan',
+    labelBuilder: (AppStrings l10n) => l10n.navScan,
     isScan: true,
   ),
   _NavTarget(
     index: 4,
     icon: Icons.person_outline_rounded,
     activeIcon: Icons.person_rounded,
-    label: 'Profile',
+    labelBuilder: (AppStrings l10n) => l10n.navProfile,
   ),
 ];
 
-const List<_NavTarget> _technicianNav = <_NavTarget>[
+final List<_NavTarget> _technicianNav = <_NavTarget>[
   _NavTarget(
     index: 5,
     icon: Icons.assignment_outlined,
     activeIcon: Icons.assignment_rounded,
-    label: 'My Tasks',
+    labelBuilder: (AppStrings l10n) => l10n.navMyTasks,
   ),
   _NavTarget(
     index: 6,
     icon: Icons.history_rounded,
     activeIcon: Icons.history_rounded,
-    label: 'Work History',
+    labelBuilder: (AppStrings l10n) => l10n.navWorkHistory,
   ),
   _NavTarget(
     index: 4,
     icon: Icons.person_outline_rounded,
     activeIcon: Icons.person_rounded,
-    label: 'Profile',
+    labelBuilder: (AppStrings l10n) => l10n.navProfile,
   ),
 ];
 
@@ -86,6 +87,7 @@ class AppShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final DsTokens ds = context.ds;
+    final AppStrings l10n = ref.watch(stringsProvider);
     final AuthState auth = ref.watch(authControllerProvider);
     final bool isTechnician =
         auth.user?.roles.contains('Technician') ?? false;
@@ -108,6 +110,8 @@ class AppShell extends ConsumerWidget {
                 for (final _NavTarget target in targets)
                   if (target.isScan)
                     _ScanNavItem(
+                      label: target.labelBuilder(l10n),
+                      a11yLabel: l10n.navScanQrCode,
                       selected: navigationShell.currentIndex == target.index,
                       onTap: () => _goTo(target.index),
                     )
@@ -115,7 +119,7 @@ class AppShell extends ConsumerWidget {
                     _NavItem(
                       icon: target.icon,
                       activeIcon: target.activeIcon,
-                      label: target.label,
+                      label: target.labelBuilder(l10n),
                       selected: navigationShell.currentIndex == target.index,
                       onTap: () => _goTo(target.index),
                     ),
@@ -200,8 +204,15 @@ class _NavItem extends StatelessWidget {
 }
 
 class _ScanNavItem extends StatelessWidget {
-  const _ScanNavItem({required this.selected, required this.onTap});
+  const _ScanNavItem({
+    required this.label,
+    required this.a11yLabel,
+    required this.selected,
+    required this.onTap,
+  });
 
+  final String label;
+  final String a11yLabel;
   final bool selected;
   final VoidCallback onTap;
 
@@ -212,7 +223,7 @@ class _ScanNavItem extends StatelessWidget {
       child: Semantics(
         selected: selected,
         button: true,
-        label: 'Scan QR code',
+        label: a11yLabel,
         child: DsPressable(
           onTap: onTap,
           child: InkWell(
@@ -251,7 +262,9 @@ class _ScanNavItem extends StatelessWidget {
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    'Scan',
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 11,
                       height: 1.2,

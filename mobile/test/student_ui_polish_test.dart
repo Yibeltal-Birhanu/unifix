@@ -287,6 +287,7 @@ void main() {
       expect(find.text('Abebe Bikila'), findsOneWidget);
       expect(find.text('Appearance'), findsOneWidget);
       expect(find.text('Wolaita Sodo University'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Sign out'), 300);
       expect(find.text('Sign out'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });

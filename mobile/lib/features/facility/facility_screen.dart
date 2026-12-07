@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/api/api_exception.dart';
+import '../../core/l10n/l10n.dart';
 import '../../core/theme.dart';
 import '../../models/facility.dart';
 import '../../providers/catalog_providers.dart';
@@ -17,12 +18,13 @@ class FacilityScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final DsTokens ds = context.ds;
     final ThemeData theme = Theme.of(context);
+    final AppStrings l10n = ref.watch(stringsProvider);
     final AsyncValue<Facility> facility = ref.watch(facilityProvider(token));
 
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
-          tooltip: 'Back',
+          tooltip: l10n.back,
           icon: const Icon(Icons.arrow_back_rounded),
           onPressed: () {
             if (context.canPop()) {
@@ -32,7 +34,7 @@ class FacilityScreen extends ConsumerWidget {
             }
           },
         ),
-        title: const Text('Confirm location'),
+        title: Text(l10n.confirmLocationTitle),
       ),
       body: facility.when(
         loading: () => const _FacilitySkeleton(),
@@ -70,7 +72,7 @@ class FacilityScreen extends ConsumerWidget {
                             ),
                             const SizedBox(width: 6),
                             Text(
-                              'Verified room label',
+                              l10n.verifiedRoomLabel,
                               style: theme.textTheme.labelSmall?.copyWith(
                                 color: ds.accentText,
                               ),
@@ -111,7 +113,10 @@ class FacilityScreen extends ConsumerWidget {
                                 Text(
                                   data.floor == null || data.floor!.isEmpty
                                       ? data.type
-                                      : '${data.type} · Floor ${data.floor}',
+                                      : l10n.facilitySubtitleWithFloor(
+                                          data.type,
+                                          data.floor!,
+                                        ),
                                   style: theme.textTheme.bodySmall?.copyWith(
                                     color: ds.textSecondary,
                                   ),
@@ -126,19 +131,19 @@ class FacilityScreen extends ConsumerWidget {
                       const SizedBox(height: 16),
                       _InfoRow(
                         icon: Icons.business_outlined,
-                        label: 'Building',
+                        label: l10n.buildingLabel,
                         value: data.buildingName,
                       ),
                       const SizedBox(height: 12),
                       _InfoRow(
                         icon: Icons.school_outlined,
-                        label: 'University',
+                        label: l10n.universityTitle,
                         value: data.universityName,
                       ),
                       const SizedBox(height: 12),
                       _InfoRow(
                         icon: Icons.tag_rounded,
-                        label: 'Facility code',
+                        label: l10n.facilityCodeLabel,
                         value: data.code,
                       ),
                     ],
@@ -153,12 +158,12 @@ class FacilityScreen extends ConsumerWidget {
                     '/report/new?token=${Uri.encodeComponent(token)}',
                   ),
                   icon: const Icon(Icons.add_alert_outlined),
-                  label: const Text('Report a problem here'),
+                  label: Text(l10n.reportProblemHere),
                 ),
               ),
               const SizedBox(height: 10),
               Text(
-                'Choose a category, describe what is wrong, and attach up to 5 photos.',
+                l10n.facilityActionHint,
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: ds.textSecondary,
@@ -167,7 +172,7 @@ class FacilityScreen extends ConsumerWidget {
               if (data.categories.isNotEmpty) ...<Widget>[
                 const SizedBox(height: 24),
                 SectionCard(
-                  title: 'Common problems here',
+                  title: l10n.commonProblemsHere,
                   child: Wrap(
                     spacing: 8,
                     runSpacing: 8,
@@ -255,16 +260,17 @@ class _InfoRow extends StatelessWidget {
   }
 }
 
-class _FacilityError extends StatelessWidget {
+class _FacilityError extends ConsumerWidget {
   const _FacilityError({required this.error, required this.onRetry});
 
   final Object error;
   final VoidCallback onRetry;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final DsTokens ds = context.ds;
     final ThemeData theme = Theme.of(context);
+    final AppStrings l10n = ref.watch(stringsProvider);
 
     if (error is ApiException) {
       final ApiException apiError = error as ApiException;
@@ -275,21 +281,19 @@ class _FacilityError extends StatelessWidget {
       final String title;
       final String message;
       if (apiError.isQrRevoked) {
-        title = 'This code has been replaced';
-        message =
-            'The label on the door has changed. Scan the new label, or ask the maintenance office for help.';
+        title = l10n.codeReplacedTitle;
+        message = l10n.codeReplacedMsg;
       } else if (apiError.isQrNotFound) {
-        title = 'Code not recognised';
-        message =
-            'This code is not valid. Scan the QR label on the door again.';
+        title = l10n.codeNotRecognisedTitle;
+        message = l10n.facilityCodeInvalidMsg;
       } else if (apiError.isFacilityInactive) {
-        title = 'Room not available';
-        message = 'This room is not accepting reports right now.';
+        title = l10n.roomNotAvailableTitle;
+        message = l10n.roomNotAcceptingReportsMsg;
       } else if (apiError.isRateLimited) {
-        title = 'Too many attempts';
-        message = 'Wait a minute before trying this code again.';
+        title = l10n.tooManyAttemptsTitle;
+        message = l10n.facilityRateLimitMsg;
       } else {
-        title = 'Could not load this location';
+        title = l10n.couldNotLoadLocation;
         message = apiError.message;
       }
 
@@ -332,10 +336,10 @@ class _FacilityError extends StatelessWidget {
                 FilledButton.icon(
                   onPressed: () => context.go('/scan'),
                   icon: const Icon(Icons.qr_code_scanner_rounded),
-                  label: const Text('Scan again'),
+                  label: Text(l10n.scanAgain),
                 ),
                 const SizedBox(height: 8),
-                TextButton(onPressed: onRetry, child: const Text('Try again')),
+                TextButton(onPressed: onRetry, child: Text(l10n.tryAgain)),
               ],
             ),
           ),

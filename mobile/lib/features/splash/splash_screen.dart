@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/l10n/l10n.dart';
 import '../../core/theme.dart';
 
 class SplashScreen extends StatelessWidget {
@@ -39,16 +40,22 @@ class SplashScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 20),
-            Text(
-              'UniFix',
-              style: Theme.of(context).textTheme.displaySmall,
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'Campus maintenance, sorted.',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: ds.textSecondary,
+            L10nConsumer(
+              builder: (BuildContext context, AppStrings l10n) => Column(
+                children: <Widget>[
+                  Text(
+                    l10n.appName,
+                    style: Theme.of(context).textTheme.displaySmall,
                   ),
+                  const SizedBox(height: 6),
+                  Text(
+                    l10n.appTagline,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: ds.textSecondary,
+                        ),
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: 28),
             SizedBox(

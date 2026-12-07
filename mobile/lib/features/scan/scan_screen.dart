@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../core/api/api_exception.dart';
+import '../../core/l10n/l10n.dart';
 import '../../core/theme.dart';
 import '../../providers/auth_providers.dart';
 import '../../widgets/common.dart';
@@ -92,37 +93,36 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
       _setLookupError(error);
     } catch (_) {
       if (!mounted) return;
+      final AppStrings l10n = ref.read(stringsProvider);
       setState(() {
         _busy = false;
-        _errorTitle = 'Could not check the code';
-        _errorMessage = 'Something went wrong. Please try again.';
+        _errorTitle = l10n.scanCouldNotCheckCode;
+        _errorMessage = l10n.somethingWrongTryAgain;
       });
     }
   }
 
   void _setLookupError(ApiException error) {
+    final AppStrings l10n = ref.read(stringsProvider);
     String title;
     String message;
     if (error.isNetwork) {
-      title = 'You are offline';
-      message =
-          'Connect to the internet and try again, or enter the code manually.';
+      title = l10n.offlineTitle;
+      message = l10n.scanOfflineMsg;
     } else if (error.isRateLimited) {
-      title = 'Too many attempts';
-      message = 'Wait a minute before scanning again, or enter the code manually.';
+      title = l10n.tooManyAttemptsTitle;
+      message = l10n.scanRateLimitedMsg;
     } else if (error.isQrRevoked) {
-      title = 'This code has been replaced';
-      message =
-          'The label on the door has changed. Scan the new label, or ask the maintenance office for help.';
+      title = l10n.codeReplacedTitle;
+      message = l10n.codeReplacedMsg;
     } else if (error.isQrNotFound) {
-      title = 'Code not recognised';
-      message = 'Check the code printed under the QR and try again.';
+      title = l10n.codeNotRecognisedTitle;
+      message = l10n.scanCodeNotFoundMsg;
     } else if (error.isFacilityInactive) {
-      title = 'Room not available';
-      message =
-          'This room is not accepting reports right now. Ask the maintenance office for help.';
+      title = l10n.roomNotAvailableTitle;
+      message = l10n.roomNotAvailableScanMsg;
     } else {
-      title = 'Could not check the code';
+      title = l10n.scanCouldNotCheckCode;
       message = error.message;
     }
     setState(() {
@@ -169,9 +169,10 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
       await _controller?.toggleTorch();
     } catch (_) {
       if (!mounted) return;
+      final AppStrings l10n = ref.read(stringsProvider);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('The torch is not available on this camera.'),
+        SnackBar(
+          content: Text(l10n.torchUnavailable),
         ),
       );
     }
@@ -190,8 +191,9 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final AppStrings l10n = ref.watch(stringsProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Scan QR code')),
+      appBar: AppBar(title: Text(l10n.scanTitle)),
       body: kIsWeb ? _buildWebBody(context) : _buildMobileBody(context),
     );
   }
@@ -199,6 +201,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
   Widget _buildWebBody(BuildContext context) {
     final DsTokens ds = context.ds;
     final ThemeData theme = Theme.of(context);
+    final AppStrings l10n = ref.watch(stringsProvider);
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
@@ -226,13 +229,13 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                   ),
                   const SizedBox(height: 20),
                   Text(
-                    'Enter facility code',
+                    l10n.enterFacilityCodeTitle,
                     textAlign: TextAlign.center,
                     style: theme.textTheme.titleLarge,
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Camera scanning is not available in the browser. Type the short code printed under the QR label on the door.',
+                    l10n.webScanFallbackDesc,
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: ds.textSecondary,
@@ -252,10 +255,10 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                     enabled: !_busy,
                     textCapitalization: TextCapitalization.characters,
                     textInputAction: TextInputAction.done,
-                    decoration: const InputDecoration(
-                      labelText: 'Facility code',
-                      hintText: 'For example UF-B204-X7K92',
-                      prefixIcon: Icon(Icons.tag_rounded),
+                    decoration: InputDecoration(
+                      labelText: l10n.facilityCodeLabel,
+                      hintText: l10n.facilityCodeHint,
+                      prefixIcon: const Icon(Icons.tag_rounded),
                     ),
                     onSubmitted: (String value) {
                       if (value.trim().isNotEmpty) _lookup(value);
@@ -272,9 +275,8 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                                   _webCodeController.text.trim();
                               if (value.isEmpty) {
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content:
-                                        Text('Enter the code from the label.'),
+                                  SnackBar(
+                                    content: Text(l10n.enterCodeFromLabel),
                                   ),
                                 );
                                 return;
@@ -290,7 +292,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                                 color: Colors.white,
                               ),
                             )
-                          : const Text('Find facility'),
+                          : Text(l10n.findFacility),
                     ),
                   ),
                 ],
@@ -304,6 +306,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
 
   Widget _buildMobileBody(BuildContext context) {
     final DsTokens ds = context.ds;
+    final AppStrings l10n = ref.watch(stringsProvider);
     final bool showCamera = _errorTitle == null && !_permissionDenied;
 
     return Column(
@@ -346,9 +349,8 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                             );
                           }
                           return _ScanErrorPanel(
-                            title: 'Camera unavailable',
-                            message:
-                                'The camera could not be started on this device. Enter the code manually instead.',
+                            title: l10n.cameraUnavailableTitle,
+                            message: l10n.cameraUnavailableMsg,
                             onRetry: _resumeScanner,
                             onManual: _openManualEntry,
                           );
@@ -386,9 +388,9 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                                 color: Colors.white.withValues(alpha: 0.14),
                               ),
                             ),
-                            child: const Text(
-                              'Align the QR label inside the frame',
-                              style: TextStyle(
+                            child: Text(
+                              l10n.alignQrFrame,
+                              style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w500,
@@ -415,8 +417,9 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                                     : Colors.black.withValues(alpha: 0.55),
                                 shape: const CircleBorder(),
                                 child: IconButton(
-                                  tooltip:
-                                      on ? 'Turn torch off' : 'Turn torch on',
+                                  tooltip: on
+                                      ? l10n.turnTorchOff
+                                      : l10n.turnTorchOn,
                                   onPressed: _toggleTorch,
                                   icon: Icon(
                                     on
@@ -433,15 +436,15 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                     if (_busy)
                       ColoredBox(
                         color: Colors.black.withValues(alpha: 0.65),
-                        child: const Center(
+                        child: Center(
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: <Widget>[
-                              CircularProgressIndicator(color: Colors.white),
-                              SizedBox(height: 14),
+                              const CircularProgressIndicator(color: Colors.white),
+                              const SizedBox(height: 14),
                               Text(
-                                'Checking code...',
-                                style: TextStyle(
+                                l10n.checkingCode,
+                                style: const TextStyle(
                                   color: Colors.white,
                                   fontSize: 15,
                                   fontWeight: FontWeight.w600,
@@ -466,7 +469,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
                   Text(
-                    'Cannot scan the label? Enter the short code printed under the QR.',
+                    l10n.scanManualPrompt,
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: ds.textSecondary,
@@ -476,7 +479,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                   OutlinedButton.icon(
                     onPressed: _busy ? null : _openManualEntry,
                     icon: const Icon(Icons.keyboard_alt_outlined),
-                    label: const Text('Enter code manually'),
+                    label: Text(l10n.enterCodeManually),
                   ),
                 ],
               ),
@@ -612,13 +615,19 @@ class _ScanErrorPanel extends StatelessWidget {
             const SizedBox(height: 20),
             FilledButton(
               onPressed: onRetry,
-              child: const Text('Scan again'),
+              child: L10nConsumer(
+                builder: (BuildContext context, AppStrings l10n) =>
+                    Text(l10n.scanAgain),
+              ),
             ),
             const SizedBox(height: 4),
             TextButton(
               onPressed: onManual,
               style: TextButton.styleFrom(foregroundColor: Colors.white),
-              child: const Text('Enter code manually'),
+              child: L10nConsumer(
+                builder: (BuildContext context, AppStrings l10n) =>
+                    Text(l10n.enterCodeManually),
+              ),
             ),
           ],
         ),
@@ -627,14 +636,15 @@ class _ScanErrorPanel extends StatelessWidget {
   }
 }
 
-class _PermissionPanel extends StatelessWidget {
+class _PermissionPanel extends ConsumerWidget {
   const _PermissionPanel({required this.onRetry, required this.onManual});
 
   final VoidCallback onRetry;
   final VoidCallback onManual;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AppStrings l10n = ref.watch(stringsProvider);
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
@@ -647,20 +657,20 @@ class _PermissionPanel extends StatelessWidget {
               color: Colors.white70,
             ),
             const SizedBox(height: 16),
-            const Text(
-              'Camera access is blocked',
+            Text(
+              l10n.cameraBlockedTitle,
               textAlign: TextAlign.center,
-              style: TextStyle(
+              style: const TextStyle(
                 color: Colors.white,
                 fontSize: 19,
                 fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(height: 8),
-            const Text(
-              'Allow camera access for UniFix in your phone settings, then try again. You can also enter the code from the label.',
+            Text(
+              l10n.cameraBlockedMsg,
               textAlign: TextAlign.center,
-              style: TextStyle(
+              style: const TextStyle(
                 color: Colors.white70,
                 fontSize: 15,
                 height: 1.45,
@@ -669,13 +679,13 @@ class _PermissionPanel extends StatelessWidget {
             const SizedBox(height: 20),
             FilledButton(
               onPressed: onRetry,
-              child: const Text('Try again'),
+              child: Text(l10n.tryAgain),
             ),
             const SizedBox(height: 4),
             TextButton(
               onPressed: onManual,
               style: TextButton.styleFrom(foregroundColor: Colors.white),
-              child: const Text('Enter code manually'),
+              child: Text(l10n.enterCodeManually),
             ),
           ],
         ),
@@ -684,14 +694,14 @@ class _PermissionPanel extends StatelessWidget {
   }
 }
 
-class _ManualCodeSheet extends StatefulWidget {
+class _ManualCodeSheet extends ConsumerStatefulWidget {
   const _ManualCodeSheet();
 
   @override
-  State<_ManualCodeSheet> createState() => _ManualCodeSheetState();
+  ConsumerState<_ManualCodeSheet> createState() => _ManualCodeSheetState();
 }
 
-class _ManualCodeSheetState extends State<_ManualCodeSheet> {
+class _ManualCodeSheetState extends ConsumerState<_ManualCodeSheet> {
   final TextEditingController _controller = TextEditingController();
   String? _error;
 
@@ -704,7 +714,7 @@ class _ManualCodeSheetState extends State<_ManualCodeSheet> {
   void _submit() {
     final String value = _controller.text.trim();
     if (value.isEmpty) {
-      setState(() => _error = 'Enter the code printed under the QR.');
+      setState(() => _error = ref.read(stringsProvider).enterCodePrintedUnderQr);
       return;
     }
     Navigator.of(context).pop(value);
@@ -714,6 +724,7 @@ class _ManualCodeSheetState extends State<_ManualCodeSheet> {
   Widget build(BuildContext context) {
     final DsTokens ds = context.ds;
     final ThemeData theme = Theme.of(context);
+    final AppStrings l10n = ref.watch(stringsProvider);
     return Padding(
       padding: EdgeInsets.only(
         left: 20,
@@ -736,10 +747,10 @@ class _ManualCodeSheetState extends State<_ManualCodeSheet> {
             ),
           ),
           const SizedBox(height: 18),
-          Text('Enter code manually', style: theme.textTheme.titleLarge),
+          Text(l10n.enterCodeManually, style: theme.textTheme.titleLarge),
           const SizedBox(height: 6),
           Text(
-            'The short code is printed under the QR code on the label.',
+            l10n.manualCodeSubtitle,
             style: theme.textTheme.bodySmall?.copyWith(color: ds.textSecondary),
           ),
           const SizedBox(height: 18),
@@ -749,8 +760,8 @@ class _ManualCodeSheetState extends State<_ManualCodeSheet> {
             textCapitalization: TextCapitalization.characters,
             textInputAction: TextInputAction.done,
             decoration: InputDecoration(
-              labelText: 'Facility code',
-              hintText: 'For example UF-B204-X7K92',
+              labelText: l10n.facilityCodeLabel,
+              hintText: l10n.facilityCodeHint,
               prefixIcon: const Icon(Icons.tag_rounded),
               errorText: _error,
             ),
@@ -761,7 +772,7 @@ class _ManualCodeSheetState extends State<_ManualCodeSheet> {
             width: double.infinity,
             child: FilledButton(
               onPressed: _submit,
-              child: const Text('Find facility'),
+              child: Text(l10n.findFacility),
             ),
           ),
         ],

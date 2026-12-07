@@ -2,28 +2,29 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/l10n/l10n.dart';
 import '../../core/theme.dart';
 import '../../models/user.dart';
 import '../../providers/auth_providers.dart';
 import '../../widgets/common.dart';
+import '../../widgets/language_selector.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
   Future<void> _confirmLogout(BuildContext context, WidgetRef ref) async {
     final DsTokens ds = context.ds;
+    final AppStrings l10n = ref.read(stringsProvider);
     final bool? confirmed = await showDialog<bool>(
       context: context,
       builder: (BuildContext dialogContext) {
         return AlertDialog(
-          title: const Text('Sign out?'),
-          content: const Text(
-            'You will need your email and password to sign in again.',
-          ),
+          title: Text(l10n.signOutConfirmTitle),
+          content: Text(l10n.signOutConfirmMessage),
           actions: <Widget>[
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Cancel'),
+              child: Text(l10n.cancel),
             ),
             FilledButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
@@ -31,7 +32,7 @@ class ProfileScreen extends ConsumerWidget {
                 backgroundColor: ds.danger,
                 foregroundColor: Colors.white,
               ),
-              child: const Text('Sign out'),
+              child: Text(l10n.signOut),
             ),
           ],
         );
@@ -46,21 +47,21 @@ class ProfileScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final ThemeData theme = Theme.of(context);
     final DsTokens ds = context.ds;
+    final AppStrings l10n = ref.watch(stringsProvider);
     final AuthState auth = ref.watch(authControllerProvider);
     final User? user = auth.user;
     final ThemeMode themeMode = ref.watch(themeModeProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Profile')),
+      appBar: AppBar(title: Text(l10n.profileTitle)),
       body: user == null
-          ? const Center(child: Text('Not signed in.'))
+          ? Center(child: Text(l10n.notSignedIn))
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 6, 16, 32),
               children: <Widget>[
                 if (auth.isOffline) ...<Widget>[
-                  const InlineMessage(
-                    message:
-                        'You are offline. Your saved profile is shown below.',
+                  InlineMessage(
+                    message: l10n.offlineBannerProfile,
                     icon: Icons.wifi_off_rounded,
                     tone: InlineTone.warning,
                   ),
@@ -123,7 +124,7 @@ class ProfileScreen extends ConsumerWidget {
                                   ),
                                   child: Text(
                                     user.roles.isEmpty
-                                        ? 'Student'
+                                        ? l10n.defaultRoleStudent
                                         : user.roles.join(', '),
                                     style: theme.textTheme.labelSmall?.copyWith(
                                       color: ds.accentText,
@@ -140,7 +141,7 @@ class ProfileScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 12),
                 SectionCard(
-                  title: 'Appearance',
+                  title: l10n.appearanceTitle,
                   child: Container(
                     padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(
@@ -151,7 +152,8 @@ class ProfileScreen extends ConsumerWidget {
                     child: Row(
                       children: <Widget>[
                         _ThemeOption(
-                          label: 'Auto',
+                          label: l10n.themeAuto,
+                          a11yLabel: l10n.themeOptionA11y(l10n.themeAuto),
                           icon: Icons.brightness_auto_outlined,
                           selected: themeMode == ThemeMode.system,
                           onTap: () => ref
@@ -159,7 +161,8 @@ class ProfileScreen extends ConsumerWidget {
                               .state = ThemeMode.system,
                         ),
                         _ThemeOption(
-                          label: 'Light',
+                          label: l10n.themeLight,
+                          a11yLabel: l10n.themeOptionA11y(l10n.themeLight),
                           icon: Icons.light_mode_outlined,
                           selected: themeMode == ThemeMode.light,
                           onTap: () => ref
@@ -167,7 +170,8 @@ class ProfileScreen extends ConsumerWidget {
                               .state = ThemeMode.light,
                         ),
                         _ThemeOption(
-                          label: 'Dark',
+                          label: l10n.themeDark,
+                          a11yLabel: l10n.themeOptionA11y(l10n.themeDark),
                           icon: Icons.dark_mode_outlined,
                           selected: themeMode == ThemeMode.dark,
                           onTap: () => ref
@@ -180,26 +184,31 @@ class ProfileScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 12),
                 SectionCard(
-                  title: 'University',
+                  title: l10n.languageSectionTitle,
+                  child: const LanguageSelector(),
+                ),
+                const SizedBox(height: 12),
+                SectionCard(
+                  title: l10n.universityTitle,
                   child: Column(
                     children: <Widget>[
                       _ProfileRow(
                         icon: Icons.account_balance_outlined,
-                        label: 'University',
+                        label: l10n.universityTitle,
                         value: user.university.name,
                       ),
                       const SizedBox(height: 14),
                       _ProfileRow(
                         icon: Icons.badge_outlined,
-                        label: 'Code',
+                        label: l10n.codeLabel,
                         value: user.university.code,
                       ),
                       const SizedBox(height: 14),
                       _ProfileRow(
                         icon: Icons.verified_user_outlined,
-                        label: 'Role',
+                        label: l10n.roleLabel,
                         value: user.roles.isEmpty
-                            ? 'Student'
+                            ? l10n.defaultRoleStudent
                             : user.roles.join(', '),
                       ),
                     ],
@@ -207,13 +216,13 @@ class ProfileScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 12),
                 SectionCard(
-                  title: 'Security & account',
+                  title: l10n.securityAccountTitle,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       _ProfileRow(
                         icon: Icons.mail_outline_rounded,
-                        label: 'Email',
+                        label: l10n.emailLabel,
                         value: user.email,
                       ),
                       const SizedBox(height: 16),
@@ -222,7 +231,7 @@ class ProfileScreen extends ConsumerWidget {
                         child: OutlinedButton.icon(
                           onPressed: () => context.go('/change-password'),
                           icon: const Icon(Icons.lock_outline_rounded),
-                          label: const Text('Change password'),
+                          label: Text(l10n.changePasswordTitle),
                         ),
                       ),
                     ],
@@ -239,13 +248,13 @@ class ProfileScreen extends ConsumerWidget {
                       side: BorderSide(color: ds.danger.withValues(alpha: 0.35)),
                     ),
                     icon: const Icon(Icons.logout_rounded),
-                    label: const Text('Sign out'),
+                    label: Text(l10n.signOut),
                   ),
                 ),
                 const SizedBox(height: 20),
                 Center(
                   child: Text(
-                    'UniFix 1.0.0',
+                    l10n.appVersionFooter,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: ds.textTertiary,
                     ),
@@ -260,12 +269,14 @@ class ProfileScreen extends ConsumerWidget {
 class _ThemeOption extends StatelessWidget {
   const _ThemeOption({
     required this.label,
+    required this.a11yLabel,
     required this.icon,
     required this.selected,
     required this.onTap,
   });
 
   final String label;
+  final String a11yLabel;
   final IconData icon;
   final bool selected;
   final VoidCallback onTap;
@@ -278,7 +289,7 @@ class _ThemeOption extends StatelessWidget {
       child: Semantics(
         button: true,
         selected: selected,
-        label: '$label theme',
+        label: a11yLabel,
         child: InkWell(
           borderRadius: BorderRadius.circular(ds.radiusSm + 2),
           onTap: onTap,

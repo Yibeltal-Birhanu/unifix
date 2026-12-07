@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/l10n/l10n.dart';
 import '../../core/theme.dart';
-import '../../core/utils/formatters.dart';
 import '../../models/report.dart';
 import '../../models/user.dart';
 import '../../providers/auth_providers.dart';
@@ -28,6 +28,7 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final ThemeData theme = Theme.of(context);
     final DsTokens ds = context.ds;
+    final AppStrings l10n = ref.watch(stringsProvider);
     final AuthState auth = ref.watch(authControllerProvider);
     final User? user = auth.user;
     final AsyncValue<HomeSummary> summary = ref.watch(homeSummaryProvider);
@@ -35,8 +36,7 @@ class HomeScreen extends ConsumerWidget {
         ref.watch(feedbackPendingProvider);
 
     final String universityCode = user?.university.code ?? '';
-    final String eyebrow =
-        universityCode.isEmpty ? 'UNIFIX CAMPUS' : 'UNIFIX · $universityCode';
+    final String eyebrow = l10n.homeEyebrow(universityCode);
 
     return Scaffold(
       body: SafeArea(
@@ -75,12 +75,15 @@ class HomeScreen extends ConsumerWidget {
                         ),
                         const SizedBox(height: 10),
                         Text(
-                          '${greetingForHour(DateTime.now().hour)}, ${user?.firstName ?? 'there'}',
+                          l10n.homeGreeting(
+                            DateTime.now().hour,
+                            user?.firstName,
+                          ),
                           style: theme.textTheme.headlineSmall,
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'Report a campus issue or track active repairs.',
+                          l10n.homeSubtitle,
                           style: theme.textTheme.bodyMedium?.copyWith(
                             color: ds.textSecondary,
                           ),
@@ -96,7 +99,7 @@ class HomeScreen extends ConsumerWidget {
                       const SizedBox(width: 8),
                       Semantics(
                         button: true,
-                        label: 'Open profile',
+                        label: l10n.openProfileA11y,
                         child: InkWell(
                           customBorder: const CircleBorder(),
                           onTap: () => context.go('/profile'),
@@ -126,9 +129,8 @@ class HomeScreen extends ConsumerWidget {
               ),
               if (auth.isOffline) ...<Widget>[
                 const SizedBox(height: 16),
-                const InlineMessage(
-                  message:
-                      'You are offline. Showing the details saved on this device.',
+                InlineMessage(
+                  message: l10n.offlineBannerHome,
                   icon: Icons.wifi_off_rounded,
                   tone: InlineTone.warning,
                 ),
@@ -141,6 +143,7 @@ class HomeScreen extends ConsumerWidget {
                           padding: const EdgeInsets.only(top: 16),
                           child: _FeedbackPrompt(
                             count: pending.length,
+                            l10n: l10n,
                             onTap: () {
                               if (pending.length == 1) {
                                 context.push('/reports/${pending.first.id}');
@@ -157,9 +160,12 @@ class HomeScreen extends ConsumerWidget {
                       const SizedBox.shrink(),
                 ),
               const SizedBox(height: 20),
-              _ScanHeroCard(onTap: () => context.go('/scan')),
+              _ScanHeroCard(l10n: l10n, onTap: () => context.go('/scan')),
               const SizedBox(height: 10),
-              _ManualReportRow(onTap: () => context.push('/report/new')),
+              _ManualReportRow(
+                l10n: l10n,
+                onTap: () => context.push('/report/new'),
+              ),
               const SizedBox(height: 28),
               summary.when(
                 loading: () => const _HomeSkeleton(),
@@ -171,29 +177,29 @@ class HomeScreen extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text(
-                      'Overview',
+                      l10n.homeOverview,
                       style: theme.textTheme.titleMedium,
                     ),
                     const SizedBox(height: 12),
-                    _AsymmetricStatsGrid(summary: data),
+                    _AsymmetricStatsGrid(summary: data, l10n: l10n),
                     const SizedBox(height: 28),
                     Row(
                       children: <Widget>[
                         Expanded(
                           child: Text(
-                            'Recent activity',
+                            l10n.homeRecentActivity,
                             style: theme.textTheme.titleMedium,
                           ),
                         ),
                         TextButton(
                           onPressed: () => context.go('/reports'),
-                          child: const Text('View all'),
+                          child: Text(l10n.viewAll),
                         ),
                       ],
                     ),
                     const SizedBox(height: 6),
                     if (data.recent.isEmpty)
-                      const _NoReportsYet()
+                      _NoReportsYet(l10n: l10n)
                     else
                       Column(
                         children: <Widget>[
@@ -223,9 +229,14 @@ class HomeScreen extends ConsumerWidget {
 }
 
 class _FeedbackPrompt extends StatelessWidget {
-  const _FeedbackPrompt({required this.count, required this.onTap});
+  const _FeedbackPrompt({
+    required this.count,
+    required this.l10n,
+    required this.onTap,
+  });
 
   final int count;
+  final AppStrings l10n;
   final VoidCallback onTap;
 
   @override
@@ -268,7 +279,7 @@ class _FeedbackPrompt extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       Text(
-                        'Is your problem solved?',
+                        l10n.isYourProblemSolved,
                         style: theme.textTheme.titleSmall?.copyWith(
                           color: ds.accentText,
                           fontWeight: FontWeight.w700,
@@ -276,9 +287,7 @@ class _FeedbackPrompt extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        count == 1
-                            ? 'One approved fix is waiting for your rating.'
-                            : '$count approved fixes are waiting for your rating.',
+                        l10n.pendingFeedbackPrompt(count),
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: ds.textSecondary,
                         ),
@@ -300,8 +309,9 @@ class _FeedbackPrompt extends StatelessWidget {
 }
 
 class _ScanHeroCard extends StatelessWidget {
-  const _ScanHeroCard({required this.onTap});
+  const _ScanHeroCard({required this.l10n, required this.onTap});
 
+  final AppStrings l10n;
   final VoidCallback onTap;
 
   @override
@@ -348,9 +358,9 @@ class _ScanHeroCard extends StatelessWidget {
                             color: Colors.white.withValues(alpha: 0.16),
                             borderRadius: BorderRadius.circular(ds.radiusFull),
                           ),
-                          child: const Text(
-                            'Fastest way to report',
-                            style: TextStyle(
+                          child: Text(
+                            l10n.homeScanEyebrow,
+                            style: const TextStyle(
                               color: Color(0xFFCCFBF1),
                               fontSize: 11.5,
                               fontWeight: FontWeight.w700,
@@ -359,9 +369,9 @@ class _ScanHeroCard extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 12),
-                        const Text(
-                          'Scan room QR code',
-                          style: TextStyle(
+                        Text(
+                          l10n.homeScanTitle,
+                          style: const TextStyle(
                             color: Colors.white,
                             fontSize: 21,
                             fontWeight: FontWeight.w800,
@@ -370,9 +380,9 @@ class _ScanHeroCard extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 5),
-                        const Text(
-                          'Point your camera at the door label to auto-fill the room.',
-                          style: TextStyle(
+                        Text(
+                          l10n.homeScanSubtitle,
+                          style: const TextStyle(
                             color: Color(0xFFCCFBF1),
                             fontSize: 14,
                             height: 1.4,
@@ -409,8 +419,9 @@ class _ScanHeroCard extends StatelessWidget {
 }
 
 class _ManualReportRow extends StatelessWidget {
-  const _ManualReportRow({required this.onTap});
+  const _ManualReportRow({required this.l10n, required this.onTap});
 
+  final AppStrings l10n;
   final VoidCallback onTap;
 
   @override
@@ -446,14 +457,14 @@ class _ManualReportRow extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       Text(
-                        'Report without QR code',
+                        l10n.homeManualTitle,
                         style: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w700,
                         ),
                       ),
                       const SizedBox(height: 1),
                       Text(
-                        'Select a building and room manually',
+                        l10n.homeManualSubtitle,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: ds.textSecondary,
                           fontSize: 13,
@@ -479,9 +490,10 @@ class _ManualReportRow extends StatelessWidget {
 /// Asymmetric bento overview: one leading metric (Open) paired with two
 /// compact stacked totals so the eye has an immediate focal anchor.
 class _AsymmetricStatsGrid extends StatelessWidget {
-  const _AsymmetricStatsGrid({required this.summary});
+  const _AsymmetricStatsGrid({required this.summary, required this.l10n});
 
   final HomeSummary summary;
+  final AppStrings l10n;
 
   @override
   Widget build(BuildContext context) {
@@ -493,8 +505,8 @@ class _AsymmetricStatsGrid extends StatelessWidget {
           Expanded(
             flex: 11,
             child: _LeadStatCard(
-              label: 'Open reports',
-              caption: 'Active with maintenance',
+              label: l10n.openReportsStat,
+              caption: l10n.activeWithMaintenance,
               value: summary.open?.toString() ?? '-',
               icon: Icons.pending_actions_rounded,
               color: ds.warning,
@@ -508,7 +520,7 @@ class _AsymmetricStatsGrid extends StatelessWidget {
               children: <Widget>[
                 Expanded(
                   child: _CompactStatTile(
-                    label: 'Resolved',
+                    label: l10n.resolvedLabel,
                     value: summary.resolved?.toString() ?? '-',
                     icon: Icons.check_circle_outline_rounded,
                     color: ds.success,
@@ -518,7 +530,7 @@ class _AsymmetricStatsGrid extends StatelessWidget {
                 const SizedBox(height: 10),
                 Expanded(
                   child: _CompactStatTile(
-                    label: 'Total',
+                    label: l10n.totalLabel,
                     value: '${summary.total}',
                     icon: Icons.receipt_long_outlined,
                     color: ds.accentText,
@@ -776,7 +788,9 @@ class _HomeSkeleton extends StatelessWidget {
 }
 
 class _NoReportsYet extends StatelessWidget {
-  const _NoReportsYet();
+  const _NoReportsYet({required this.l10n});
+
+  final AppStrings l10n;
 
   @override
   Widget build(BuildContext context) {
@@ -807,14 +821,14 @@ class _NoReportsYet extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Text(
-                    'No reports yet',
+                    l10n.noReportsYetTitle,
                     style: Theme.of(context).textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w700,
                         ),
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Scan the QR code on a room or building label to report your first problem.',
+                    l10n.noReportsYetHomeMsg,
                     style: Theme.of(context)
                         .textTheme
                         .bodySmall
@@ -838,11 +852,12 @@ class _AlertsBell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final DsTokens ds = context.ds;
+    final AppStrings l10n = ref.watch(stringsProvider);
     final int unread = ref.watch(unreadBadgeProvider).valueOrNull ?? 0;
 
     return Semantics(
       button: true,
-      label: unread > 0 ? 'Alerts, $unread unread' : 'Alerts',
+      label: l10n.alertsBellA11y(unread),
       child: Material(
         color: ds.surfaceCard,
         shape: CircleBorder(side: BorderSide(color: ds.borderDefault)),

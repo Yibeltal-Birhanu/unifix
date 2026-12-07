@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'core/l10n/l10n.dart';
 import 'core/router.dart';
 import 'core/theme.dart';
 
@@ -61,8 +62,9 @@ class _UniFixAppState extends ConsumerState<UniFixApp> {
   Widget build(BuildContext context) {
     final GoRouter router = ref.watch(routerProvider);
     final ThemeMode themeMode = ref.watch(themeModeProvider);
+    final AppStrings l10n = ref.watch(stringsProvider);
     return MaterialApp.router(
-      title: 'UniFix',
+      title: l10n.appName,
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(),
       darkTheme: buildDarkAppTheme(),

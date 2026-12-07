@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/l10n/l10n.dart';
 import '../../core/theme.dart';
 import '../../models/report.dart';
 import '../../providers/report_providers.dart';
@@ -24,20 +25,21 @@ class ReportsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final ThemeData theme = Theme.of(context);
     final DsTokens ds = context.ds;
+    final AppStrings l10n = ref.watch(stringsProvider);
     final ReportFilter filter = ref.watch(reportFilterProvider);
     final AsyncValue<ReportPage> reports = ref.watch(reportsProvider);
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('My reports'),
+        title: Text(l10n.myReportsTitle),
         actions: <Widget>[
           IconButton(
-            tooltip: 'New report',
+            tooltip: l10n.newReportTooltip,
             onPressed: () => context.push('/report/new'),
             icon: const Icon(Icons.add_rounded),
           ),
           IconButton(
-            tooltip: 'Refresh',
+            tooltip: l10n.refresh,
             onPressed: () => _refresh(ref),
             icon: const Icon(Icons.refresh_rounded),
           ),
@@ -60,7 +62,7 @@ class ReportsScreen extends ConsumerWidget {
                   for (final ReportFilter option in ReportFilter.values)
                     Expanded(
                       child: _FilterTab(
-                        label: option.label,
+                        label: l10n.reportFilterLabel(option.name),
                         selected: filter == option,
                         onTap: () {
                           ref.read(reportFilterProvider.notifier).state =
@@ -88,7 +90,7 @@ class ReportsScreen extends ConsumerWidget {
                           children: <Widget>[
                             SizedBox(
                               height: 380,
-                              child: _emptyState(context, filter),
+                              child: _emptyState(context, filter, l10n),
                             ),
                           ],
                         )
@@ -106,7 +108,7 @@ class ReportsScreen extends ConsumerWidget {
                                 child: Row(
                                   children: <Widget>[
                                     Text(
-                                      '${page.total} ${page.total == 1 ? 'report' : 'reports'}',
+                                      l10n.reportCount(page.total),
                                       style:
                                           theme.textTheme.labelMedium?.copyWith(
                                         color: ds.textSecondary,
@@ -118,7 +120,7 @@ class ReportsScreen extends ConsumerWidget {
                                     if (filter != ReportFilter.all) ...<Widget>[
                                       const SizedBox(width: 6),
                                       Text(
-                                        '(${filter.label})',
+                                        '(${l10n.reportFilterLabel(filter.name)})',
                                         style: theme.textTheme.bodySmall
                                             ?.copyWith(
                                           color: ds.textTertiary,
@@ -152,38 +154,40 @@ class ReportsScreen extends ConsumerWidget {
     );
   }
 
-  Widget _emptyState(BuildContext context, ReportFilter filter) {
+  Widget _emptyState(
+    BuildContext context,
+    ReportFilter filter,
+    AppStrings l10n,
+  ) {
     switch (filter) {
       case ReportFilter.all:
         return EmptyState(
           icon: Icons.receipt_long_outlined,
-          title: 'No reports yet',
-          message:
-              'Scan a QR code on a room or building label to report your first problem.',
+          title: l10n.noReportsYetTitle,
+          message: l10n.noReportsYetReportsMsg,
           action: FilledButton.icon(
             onPressed: () => context.go('/scan'),
             icon: const Icon(Icons.qr_code_scanner_rounded),
-            label: const Text('Scan QR code'),
+            label: Text(l10n.scanTitle),
           ),
         );
       case ReportFilter.open:
-        return const EmptyState(
+        return EmptyState(
           icon: Icons.task_alt_rounded,
-          title: 'No open reports',
-          message: 'Everything you reported is resolved.',
+          title: l10n.noOpenReportsTitle,
+          message: l10n.noOpenReportsMsg,
         );
       case ReportFilter.resolved:
-        return const EmptyState(
+        return EmptyState(
           icon: Icons.history_rounded,
-          title: 'Nothing resolved yet',
-          message:
-              'Reports appear here once the maintenance office has fixed and verified them.',
+          title: l10n.nothingResolvedTitle,
+          message: l10n.nothingResolvedMsg,
         );
     }
   }
 }
 
-class _FilterTab extends StatelessWidget {
+class _FilterTab extends ConsumerWidget {
   const _FilterTab({
     required this.label,
     required this.selected,
@@ -195,14 +199,15 @@ class _FilterTab extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AppStrings l10n = ref.watch(stringsProvider);
     final DsTokens ds = context.ds;
     final bool disableAnimations = MediaQuery.of(context).disableAnimations;
 
     return Semantics(
       selected: selected,
       button: true,
-      label: '$label filter',
+      label: l10n.filterA11y(label),
       child: InkWell(
         borderRadius: BorderRadius.circular(ds.radiusSm + 2),
         onTap: onTap,

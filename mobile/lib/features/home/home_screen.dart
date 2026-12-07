@@ -32,8 +32,9 @@ class HomeScreen extends ConsumerWidget {
     final AuthState auth = ref.watch(authControllerProvider);
     final User? user = auth.user;
     final AsyncValue<HomeSummary> summary = ref.watch(homeSummaryProvider);
-    final AsyncValue<List<ReportSummary>> pendingFeedback =
-        ref.watch(feedbackPendingProvider);
+    final AsyncValue<List<ReportSummary>> pendingFeedback = ref.watch(
+      feedbackPendingProvider,
+    );
 
     final String universityCode = user?.university.code ?? '';
     final String eyebrow = l10n.homeEyebrow(universityCode);
@@ -176,10 +177,7 @@ class HomeScreen extends ConsumerWidget {
                 data: (HomeSummary data) => Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text(
-                      l10n.homeOverview,
-                      style: theme.textTheme.titleMedium,
-                    ),
+                    Text(l10n.homeOverview, style: theme.textTheme.titleMedium),
                     const SizedBox(height: 12),
                     _AsymmetricStatsGrid(summary: data, l10n: l10n),
                     const SizedBox(height: 28),
@@ -203,13 +201,18 @@ class HomeScreen extends ConsumerWidget {
                     else
                       Column(
                         children: <Widget>[
-                          for (int i = 0; i < data.recent.length; i++) ...<Widget>[
+                          for (
+                            int i = 0;
+                            i < data.recent.length;
+                            i++
+                          ) ...<Widget>[
                             DsEntrance(
                               delay: Duration(milliseconds: i * 45),
                               child: ReportTile(
                                 report: data.recent[i],
-                                onTap: () => context
-                                    .push('/reports/${data.recent[i].id}'),
+                                onTap: () => context.push(
+                                  '/reports/${data.recent[i].id}',
+                                ),
                               ),
                             ),
                             if (i != data.recent.length - 1)
@@ -295,10 +298,7 @@ class _FeedbackPrompt extends StatelessWidget {
                     ],
                   ),
                 ),
-                Icon(
-                  Icons.chevron_right_rounded,
-                  color: ds.accentText,
-                ),
+                Icon(Icons.chevron_right_rounded, color: ds.accentText),
               ],
             ),
           ),
@@ -823,16 +823,15 @@ class _NoReportsYet extends StatelessWidget {
                   Text(
                     l10n.noReportsYetTitle,
                     style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     l10n.noReportsYetHomeMsg,
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodySmall
-                        ?.copyWith(color: ds.textSecondary),
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodySmall?.copyWith(color: ds.textSecondary),
                   ),
                 ],
               ),

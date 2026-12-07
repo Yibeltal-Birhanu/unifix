@@ -123,10 +123,7 @@ class _DsEntranceState extends State<DsEntrance>
     if (MediaQuery.of(context).disableAnimations) return widget.child;
     return FadeTransition(
       opacity: _opacity,
-      child: SlideTransition(
-        position: _offset,
-        child: widget.child,
-      ),
+      child: SlideTransition(position: _offset, child: widget.child),
     );
   }
 }
@@ -161,11 +158,7 @@ class StatusBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Icon(
-            statusIconFor(status),
-            size: large ? 16 : 13.5,
-            color: fg,
-          ),
+          Icon(statusIconFor(status), size: large ? 16 : 13.5, color: fg),
           SizedBox(width: large ? 6 : 5),
           L10nConsumer(
             builder: (BuildContext context, AppStrings l10n) {
@@ -293,12 +286,9 @@ class EmptyState extends StatelessWidget {
   }
 }
 
-String messageForError(
-  Object error, {
-  String fallback = 'Something went wrong. Please try again.',
-}) {
+String messageForError(Object error, {String? fallback}) {
   if (error is ApiException) return error.message;
-  return fallback;
+  return fallback ?? AppStrings.en.somethingWrongTryAgain;
 }
 
 class ApiErrorView extends StatelessWidget {
@@ -320,68 +310,79 @@ class ApiErrorView extends StatelessWidget {
     final DsTokens ds = context.ds;
     final bool offline =
         error is ApiException && (error as ApiException).isNetwork;
-    final String heading =
-        title ?? (offline ? 'You are offline' : 'Something went wrong');
-    final String message = messageForError(error);
 
-    if (compact) {
-      return InlineMessage(
-        message: message,
-        icon: offline ? Icons.wifi_off_rounded : Icons.error_outline_rounded,
-        tone: InlineTone.error,
-        actionLabel: onRetry == null ? null : 'Retry',
-        onAction: onRetry,
-      );
-    }
+    return L10nConsumer(
+      builder: (BuildContext context, AppStrings l10n) {
+        final String heading =
+            title ?? (offline ? l10n.offlineTitle : l10n.somethingWrongTitle);
+        final String message = messageForError(
+          error,
+          fallback: l10n.somethingWrongTryAgain,
+        );
 
-    return Center(
-      child: Padding(
-        padding: EdgeInsets.all(ds.space8),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 340),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Container(
-                width: 64,
-                height: 64,
-                decoration: BoxDecoration(
-                  color: offline ? ds.warningSoft : ds.dangerSoft,
-                  borderRadius: BorderRadius.circular(ds.radiusXl),
-                ),
-                child: Icon(
-                  offline ? Icons.wifi_off_rounded : Icons.error_outline_rounded,
-                  size: 30,
-                  color: offline ? ds.warning : ds.danger,
-                ),
+        if (compact) {
+          return InlineMessage(
+            message: message,
+            icon: offline
+                ? Icons.wifi_off_rounded
+                : Icons.error_outline_rounded,
+            tone: InlineTone.error,
+            actionLabel: onRetry == null ? null : l10n.retry,
+            onAction: onRetry,
+          );
+        }
+
+        return Center(
+          child: Padding(
+            padding: EdgeInsets.all(ds.space8),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 340),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Container(
+                    width: 64,
+                    height: 64,
+                    decoration: BoxDecoration(
+                      color: offline ? ds.warningSoft : ds.dangerSoft,
+                      borderRadius: BorderRadius.circular(ds.radiusXl),
+                    ),
+                    child: Icon(
+                      offline
+                          ? Icons.wifi_off_rounded
+                          : Icons.error_outline_rounded,
+                      size: 30,
+                      color: offline ? ds.warning : ds.danger,
+                    ),
+                  ),
+                  SizedBox(height: ds.space4),
+                  Text(
+                    heading,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  SizedBox(height: ds.space2),
+                  Text(
+                    message,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodyMedium?.copyWith(color: ds.textSecondary),
+                  ),
+                  if (onRetry != null) ...<Widget>[
+                    SizedBox(height: ds.space5),
+                    OutlinedButton.icon(
+                      onPressed: onRetry,
+                      icon: const Icon(Icons.refresh_rounded),
+                      label: Text(l10n.tryAgain),
+                    ),
+                  ],
+                ],
               ),
-              SizedBox(height: ds.space4),
-              Text(
-                heading,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              SizedBox(height: ds.space2),
-              Text(
-                message,
-                textAlign: TextAlign.center,
-                style: Theme.of(context)
-                    .textTheme
-                    .bodyMedium
-                    ?.copyWith(color: ds.textSecondary),
-              ),
-              if (onRetry != null) ...<Widget>[
-                SizedBox(height: ds.space5),
-                OutlinedButton.icon(
-                  onPressed: onRetry,
-                  icon: const Icon(Icons.refresh_rounded),
-                  label: const Text('Try again'),
-                ),
-              ],
-            ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
@@ -432,10 +433,10 @@ class InlineMessage extends StatelessWidget {
           Expanded(
             child: Text(
               message,
-              style: Theme.of(context)
-                  .textTheme
-                  .bodySmall
-                  ?.copyWith(color: ds.textPrimary, height: 1.45),
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: ds.textPrimary,
+                height: 1.45,
+              ),
             ),
           ),
           if (actionLabel != null && onAction != null)
@@ -483,9 +484,9 @@ class SectionCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       title!,
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                            color: ds.textPrimary,
-                          ),
+                      style: Theme.of(
+                        context,
+                      ).textTheme.titleSmall?.copyWith(color: ds.textPrimary),
                     ),
                   ),
                   ?trailing,
@@ -502,12 +503,7 @@ class SectionCard extends StatelessWidget {
 }
 
 class SkeletonBox extends StatelessWidget {
-  const SkeletonBox({
-    super.key,
-    this.width,
-    this.height = 14,
-    this.radius = 6,
-  });
+  const SkeletonBox({super.key, this.width, this.height = 14, this.radius = 6});
 
   final double? width;
   final double height;
@@ -583,10 +579,9 @@ class LabeledField extends StatelessWidget {
       children: <Widget>[
         Text(
           label,
-          style: Theme.of(context)
-              .textTheme
-              .labelMedium
-              ?.copyWith(color: ds.textPrimary),
+          style: Theme.of(
+            context,
+          ).textTheme.labelMedium?.copyWith(color: ds.textPrimary),
         ),
         const SizedBox(height: 8),
         child,

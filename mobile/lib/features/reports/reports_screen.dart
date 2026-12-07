@@ -98,9 +98,8 @@ class ReportsScreen extends ConsumerWidget {
                           physics: const AlwaysScrollableScrollPhysics(),
                           padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
                           itemCount: page.items.length + 1,
-                          separatorBuilder:
-                              (BuildContext context, int index) =>
-                                  const SizedBox(height: 10),
+                          separatorBuilder: (BuildContext context, int index) =>
+                              const SizedBox(height: 10),
                           itemBuilder: (BuildContext context, int index) {
                             if (index == 0) {
                               return Padding(
@@ -109,13 +108,13 @@ class ReportsScreen extends ConsumerWidget {
                                   children: <Widget>[
                                     Text(
                                       l10n.reportCount(page.total),
-                                      style:
-                                          theme.textTheme.labelMedium?.copyWith(
-                                        color: ds.textSecondary,
-                                        fontFeatures: const <FontFeature>[
-                                          FontFeature.tabularFigures(),
-                                        ],
-                                      ),
+                                      style: theme.textTheme.labelMedium
+                                          ?.copyWith(
+                                            color: ds.textSecondary,
+                                            fontFeatures: const <FontFeature>[
+                                              FontFeature.tabularFigures(),
+                                            ],
+                                          ),
                                     ),
                                     if (filter != ReportFilter.all) ...<Widget>[
                                       const SizedBox(width: 6),
@@ -123,9 +122,9 @@ class ReportsScreen extends ConsumerWidget {
                                         '(${l10n.reportFilterLabel(filter.name)})',
                                         style: theme.textTheme.bodySmall
                                             ?.copyWith(
-                                          color: ds.textTertiary,
-                                          fontSize: 13,
-                                        ),
+                                              color: ds.textTertiary,
+                                              fontSize: 13,
+                                            ),
                                       ),
                                     ],
                                   ],

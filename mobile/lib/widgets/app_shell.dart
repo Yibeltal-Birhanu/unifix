@@ -89,10 +89,10 @@ class AppShell extends ConsumerWidget {
     final DsTokens ds = context.ds;
     final AppStrings l10n = ref.watch(stringsProvider);
     final AuthState auth = ref.watch(authControllerProvider);
-    final bool isTechnician =
-        auth.user?.roles.contains('Technician') ?? false;
-    final List<_NavTarget> targets =
-        isTechnician ? _technicianNav : _studentNav;
+    final bool isTechnician = auth.user?.roles.contains('Technician') ?? false;
+    final List<_NavTarget> targets = isTechnician
+        ? _technicianNav
+        : _studentNav;
 
     return Scaffold(
       body: navigationShell,

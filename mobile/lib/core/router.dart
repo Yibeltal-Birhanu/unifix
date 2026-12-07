@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/l10n/l10n.dart';
 import '../features/alerts/alerts_screen.dart';
 import '../features/auth/login_screen.dart';
 import '../features/auth/password_screens.dart';
@@ -46,7 +47,10 @@ bool _isTechnicianOnlyLocation(String location) {
 
 class _RouterRefreshNotifier extends ChangeNotifier {
   _RouterRefreshNotifier(Ref ref) {
-    ref.listen<AuthState>(authControllerProvider, (AuthState? previous, AuthState next) {
+    ref.listen<AuthState>(authControllerProvider, (
+      AuthState? previous,
+      AuthState next,
+    ) {
       notifyListeners();
     });
   }
@@ -99,15 +103,18 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
     navigatorKey: _rootNavigatorKey,
     initialLocation: '/splash',
     refreshListenable: notifier,
-    redirect: (BuildContext context, GoRouterState state) => notifier.redirect(ref, state),
+    redirect: (BuildContext context, GoRouterState state) =>
+        notifier.redirect(ref, state),
     routes: <RouteBase>[
       GoRoute(
         path: '/splash',
-        builder: (BuildContext context, GoRouterState state) => const SplashScreen(),
+        builder: (BuildContext context, GoRouterState state) =>
+            const SplashScreen(),
       ),
       GoRoute(
         path: '/login',
-        builder: (BuildContext context, GoRouterState state) => const LoginScreen(),
+        builder: (BuildContext context, GoRouterState state) =>
+            const LoginScreen(),
       ),
       GoRoute(
         path: '/forgot-password',
@@ -116,9 +123,10 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
       ),
       GoRoute(
         path: '/reset-password',
-        builder: (BuildContext context, GoRouterState state) => ResetPasswordScreen(
-          initialToken: state.uri.queryParameters['token'],
-        ),
+        builder: (BuildContext context, GoRouterState state) =>
+            ResetPasswordScreen(
+              initialToken: state.uri.queryParameters['token'],
+            ),
       ),
       GoRoute(
         path: '/change-password',
@@ -126,19 +134,21 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
             const ChangePasswordScreen(),
       ),
       StatefulShellRoute.indexedStack(
-        builder: (
-          BuildContext context,
-          GoRouterState state,
-          StatefulNavigationShell navigationShell,
-        ) {
-          return AppShell(navigationShell: navigationShell);
-        },
+        builder:
+            (
+              BuildContext context,
+              GoRouterState state,
+              StatefulNavigationShell navigationShell,
+            ) {
+              return AppShell(navigationShell: navigationShell);
+            },
         branches: <StatefulShellBranch>[
           StatefulShellBranch(
             routes: <RouteBase>[
               GoRoute(
                 path: '/home',
-                builder: (BuildContext context, GoRouterState state) => const HomeScreen(),
+                builder: (BuildContext context, GoRouterState state) =>
+                    const HomeScreen(),
               ),
             ],
           ),
@@ -146,7 +156,8 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
             routes: <RouteBase>[
               GoRoute(
                 path: '/reports',
-                builder: (BuildContext context, GoRouterState state) => const ReportsScreen(),
+                builder: (BuildContext context, GoRouterState state) =>
+                    const ReportsScreen(),
               ),
             ],
           ),
@@ -154,7 +165,8 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
             routes: <RouteBase>[
               GoRoute(
                 path: '/scan',
-                builder: (BuildContext context, GoRouterState state) => const ScanScreen(),
+                builder: (BuildContext context, GoRouterState state) =>
+                    const ScanScreen(),
               ),
             ],
           ),
@@ -162,7 +174,8 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
             routes: <RouteBase>[
               GoRoute(
                 path: '/alerts',
-                builder: (BuildContext context, GoRouterState state) => const AlertsScreen(),
+                builder: (BuildContext context, GoRouterState state) =>
+                    const AlertsScreen(),
               ),
             ],
           ),
@@ -170,7 +183,8 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
             routes: <RouteBase>[
               GoRoute(
                 path: '/profile',
-                builder: (BuildContext context, GoRouterState state) => const ProfileScreen(),
+                builder: (BuildContext context, GoRouterState state) =>
+                    const ProfileScreen(),
               ),
             ],
           ),
@@ -211,25 +225,29 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
       GoRoute(
         path: '/unsupported',
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (BuildContext context, GoRouterState state) => const Scaffold(
-          body: Center(
-            child: Padding(
-              padding: EdgeInsets.all(32),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Icon(Icons.admin_panel_settings_outlined, size: 44),
-                  SizedBox(height: 16),
-                  Text('Use the web dashboard'),
-                  SizedBox(height: 8),
-                  Text(
-                    'Administrators manage UniFix from the web dashboard.',
-                    textAlign: TextAlign.center,
+        builder: (BuildContext context, GoRouterState state) => L10nConsumer(
+          builder: (BuildContext context, AppStrings l10n) {
+            return Scaffold(
+              body: Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(32),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      const Icon(Icons.admin_panel_settings_outlined, size: 44),
+                      const SizedBox(height: 16),
+                      Text(l10n.useWebDashboardTitle),
+                      const SizedBox(height: 8),
+                      Text(
+                        l10n.useWebDashboardMessage,
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
-            ),
-          ),
+            );
+          },
         ),
       ),
       GoRoute(
@@ -248,28 +266,32 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
       ),
     ],
     errorBuilder: (BuildContext context, GoRouterState state) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Page not found')),
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(32),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                const Icon(Icons.explore_off_outlined, size: 44),
-                const SizedBox(height: 16),
-                const Text('That page does not exist.'),
-                const SizedBox(height: 20),
-                OutlinedButton(
-                  onPressed: () => context.go(
+      return L10nConsumer(
+        builder: (BuildContext context, AppStrings l10n) {
+          return Scaffold(
+            appBar: AppBar(title: Text(l10n.pageNotFoundTitle)),
+            body: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(32),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    const Icon(Icons.explore_off_outlined, size: 44),
+                    const SizedBox(height: 16),
+                    Text(l10n.pageNotFoundMessage),
+                    const SizedBox(height: 20),
+                    OutlinedButton(
+                      onPressed: () => context.go(
                         homeLocationFor(ref.read(authControllerProvider)),
                       ),
-                  child: const Text('Go to home'),
+                      child: Text(l10n.goToHome),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
-          ),
-        ),
+          );
+        },
       );
     },
   );

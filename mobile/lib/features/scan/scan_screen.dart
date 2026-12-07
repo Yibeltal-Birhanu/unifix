@@ -170,11 +170,9 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
     } catch (_) {
       if (!mounted) return;
       final AppStrings l10n = ref.read(stringsProvider);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(l10n.torchUnavailable),
-        ),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.torchUnavailable)));
     }
   }
 
@@ -271,8 +269,8 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                       onPressed: _busy
                           ? null
                           : () {
-                              final String value =
-                                  _webCodeController.text.trim();
+                              final String value = _webCodeController.text
+                                  .trim();
                               if (value.isEmpty) {
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
@@ -337,24 +335,25 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                       MobileScanner(
                         controller: _controller,
                         onDetect: _onDetect,
-                        errorBuilder: (
-                          BuildContext context,
-                          MobileScannerException error,
-                        ) {
-                          if (error.errorCode ==
-                              MobileScannerErrorCode.permissionDenied) {
-                            return _PermissionPanel(
-                              onRetry: _resumeScanner,
-                              onManual: _openManualEntry,
-                            );
-                          }
-                          return _ScanErrorPanel(
-                            title: l10n.cameraUnavailableTitle,
-                            message: l10n.cameraUnavailableMsg,
-                            onRetry: _resumeScanner,
-                            onManual: _openManualEntry,
-                          );
-                        },
+                        errorBuilder:
+                            (
+                              BuildContext context,
+                              MobileScannerException error,
+                            ) {
+                              if (error.errorCode ==
+                                  MobileScannerErrorCode.permissionDenied) {
+                                return _PermissionPanel(
+                                  onRetry: _resumeScanner,
+                                  onManual: _openManualEntry,
+                                );
+                              }
+                              return _ScanErrorPanel(
+                                title: l10n.cameraUnavailableTitle,
+                                message: l10n.cameraUnavailableMsg,
+                                onRetry: _resumeScanner,
+                                onManual: _openManualEntry,
+                              );
+                            },
                       ),
                     if (showCamera) ...<Widget>[
                       IgnorePointer(
@@ -382,8 +381,9 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                             ),
                             decoration: BoxDecoration(
                               color: Colors.black.withValues(alpha: 0.6),
-                              borderRadius:
-                                  BorderRadius.circular(ds.radiusFull),
+                              borderRadius: BorderRadius.circular(
+                                ds.radiusFull,
+                              ),
                               border: Border.all(
                                 color: Colors.white.withValues(alpha: 0.14),
                               ),
@@ -405,31 +405,33 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                           right: 12,
                           child: ValueListenableBuilder<MobileScannerState>(
                             valueListenable: _controller!,
-                            builder: (
-                              BuildContext context,
-                              MobileScannerState state,
-                              Widget? child,
-                            ) {
-                              final bool on = state.torchState == TorchState.on;
-                              return Material(
-                                color: on
-                                    ? ds.actionPrimary
-                                    : Colors.black.withValues(alpha: 0.55),
-                                shape: const CircleBorder(),
-                                child: IconButton(
-                                  tooltip: on
-                                      ? l10n.turnTorchOff
-                                      : l10n.turnTorchOn,
-                                  onPressed: _toggleTorch,
-                                  icon: Icon(
-                                    on
-                                        ? Icons.flashlight_on_rounded
-                                        : Icons.flashlight_off_rounded,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                              );
-                            },
+                            builder:
+                                (
+                                  BuildContext context,
+                                  MobileScannerState state,
+                                  Widget? child,
+                                ) {
+                                  final bool on =
+                                      state.torchState == TorchState.on;
+                                  return Material(
+                                    color: on
+                                        ? ds.actionPrimary
+                                        : Colors.black.withValues(alpha: 0.55),
+                                    shape: const CircleBorder(),
+                                    child: IconButton(
+                                      tooltip: on
+                                          ? l10n.turnTorchOff
+                                          : l10n.turnTorchOn,
+                                      onPressed: _toggleTorch,
+                                      icon: Icon(
+                                        on
+                                            ? Icons.flashlight_on_rounded
+                                            : Icons.flashlight_off_rounded,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  );
+                                },
                           ),
                         ),
                     ],
@@ -440,7 +442,9 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: <Widget>[
-                              const CircularProgressIndicator(color: Colors.white),
+                              const CircularProgressIndicator(
+                                color: Colors.white,
+                              ),
                               const SizedBox(height: 14),
                               Text(
                                 l10n.checkingCode,
@@ -471,9 +475,9 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                   Text(
                     l10n.scanManualPrompt,
                     textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: ds.textSecondary,
-                        ),
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodySmall?.copyWith(color: ds.textSecondary),
                   ),
                   const SizedBox(height: 10),
                   OutlinedButton.icon(
@@ -677,10 +681,7 @@ class _PermissionPanel extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 20),
-            FilledButton(
-              onPressed: onRetry,
-              child: Text(l10n.tryAgain),
-            ),
+            FilledButton(onPressed: onRetry, child: Text(l10n.tryAgain)),
             const SizedBox(height: 4),
             TextButton(
               onPressed: onManual,
@@ -714,7 +715,9 @@ class _ManualCodeSheetState extends ConsumerState<_ManualCodeSheet> {
   void _submit() {
     final String value = _controller.text.trim();
     if (value.isEmpty) {
-      setState(() => _error = ref.read(stringsProvider).enterCodePrintedUnderQr);
+      setState(
+        () => _error = ref.read(stringsProvider).enterCodePrintedUnderQr,
+      );
       return;
     }
     Navigator.of(context).pop(value);

@@ -32,14 +32,16 @@ class ReportDetailScreen extends ConsumerWidget {
     final DsTokens ds = context.ds;
     final AppStrings l10n = ref.watch(stringsProvider);
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
-    final AsyncValue<ReportDetail> report =
-        ref.watch(reportDetailProvider(reportId));
+    final AsyncValue<ReportDetail> report = ref.watch(
+      reportDetailProvider(reportId),
+    );
     final AuthState auth = ref.watch(authControllerProvider);
     final bool isStudent = auth.user?.roles.contains('Student') ?? false;
     final bool isTechnician = auth.user?.roles.contains('Technician') ?? false;
     final String? token = ref.watch(apiClientProvider).accessToken;
-    final Map<String, String>? headers =
-        token == null ? null : <String, String>{'Authorization': 'Bearer $token'};
+    final Map<String, String>? headers = token == null
+        ? null
+        : <String, String>{'Authorization': 'Bearer $token'};
 
     return Scaffold(
       appBar: AppBar(
@@ -59,13 +61,11 @@ class ReportDetailScreen extends ConsumerWidget {
       body: report.when(
         loading: () => const _DetailSkeleton(),
         error: (Object error, StackTrace stack) {
-          final bool notFound = error is ApiException && error.statusCode == 404;
+          final bool notFound =
+              error is ApiException && error.statusCode == 404;
           return ApiErrorView(
             error: notFound
-                ? ApiException(
-                    message: l10n.reportNotFoundMsg,
-                    statusCode: 404,
-                  )
+                ? ApiException(message: l10n.reportNotFoundMsg, statusCode: 404)
                 : error,
             title: notFound ? l10n.reportNotFoundTitle : null,
             onRetry: () => ref.invalidate(reportDetailProvider(reportId)),
@@ -125,15 +125,13 @@ class ReportDetailScreen extends ConsumerWidget {
                                 const SizedBox(width: 4),
                                 SelectableText(
                                   detail.referenceNumber,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .labelSmall
+                                  style: Theme.of(context).textTheme.labelSmall
                                       ?.copyWith(
-                                    color: ds.textSecondary,
-                                    fontFeatures: const <FontFeature>[
-                                      FontFeature.tabularFigures(),
-                                    ],
-                                  ),
+                                        color: ds.textSecondary,
+                                        fontFeatures: const <FontFeature>[
+                                          FontFeature.tabularFigures(),
+                                        ],
+                                      ),
                                 ),
                               ],
                             ),
@@ -142,12 +140,14 @@ class ReportDetailScreen extends ConsumerWidget {
                           Container(
                             padding: const EdgeInsets.all(13),
                             decoration: BoxDecoration(
-                              color: status.color
-                                  .withValues(alpha: isDark ? 0.16 : 0.08),
+                              color: status.color.withValues(
+                                alpha: isDark ? 0.16 : 0.08,
+                              ),
                               borderRadius: BorderRadius.circular(ds.radiusMd),
                               border: Border.all(
-                                color: status.color
-                                    .withValues(alpha: isDark ? 0.38 : 0.24),
+                                color: status.color.withValues(
+                                  alpha: isDark ? 0.38 : 0.24,
+                                ),
                               ),
                             ),
                             child: Row(
@@ -162,9 +162,7 @@ class ReportDetailScreen extends ConsumerWidget {
                                 Expanded(
                                   child: Text(
                                     l10n.statusExplanation(detail.status),
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .bodySmall
+                                    style: Theme.of(context).textTheme.bodySmall
                                         ?.copyWith(
                                           color: ds.textPrimary,
                                           height: 1.45,
@@ -189,15 +187,13 @@ class ReportDetailScreen extends ConsumerWidget {
                                 l10n.submittedAtLabel(
                                   formatDateTime(detail.submittedAt),
                                 ),
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodySmall
+                                style: Theme.of(context).textTheme.bodySmall
                                     ?.copyWith(
-                                  color: ds.textSecondary,
-                                  fontFeatures: const <FontFeature>[
-                                    FontFeature.tabularFigures(),
-                                  ],
-                                ),
+                                      color: ds.textSecondary,
+                                      fontFeatures: const <FontFeature>[
+                                        FontFeature.tabularFigures(),
+                                      ],
+                                    ),
                               ),
                             ],
                           ),
@@ -218,20 +214,18 @@ class ReportDetailScreen extends ConsumerWidget {
                                   isOverdue: detail.isOverdue,
                                   l10n: l10n,
                                 ),
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodySmall
+                                style: Theme.of(context).textTheme.bodySmall
                                     ?.copyWith(
-                                  color: detail.isOverdue
-                                      ? ds.danger
-                                      : ds.textSecondary,
-                                  fontWeight: detail.isOverdue
-                                      ? FontWeight.w700
-                                      : FontWeight.w500,
-                                  fontFeatures: const <FontFeature>[
-                                    FontFeature.tabularFigures(),
-                                  ],
-                                ),
+                                      color: detail.isOverdue
+                                          ? ds.danger
+                                          : ds.textSecondary,
+                                      fontWeight: detail.isOverdue
+                                          ? FontWeight.w700
+                                          : FontWeight.w500,
+                                      fontFeatures: const <FontFeature>[
+                                        FontFeature.tabularFigures(),
+                                      ],
+                                    ),
                               ),
                             ],
                           ),
@@ -288,17 +282,13 @@ class ReportDetailScreen extends ConsumerWidget {
                           children: <Widget>[
                             Text(
                               detail.location.display,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .titleSmall
+                              style: Theme.of(context).textTheme.titleSmall
                                   ?.copyWith(fontWeight: FontWeight.w700),
                             ),
                             const SizedBox(height: 3),
                             Text(
                               detail.categoryName,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodySmall
+                              style: Theme.of(context).textTheme.bodySmall
                                   ?.copyWith(color: ds.textSecondary),
                             ),
                           ],
@@ -313,9 +303,9 @@ class ReportDetailScreen extends ConsumerWidget {
                     title: l10n.photosLabel,
                     trailing: Text(
                       '${detail.media.length}',
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                            color: ds.textSecondary,
-                          ),
+                      style: Theme.of(
+                        context,
+                      ).textTheme.labelSmall?.copyWith(color: ds.textSecondary),
                     ),
                     child: SizedBox(
                       height: 100,
@@ -325,48 +315,48 @@ class ReportDetailScreen extends ConsumerWidget {
                         separatorBuilder: (_, _) => const SizedBox(width: 10),
                         itemBuilder: (BuildContext context, int index) {
                           final ReportMedia media = detail.media[index];
-                          final String url =
-                              ref.read(apiClientProvider).mediaUrl(media.url);
+                          final String url = ref
+                              .read(apiClientProvider)
+                              .mediaUrl(media.url);
                           return Semantics(
                             button: true,
                             label: l10n.openPhotoA11y(index + 1),
                             child: GestureDetector(
-                              onTap: () => _openPhoto(
-                                context,
-                                url,
-                                headers,
-                                l10n,
-                              ),
+                              onTap: () =>
+                                  _openPhoto(context, url, headers, l10n),
                               child: Container(
                                 decoration: BoxDecoration(
-                                  borderRadius:
-                                      BorderRadius.circular(ds.radiusMd),
+                                  borderRadius: BorderRadius.circular(
+                                    ds.radiusMd,
+                                  ),
                                   border: Border.all(color: ds.borderDefault),
                                 ),
                                 child: ClipRRect(
-                                  borderRadius:
-                                      BorderRadius.circular(ds.radiusMd - 1),
+                                  borderRadius: BorderRadius.circular(
+                                    ds.radiusMd - 1,
+                                  ),
                                   child: Image.network(
                                     url,
                                     headers: headers,
                                     width: 100,
                                     height: 100,
                                     fit: BoxFit.cover,
-                                    errorBuilder: (
-                                      BuildContext context,
-                                      Object error,
-                                      StackTrace? stack,
-                                    ) {
-                                      return Container(
-                                        width: 100,
-                                        height: 100,
-                                        color: ds.surfaceSunken,
-                                        child: Icon(
-                                          Icons.broken_image_outlined,
-                                          color: ds.textSecondary,
-                                        ),
-                                      );
-                                    },
+                                    errorBuilder:
+                                        (
+                                          BuildContext context,
+                                          Object error,
+                                          StackTrace? stack,
+                                        ) {
+                                          return Container(
+                                            width: 100,
+                                            height: 100,
+                                            color: ds.surfaceSunken,
+                                            child: Icon(
+                                              Icons.broken_image_outlined,
+                                              color: ds.textSecondary,
+                                            ),
+                                          );
+                                        },
                                   ),
                                 ),
                               ),
@@ -383,9 +373,7 @@ class ReportDetailScreen extends ConsumerWidget {
                   child: detail.timeline.isEmpty
                       ? Text(
                           l10n.noUpdatesYet,
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodySmall
+                          style: Theme.of(context).textTheme.bodySmall
                               ?.copyWith(color: ds.textSecondary),
                         )
                       : Column(
@@ -445,29 +433,33 @@ class ReportDetailScreen extends ConsumerWidget {
                     url,
                     headers: headers,
                     fit: BoxFit.contain,
-                    loadingBuilder: (
-                      BuildContext context,
-                      Widget child,
-                      ImageChunkEvent? progress,
-                    ) {
-                      if (progress == null) return child;
-                      return const Center(
-                        child: CircularProgressIndicator(color: Colors.white),
-                      );
-                    },
-                    errorBuilder: (
-                      BuildContext context,
-                      Object error,
-                      StackTrace? stack,
-                    ) {
-                      return const Center(
-                        child: Icon(
-                          Icons.broken_image_outlined,
-                          color: Colors.white54,
-                          size: 48,
-                        ),
-                      );
-                    },
+                    loadingBuilder:
+                        (
+                          BuildContext context,
+                          Widget child,
+                          ImageChunkEvent? progress,
+                        ) {
+                          if (progress == null) return child;
+                          return const Center(
+                            child: CircularProgressIndicator(
+                              color: Colors.white,
+                            ),
+                          );
+                        },
+                    errorBuilder:
+                        (
+                          BuildContext context,
+                          Object error,
+                          StackTrace? stack,
+                        ) {
+                          return const Center(
+                            child: Icon(
+                              Icons.broken_image_outlined,
+                              color: Colors.white54,
+                              size: 48,
+                            ),
+                          );
+                        },
                   ),
                 ),
               ),
@@ -549,11 +541,11 @@ class _TimelineItem extends ConsumerWidget {
                       Expanded(
                         child: Text(
                           l10n.statusLabel(entry.newStatus),
-                          style:
-                              Theme.of(context).textTheme.titleSmall?.copyWith(
-                                    color: fg,
-                                    fontWeight: FontWeight.w700,
-                                  ),
+                          style: Theme.of(context).textTheme.titleSmall
+                              ?.copyWith(
+                                color: fg,
+                                fontWeight: FontWeight.w700,
+                              ),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -572,10 +564,9 @@ class _TimelineItem extends ConsumerWidget {
                   const SizedBox(height: 2),
                   Text(
                     entry.by,
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodySmall
-                        ?.copyWith(color: ds.textSecondary),
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodySmall?.copyWith(color: ds.textSecondary),
                   ),
                   if (entry.note != null &&
                       entry.note!.trim().isNotEmpty) ...<Widget>[
@@ -591,9 +582,9 @@ class _TimelineItem extends ConsumerWidget {
                       child: Text(
                         entry.note!,
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: ds.textPrimary,
-                              height: 1.45,
-                            ),
+                          color: ds.textPrimary,
+                          height: 1.45,
+                        ),
                       ),
                     ),
                   ],
@@ -697,18 +688,19 @@ class _FeedbackCardState extends ConsumerState<_FeedbackCard> {
       _error = null;
     });
     try {
-      await ref.read(apiClientProvider).submitFeedback(
+      await ref
+          .read(apiClientProvider)
+          .submitFeedback(
             widget.reportId,
             rating: _rating,
-            comment:
-                _comment.text.trim().isEmpty ? null : _comment.text.trim(),
+            comment: _comment.text.trim().isEmpty ? null : _comment.text.trim(),
           );
       ref.invalidate(reportDetailProvider(widget.reportId));
       if (mounted) {
         final AppStrings l10n = ref.read(stringsProvider);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.thankYouFeedback)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l10n.thankYouFeedback)));
       }
     } on ApiException catch (error) {
       if (mounted) setState(() => _error = error.message);
@@ -740,19 +732,17 @@ class _FeedbackCardState extends ConsumerState<_FeedbackCard> {
                     i <= feedback.rating
                         ? Icons.star_rounded
                         : Icons.star_border_rounded,
-                    color: i <= feedback.rating
-                        ? ds.warning
-                        : ds.borderStrong,
+                    color: i <= feedback.rating ? ds.warning : ds.borderStrong,
                     size: 22,
                   ),
                 const SizedBox(width: 8),
                 Text(
                   '${feedback.rating}/5',
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontFeatures: const <FontFeature>[
-                          FontFeature.tabularFigures(),
-                        ],
-                      ),
+                    fontFeatures: const <FontFeature>[
+                      FontFeature.tabularFigures(),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -780,10 +770,9 @@ class _FeedbackCardState extends ConsumerState<_FeedbackCard> {
         children: <Widget>[
           Text(
             l10n.feedbackPromptBody,
-            style: Theme.of(context)
-                .textTheme
-                .bodySmall
-                ?.copyWith(color: ds.textSecondary),
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(color: ds.textSecondary),
           ),
           const SizedBox(height: 12),
           Row(
@@ -792,8 +781,10 @@ class _FeedbackCardState extends ConsumerState<_FeedbackCard> {
                 IconButton(
                   tooltip: l10n.starTooltip(i),
                   padding: EdgeInsets.zero,
-                  constraints:
-                      const BoxConstraints(minWidth: 44, minHeight: 44),
+                  constraints: const BoxConstraints(
+                    minWidth: 44,
+                    minHeight: 44,
+                  ),
                   icon: Icon(
                     i <= _rating
                         ? Icons.star_rounded
@@ -807,11 +798,11 @@ class _FeedbackCardState extends ConsumerState<_FeedbackCard> {
               Text(
                 '$_rating/5',
                 style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      color: ds.textSecondary,
-                      fontFeatures: const <FontFeature>[
-                        FontFeature.tabularFigures(),
-                      ],
-                    ),
+                  color: ds.textSecondary,
+                  fontFeatures: const <FontFeature>[
+                    FontFeature.tabularFigures(),
+                  ],
+                ),
               ),
             ],
           ),
@@ -820,9 +811,7 @@ class _FeedbackCardState extends ConsumerState<_FeedbackCard> {
             controller: _comment,
             maxLines: 3,
             maxLength: 1000,
-            decoration: InputDecoration(
-              labelText: l10n.commentOptionalLabel,
-            ),
+            decoration: InputDecoration(labelText: l10n.commentOptionalLabel),
           ),
           if (_error != null) ...<Widget>[
             const SizedBox(height: 8),
@@ -868,34 +857,38 @@ class _StudentVerificationCard extends ConsumerWidget {
     final ReportFeedback? feedback = detail.feedback;
     final bool isReopened = detail.status == 'Reopened';
 
-    final (String badgeLabel, Color badgeColor, Color badgeBg, IconData badgeIcon) =
-        feedback != null
-            ? (isReopened
-                ? (
-                    l10n.reopenedAfterRating,
-                    ds.warning,
-                    ds.warningSoft,
-                    Icons.replay_rounded,
-                  )
-                : (
-                    l10n.verifiedByStudent,
-                    ds.success,
-                    ds.successSoft,
-                    Icons.verified_rounded,
-                  ))
-            : isReopened
-                ? (
-                    l10n.reopenedByStudent,
-                    ds.warning,
-                    ds.warningSoft,
-                    Icons.replay_rounded,
-                  )
-                : (
-                    l10n.awaitingStudent,
-                    ds.warning,
-                    ds.warningSoft,
-                    Icons.hourglass_top_rounded,
-                  );
+    final (
+      String badgeLabel,
+      Color badgeColor,
+      Color badgeBg,
+      IconData badgeIcon,
+    ) = feedback != null
+        ? (isReopened
+              ? (
+                  l10n.reopenedAfterRating,
+                  ds.warning,
+                  ds.warningSoft,
+                  Icons.replay_rounded,
+                )
+              : (
+                  l10n.verifiedByStudent,
+                  ds.success,
+                  ds.successSoft,
+                  Icons.verified_rounded,
+                ))
+        : isReopened
+        ? (
+            l10n.reopenedByStudent,
+            ds.warning,
+            ds.warningSoft,
+            Icons.replay_rounded,
+          )
+        : (
+            l10n.awaitingStudent,
+            ds.warning,
+            ds.warningSoft,
+            Icons.hourglass_top_rounded,
+          );
 
     String? reopenNote;
     if (isReopened) {
@@ -1043,7 +1036,9 @@ class _ReopenCardState extends ConsumerState<_ReopenCard> {
       _error = null;
     });
     try {
-      await ref.read(apiClientProvider).changeStatus(
+      await ref
+          .read(apiClientProvider)
+          .changeStatus(
             widget.detail.id,
             to: 'Reopened',
             rowVersion: widget.detail.rowVersion,
@@ -1052,9 +1047,9 @@ class _ReopenCardState extends ConsumerState<_ReopenCard> {
       ref.invalidate(reportDetailProvider(widget.detail.id));
       if (mounted) {
         final AppStrings l10n = ref.read(stringsProvider);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.reportReopenedSnack)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l10n.reportReopenedSnack)));
       }
     } on ApiException catch (error) {
       if (mounted) setState(() => _error = error.message);
@@ -1086,8 +1081,8 @@ class _ReopenCardState extends ConsumerState<_ReopenCard> {
           widget.detail.resolvedAt == null
               ? l10n.reopeningNotAvailable
               : days == 0
-                  ? l10n.reopenWindowPassed
-                  : l10n.reopenWindowDaysLeft(days),
+              ? l10n.reopenWindowPassed
+              : l10n.reopenWindowDaysLeft(days),
           style: theme.textTheme.bodySmall?.copyWith(color: ds.textSecondary),
         ),
       );
@@ -1120,9 +1115,7 @@ class _ReopenCardState extends ConsumerState<_ReopenCard> {
             controller: _reason,
             maxLines: 3,
             maxLength: 1000,
-            decoration: InputDecoration(
-              labelText: l10n.whatIsStillWrongLabel,
-            ),
+            decoration: InputDecoration(labelText: l10n.whatIsStillWrongLabel),
           ),
           if (_error != null) ...<Widget>[
             const SizedBox(height: 8),

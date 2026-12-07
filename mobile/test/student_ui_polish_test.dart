@@ -22,7 +22,7 @@ import 'package:unifix_mobile/widgets/report_tile.dart';
 
 class _FakeAuthController extends AuthController {
   _FakeAuthController(AuthState initial)
-      : super(ApiClient(tokenStore: TokenStore())) {
+    : super(ApiClient(tokenStore: TokenStore())) {
     state = initial;
   }
 
@@ -39,44 +39,44 @@ class _FakeInboxNotifier extends InboxNotifier {
 }
 
 User _sampleStudent() => const User(
-      id: 'stu-1',
-      fullName: 'Abebe Bikila',
-      email: 'abebe@wsu.edu.et',
-      roles: <String>['Student'],
-      university: University(
-        id: 'u-1',
-        name: 'Wolaita Sodo University',
-        code: 'WSU',
-      ),
-    );
+  id: 'stu-1',
+  fullName: 'Abebe Bikila',
+  email: 'abebe@wsu.edu.et',
+  roles: <String>['Student'],
+  university: University(
+    id: 'u-1',
+    name: 'Wolaita Sodo University',
+    code: 'WSU',
+  ),
+);
 
 List<ReportSummary> _sampleReports() => <ReportSummary>[
-      ReportSummary(
-        id: 'r-1',
-        referenceNumber: 'WSU-2026-000123',
-        title: 'Projector does not power on in lecture hall',
-        status: 'InProgress',
-        priority: 'High',
-        submittedAt: DateTime(2026, 12, 1, 9, 30),
-        dueAt: DateTime(2026, 12, 2, 9, 30),
-        isOverdue: true,
-        location: const ReportLocation(name: 'Room 204', building: 'Block B'),
-        categoryName: 'Electrical',
-      ),
-      ReportSummary(
-        id: 'r-2',
-        referenceNumber: 'WSU-2026-000124',
-        title: 'Broken door handle in study room',
-        status: 'Resolved',
-        priority: 'Normal',
-        submittedAt: DateTime(2026, 11, 28, 14, 0),
-        dueAt: DateTime(2026, 12, 1, 14, 0),
-        isOverdue: false,
-        location: const ReportLocation(name: 'Room 102', building: 'Library'),
-        categoryName: 'Carpentry',
-        hasFeedback: false,
-      ),
-    ];
+  ReportSummary(
+    id: 'r-1',
+    referenceNumber: 'WSU-2026-000123',
+    title: 'Projector does not power on in lecture hall',
+    status: 'InProgress',
+    priority: 'High',
+    submittedAt: DateTime(2026, 12, 1, 9, 30),
+    dueAt: DateTime(2026, 12, 2, 9, 30),
+    isOverdue: true,
+    location: const ReportLocation(name: 'Room 204', building: 'Block B'),
+    categoryName: 'Electrical',
+  ),
+  ReportSummary(
+    id: 'r-2',
+    referenceNumber: 'WSU-2026-000124',
+    title: 'Broken door handle in study room',
+    status: 'Resolved',
+    priority: 'Normal',
+    submittedAt: DateTime(2026, 11, 28, 14, 0),
+    dueAt: DateTime(2026, 12, 1, 14, 0),
+    isOverdue: false,
+    location: const ReportLocation(name: 'Room 102', building: 'Library'),
+    categoryName: 'Carpentry',
+    hasFeedback: false,
+  ),
+];
 
 Widget _wrapScreen({
   required Widget child,
@@ -98,24 +98,31 @@ Widget _wrapScreen({
 
 void main() {
   group('design tokens and shared components', () {
-    test('buildAppTheme and buildDarkAppTheme register DsTokens ThemeExtension',
-        () {
-      final ThemeData light = buildAppTheme();
-      final ThemeData dark = buildDarkAppTheme();
-      final DsTokens? lightTokens = light.extension<DsTokens>();
-      final DsTokens? darkTokens = dark.extension<DsTokens>();
+    test(
+      'buildAppTheme and buildDarkAppTheme register DsTokens ThemeExtension',
+      () {
+        final ThemeData light = buildAppTheme();
+        final ThemeData dark = buildDarkAppTheme();
+        final DsTokens? lightTokens = light.extension<DsTokens>();
+        final DsTokens? darkTokens = dark.extension<DsTokens>();
 
-      expect(lightTokens, isNotNull);
-      expect(darkTokens, isNotNull);
-      expect(lightTokens!.actionPrimary, AppColors.primary);
-      expect(lightTokens.copyWith(surfacePage: Colors.white).surfacePage,
-          Colors.white);
-      expect(lightTokens.lerp(darkTokens, 0.5).surfacePage,
-          Color.lerp(lightTokens.surfacePage, darkTokens!.surfacePage, 0.5));
-    });
+        expect(lightTokens, isNotNull);
+        expect(darkTokens, isNotNull);
+        expect(lightTokens!.actionPrimary, AppColors.primary);
+        expect(
+          lightTokens.copyWith(surfacePage: Colors.white).surfacePage,
+          Colors.white,
+        );
+        expect(
+          lightTokens.lerp(darkTokens, 0.5).surfacePage,
+          Color.lerp(lightTokens.surfacePage, darkTokens!.surfacePage, 0.5),
+        );
+      },
+    );
 
-    testWidgets('StatusBadge and PriorityBadge render icon and text',
-        (WidgetTester tester) async {
+    testWidgets('StatusBadge and PriorityBadge render icon and text', (
+      WidgetTester tester,
+    ) async {
       await tester.pumpWidget(
         MaterialApp(
           theme: buildAppTheme(),
@@ -136,8 +143,9 @@ void main() {
       expect(find.byIcon(priorityIconFor('Urgent')), findsOneWidget);
     });
 
-    testWidgets('ReportTile renders cleanly on narrow 320px width',
-        (WidgetTester tester) async {
+    testWidgets('ReportTile renders cleanly on narrow 320px width', (
+      WidgetTester tester,
+    ) async {
       await tester.binding.setSurfaceSize(const Size(320, 640));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -157,8 +165,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('WSU-2026-000123'), findsOneWidget);
-      expect(find.text('Projector does not power on in lecture hall'),
-          findsOneWidget);
+      expect(
+        find.text('Projector does not power on in lecture hall'),
+        findsOneWidget,
+      );
       expect(find.textContaining('Overdue since'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
@@ -177,12 +187,8 @@ void main() {
           ),
         ),
         homeSummaryProvider.overrideWith(
-          (_) async => HomeSummary(
-            total: 4,
-            open: 2,
-            resolved: 2,
-            recent: reports,
-          ),
+          (_) async =>
+              HomeSummary(total: 4, open: 2, resolved: 2, recent: reports),
         ),
         feedbackPendingProvider.overrideWith(
           (_) async => <ReportSummary>[reports[1]],
@@ -208,7 +214,9 @@ void main() {
                   reportId: 'r-1',
                   reportReference: 'WSU-2026-000123',
                   isRead: false,
-                  createdAt: DateTime.now().subtract(const Duration(minutes: 12)),
+                  createdAt: DateTime.now().subtract(
+                    const Duration(minutes: 12),
+                  ),
                 ),
               ],
             ),
@@ -218,27 +226,29 @@ void main() {
     });
 
     testWidgets(
-        'HomeScreen renders greeting, hero scan, asymmetric stats, and activity',
-        (WidgetTester tester) async {
-      await tester.binding.setSurfaceSize(const Size(390, 844));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
+      'HomeScreen renders greeting, hero scan, asymmetric stats, and activity',
+      (WidgetTester tester) async {
+        await tester.binding.setSurfaceSize(const Size(390, 844));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
 
-      await tester.pumpWidget(
-        _wrapScreen(overrides: baseOverrides, child: const HomeScreen()),
-      );
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(
+          _wrapScreen(overrides: baseOverrides, child: const HomeScreen()),
+        );
+        await tester.pumpAndSettle();
 
-      expect(find.textContaining('Abebe'), findsOneWidget);
-      expect(find.text('Scan room QR code'), findsOneWidget);
-      expect(find.text('Report without QR code'), findsOneWidget);
-      expect(find.text('Is your problem solved?'), findsOneWidget);
-      expect(find.text('Open reports'), findsOneWidget);
-      expect(find.text('Recent activity'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
+        expect(find.textContaining('Abebe'), findsOneWidget);
+        expect(find.text('Scan room QR code'), findsOneWidget);
+        expect(find.text('Report without QR code'), findsOneWidget);
+        expect(find.text('Is your problem solved?'), findsOneWidget);
+        expect(find.text('Open reports'), findsOneWidget);
+        expect(find.text('Recent activity'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
 
-    testWidgets('ReportsScreen renders segmented filters and report cards',
-        (WidgetTester tester) async {
+    testWidgets('ReportsScreen renders segmented filters and report cards', (
+      WidgetTester tester,
+    ) async {
       await tester.binding.setSurfaceSize(const Size(390, 844));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -255,42 +265,46 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('AlertsScreen renders unread banner and notification row in dark mode',
-        (WidgetTester tester) async {
-      await tester.binding.setSurfaceSize(const Size(390, 844));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
+    testWidgets(
+      'AlertsScreen renders unread banner and notification row in dark mode',
+      (WidgetTester tester) async {
+        await tester.binding.setSurfaceSize(const Size(390, 844));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
 
-      await tester.pumpWidget(
-        _wrapScreen(
-          overrides: baseOverrides,
-          dark: true,
-          child: const AlertsScreen(),
-        ),
-      );
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(
+          _wrapScreen(
+            overrides: baseOverrides,
+            dark: true,
+            child: const AlertsScreen(),
+          ),
+        );
+        await tester.pumpAndSettle();
 
-      expect(find.text('1 unread alert'), findsOneWidget);
-      expect(find.text('Technician assigned'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
+        expect(find.text('1 unread alert'), findsOneWidget);
+        expect(find.text('Technician assigned'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
 
-    testWidgets('ProfileScreen renders identity card, appearance, and sign out',
-        (WidgetTester tester) async {
-      await tester.binding.setSurfaceSize(const Size(390, 844));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
+    testWidgets(
+      'ProfileScreen renders identity card, appearance, and sign out',
+      (WidgetTester tester) async {
+        await tester.binding.setSurfaceSize(const Size(390, 844));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
 
-      await tester.pumpWidget(
-        _wrapScreen(overrides: baseOverrides, child: const ProfileScreen()),
-      );
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(
+          _wrapScreen(overrides: baseOverrides, child: const ProfileScreen()),
+        );
+        await tester.pumpAndSettle();
 
-      expect(find.text('Abebe Bikila'), findsOneWidget);
-      expect(find.text('Appearance'), findsOneWidget);
-      expect(find.text('Wolaita Sodo University'), findsOneWidget);
-      await tester.scrollUntilVisible(find.text('Sign out'), 300);
-      expect(find.text('Sign out'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
+        expect(find.text('Abebe Bikila'), findsOneWidget);
+        expect(find.text('Appearance'), findsOneWidget);
+        expect(find.text('Wolaita Sodo University'), findsOneWidget);
+        await tester.scrollUntilVisible(find.text('Sign out'), 300);
+        expect(find.text('Sign out'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
 
     testWidgets('LoginScreen renders cleanly', (WidgetTester tester) async {
       await tester.binding.setSurfaceSize(const Size(390, 844));
@@ -319,10 +333,7 @@ void main() {
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
       await tester.pumpWidget(
-        _wrapScreen(
-          overrides: const <Override>[],
-          child: const SplashScreen(),
-        ),
+        _wrapScreen(overrides: const <Override>[], child: const SplashScreen()),
       );
       await tester.pump();
       expect(find.text('UniFix'), findsOneWidget);

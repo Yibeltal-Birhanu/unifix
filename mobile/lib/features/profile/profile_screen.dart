@@ -118,8 +118,9 @@ class ProfileScreen extends ConsumerWidget {
                                   ),
                                   decoration: BoxDecoration(
                                     color: ds.accentSoft,
-                                    borderRadius:
-                                        BorderRadius.circular(ds.radiusFull),
+                                    borderRadius: BorderRadius.circular(
+                                      ds.radiusFull,
+                                    ),
                                     border: Border.all(color: ds.accentBorder),
                                   ),
                                   child: Text(
@@ -156,27 +157,27 @@ class ProfileScreen extends ConsumerWidget {
                           a11yLabel: l10n.themeOptionA11y(l10n.themeAuto),
                           icon: Icons.brightness_auto_outlined,
                           selected: themeMode == ThemeMode.system,
-                          onTap: () => ref
-                              .read(themeModeProvider.notifier)
-                              .state = ThemeMode.system,
+                          onTap: () =>
+                              ref.read(themeModeProvider.notifier).state =
+                                  ThemeMode.system,
                         ),
                         _ThemeOption(
                           label: l10n.themeLight,
                           a11yLabel: l10n.themeOptionA11y(l10n.themeLight),
                           icon: Icons.light_mode_outlined,
                           selected: themeMode == ThemeMode.light,
-                          onTap: () => ref
-                              .read(themeModeProvider.notifier)
-                              .state = ThemeMode.light,
+                          onTap: () =>
+                              ref.read(themeModeProvider.notifier).state =
+                                  ThemeMode.light,
                         ),
                         _ThemeOption(
                           label: l10n.themeDark,
                           a11yLabel: l10n.themeOptionA11y(l10n.themeDark),
                           icon: Icons.dark_mode_outlined,
                           selected: themeMode == ThemeMode.dark,
-                          onTap: () => ref
-                              .read(themeModeProvider.notifier)
-                              .state = ThemeMode.dark,
+                          onTap: () =>
+                              ref.read(themeModeProvider.notifier).state =
+                                  ThemeMode.dark,
                         ),
                       ],
                     ),
@@ -245,7 +246,9 @@ class ProfileScreen extends ConsumerWidget {
                     style: OutlinedButton.styleFrom(
                       backgroundColor: ds.dangerSoft,
                       foregroundColor: ds.danger,
-                      side: BorderSide(color: ds.danger.withValues(alpha: 0.35)),
+                      side: BorderSide(
+                        color: ds.danger.withValues(alpha: 0.35),
+                      ),
                     ),
                     icon: const Icon(Icons.logout_rounded),
                     label: Text(l10n.signOut),
@@ -351,19 +354,18 @@ class _ProfileRow extends StatelessWidget {
           width: 90,
           child: Text(
             label,
-            style: Theme.of(context)
-                .textTheme
-                .bodySmall
-                ?.copyWith(color: ds.textSecondary),
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(color: ds.textSecondary),
           ),
         ),
         Expanded(
           child: Text(
             value.isEmpty ? '-' : value,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: ds.textPrimary,
-                  fontWeight: FontWeight.w600,
-                ),
+              color: ds.textPrimary,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
       ],

@@ -50,9 +50,9 @@ class SplashScreen extends StatelessWidget {
                   const SizedBox(height: 6),
                   Text(
                     l10n.appTagline,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: ds.textSecondary,
-                        ),
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodyMedium?.copyWith(color: ds.textSecondary),
                   ),
                 ],
               ),

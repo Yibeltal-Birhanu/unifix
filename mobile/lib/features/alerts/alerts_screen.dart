@@ -47,16 +47,15 @@ class AlertsScreen extends ConsumerWidget {
   }
 
   static IconData iconFor(String type) => switch (type) {
-        'ReportSubmitted' => Icons.mark_email_read_outlined,
-        'ReportAssigned' => Icons.engineering_outlined,
-        'ReportResolved' => Icons.check_circle_outline_rounded,
-        'ReportRejected' => Icons.cancel_outlined,
-        'NewComment' => Icons.chat_bubble_outline_rounded,
-        _ => Icons.notifications_none_rounded,
-      };
+    'ReportSubmitted' => Icons.mark_email_read_outlined,
+    'ReportAssigned' => Icons.engineering_outlined,
+    'ReportResolved' => Icons.check_circle_outline_rounded,
+    'ReportRejected' => Icons.cancel_outlined,
+    'NewComment' => Icons.chat_bubble_outline_rounded,
+    _ => Icons.notifications_none_rounded,
+  };
 
-  static String timeAgo(DateTime createdAt) =>
-      AppStrings.en.timeAgo(createdAt);
+  static String timeAgo(DateTime createdAt) => AppStrings.en.timeAgo(createdAt);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -81,9 +80,9 @@ class AlertsScreen extends ConsumerWidget {
       ),
       body: switch (inbox) {
         AsyncError<InboxState>(:final Object error) => ApiErrorView(
-            error: error,
-            onRetry: () => _refresh(ref),
-          ),
+          error: error,
+          onRetry: () => _refresh(ref),
+        ),
         AsyncData<InboxState>(:final InboxState value)
             when value.items.isEmpty =>
           EmptyState(
@@ -92,14 +91,14 @@ class AlertsScreen extends ConsumerWidget {
             message: l10n.noAlertsMessage,
           ),
         AsyncData<InboxState>(:final InboxState value) => RefreshIndicator(
-            onRefresh: () => _refresh(ref),
-            child: _InboxList(
-              state: value,
-              onOpen: (AppNotification item) => openItem(context, ref, item),
-              onMarkAll: () => markAllRead(ref),
-              onLoadMore: () => ref.read(inboxProvider.notifier).loadMore(),
-            ),
+          onRefresh: () => _refresh(ref),
+          child: _InboxList(
+            state: value,
+            onOpen: (AppNotification item) => openItem(context, ref, item),
+            onMarkAll: () => markAllRead(ref),
+            onLoadMore: () => ref.read(inboxProvider.notifier).loadMore(),
           ),
+        ),
         _ => const LoadingListSkeleton(),
       },
     );
@@ -124,8 +123,9 @@ class _InboxList extends ConsumerWidget {
     final ThemeData theme = Theme.of(context);
     final DsTokens ds = context.ds;
     final AppStrings l10n = ref.watch(stringsProvider);
-    final int unread =
-        state.items.where((AppNotification n) => !n.isRead).length;
+    final int unread = state.items
+        .where((AppNotification n) => !n.isRead)
+        .length;
 
     return Column(
       children: <Widget>[
@@ -313,25 +313,25 @@ class _InboxTile extends ConsumerWidget {
                                       decoration: BoxDecoration(
                                         color: ds.surfaceCard,
                                         borderRadius: BorderRadius.circular(6),
-                                        border:
-                                            Border.all(color: ds.borderDefault),
+                                        border: Border.all(
+                                          color: ds.borderDefault,
+                                        ),
                                       ),
                                       child: Text(
                                         item.reportReference!,
                                         overflow: TextOverflow.ellipsis,
                                         style: theme.textTheme.labelSmall
                                             ?.copyWith(
-                                          color: ds.accentText,
-                                          fontFeatures: const <FontFeature>[
-                                            FontFeature.tabularFigures(),
-                                          ],
-                                        ),
+                                              color: ds.accentText,
+                                              fontFeatures: const <FontFeature>[
+                                                FontFeature.tabularFigures(),
+                                              ],
+                                            ),
                                       ),
                                     ),
                                   Text(
                                     timeLabel,
-                                    style:
-                                        theme.textTheme.labelSmall?.copyWith(
+                                    style: theme.textTheme.labelSmall?.copyWith(
                                       color: ds.textTertiary,
                                       fontWeight: FontWeight.w500,
                                     ),

@@ -47,7 +47,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     });
 
     try {
-      await ref.read(authControllerProvider.notifier).login(
+      await ref
+          .read(authControllerProvider.notifier)
+          .login(
             email: _emailController.text,
             password: _passwordController.text,
           );
@@ -142,10 +144,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       ],
                     ),
                     const SizedBox(height: 22),
-                    Text(
-                      l10n.signInTitle,
-                      style: theme.textTheme.displaySmall,
-                    ),
+                    Text(l10n.signInTitle, style: theme.textTheme.displaySmall),
                     const SizedBox(height: 6),
                     Text(
                       l10n.signInSubtitle,
@@ -191,8 +190,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 decoration: InputDecoration(
                                   labelText: l10n.universityEmail,
                                   hintText: l10n.emailHint,
-                                  prefixIcon:
-                                      const Icon(Icons.mail_outline_rounded),
+                                  prefixIcon: const Icon(
+                                    Icons.mail_outline_rounded,
+                                  ),
                                 ),
                                 validator: (String? value) {
                                   final String email = (value ?? '').trim();
@@ -220,8 +220,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 enabled: !_submitting,
                                 decoration: InputDecoration(
                                   labelText: l10n.passwordLabel,
-                                  prefixIcon:
-                                      const Icon(Icons.lock_outline_rounded),
+                                  prefixIcon: const Icon(
+                                    Icons.lock_outline_rounded,
+                                  ),
                                   suffixIcon: IconButton(
                                     tooltip: _obscurePassword
                                         ? l10n.showPassword

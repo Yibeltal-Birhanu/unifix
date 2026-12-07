@@ -8,8 +8,10 @@ import 'package:unifix_mobile/widgets/language_selector.dart';
 
 void main() {
   test('mobile ships English, Amharic, and Wolita', () {
-    expect(AppLanguage.values.map((AppLanguage lang) => lang.code),
-        containsAll(<String>['en', 'am', 'wal']));
+    expect(
+      AppLanguage.values.map((AppLanguage lang) => lang.code),
+      containsAll(<String>['en', 'am', 'wal']),
+    );
     expect(AppLanguage.fromCode('am'), AppLanguage.am);
     expect(AppLanguage.fromCode('wal'), AppLanguage.wal);
     expect(AppLanguage.fromCode('unknown'), AppLanguage.en);
@@ -22,10 +24,14 @@ void main() {
     expect(AppStrings.am.signInTitle, contains('UniFix'));
     expect(AppStrings.am.signInTitle, isNot(AppStrings.en.signInTitle));
     expect(AppStrings.wal.signInTitle, isNot(AppStrings.en.signInTitle));
-    expect(AppStrings.am.reportProblemTitle,
-        isNot(AppStrings.en.reportProblemTitle));
-    expect(AppStrings.wal.reportProblemTitle,
-        isNot(AppStrings.en.reportProblemTitle));
+    expect(
+      AppStrings.am.reportProblemTitle,
+      isNot(AppStrings.en.reportProblemTitle),
+    );
+    expect(
+      AppStrings.wal.reportProblemTitle,
+      isNot(AppStrings.en.reportProblemTitle),
+    );
     expect(AppStrings.am.noAlertsTitle, isNot(AppStrings.en.noAlertsTitle));
     expect(AppStrings.wal.noAlertsTitle, isNot(AppStrings.en.noAlertsTitle));
   });
@@ -37,8 +43,9 @@ void main() {
 
     expect(await loadSavedAppLanguage(), AppLanguage.wal);
 
-    final AppLanguageController controller =
-        AppLanguageController(AppLanguage.en);
+    final AppLanguageController controller = AppLanguageController(
+      AppLanguage.en,
+    );
     await controller.setLanguage(AppLanguage.am);
 
     final SharedPreferences prefs = await SharedPreferences.getInstance();
@@ -46,8 +53,9 @@ void main() {
     expect(controller.state, AppLanguage.am);
   });
 
-  testWidgets('language selector rebuilds visible copy in Amharic and Wolita',
-      (WidgetTester tester) async {
+  testWidgets('language selector rebuilds visible copy in Amharic and Wolita', (
+    WidgetTester tester,
+  ) async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
 
     await tester.pumpWidget(

@@ -105,9 +105,8 @@ class FacilityScreen extends ConsumerWidget {
                               children: <Widget>[
                                 Text(
                                   data.buildingAndRoom,
-                                  style: theme.textTheme.headlineSmall?.copyWith(
-                                    fontSize: 22,
-                                  ),
+                                  style: theme.textTheme.headlineSmall
+                                      ?.copyWith(fontSize: 22),
                                 ),
                                 const SizedBox(height: 4),
                                 Text(

@@ -221,8 +221,9 @@ class _ReportFormScreenState extends ConsumerState<ReportFormScreen> {
   }
 
   Future<void> _checkDuplicate() async {
-    final String? locationId =
-        _isScanned ? _facility?.locationId : _location?.id;
+    final String? locationId = _isScanned
+        ? _facility?.locationId
+        : _location?.id;
     final String? categoryId = _category?.id;
     final int request = ++_duplicateRequest;
     if (locationId == null || categoryId == null) {
@@ -231,10 +232,9 @@ class _ReportFormScreenState extends ConsumerState<ReportFormScreen> {
     }
     if (mounted) setState(() => _checkingDuplicate = true);
     try {
-      final DuplicateHint hint = await ref.read(apiClientProvider).duplicateHint(
-            locationId: locationId,
-            categoryId: categoryId,
-          );
+      final DuplicateHint hint = await ref
+          .read(apiClientProvider)
+          .duplicateHint(locationId: locationId, categoryId: categoryId);
       if (!mounted || request != _duplicateRequest) return;
       setState(() {
         _duplicateHint = hint;
@@ -249,8 +249,9 @@ class _ReportFormScreenState extends ConsumerState<ReportFormScreen> {
 
   void _showMessage(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   void _showStringsMessage(String Function(AppStrings l10n) message) {
@@ -335,7 +336,8 @@ class _ReportFormScreenState extends ConsumerState<ReportFormScreen> {
                 ListTile(
                   leading: const Icon(Icons.photo_camera_outlined),
                   title: Text(l10n.takePhoto),
-                  onTap: () => Navigator.of(sheetContext).pop(ImageSource.camera),
+                  onTap: () =>
+                      Navigator.of(sheetContext).pop(ImageSource.camera),
                 ),
                 ListTile(
                   leading: const Icon(Icons.photo_library_outlined),
@@ -404,8 +406,9 @@ class _ReportFormScreenState extends ConsumerState<ReportFormScreen> {
     setState(() => _attemptedSubmit = true);
     final bool formValid = _formKey.currentState?.validate() ?? false;
     final bool categoryValid = _category != null;
-    final bool locationValid =
-        _isScanned ? _facility != null : _location != null;
+    final bool locationValid = _isScanned
+        ? _facility != null
+        : _location != null;
     if (!formValid || !categoryValid || !locationValid) return;
 
     setState(() {
@@ -416,8 +419,9 @@ class _ReportFormScreenState extends ConsumerState<ReportFormScreen> {
     });
 
     final api = ref.read(apiClientProvider);
-    final String locationId =
-        _isScanned ? _facility!.locationId : _location!.id;
+    final String locationId = _isScanned
+        ? _facility!.locationId
+        : _location!.id;
 
     CreatedReport created;
     try {
@@ -513,10 +517,7 @@ class _ReportFormScreenState extends ConsumerState<ReportFormScreen> {
       );
     }
     if (error.statusCode == 429) {
-      return ApiException(
-        message: l10n.rateLimitReportMsg,
-        statusCode: 429,
-      );
+      return ApiException(message: l10n.rateLimitReportMsg, statusCode: 429);
     }
     return error;
   }
@@ -569,10 +570,9 @@ class _ReportFormScreenState extends ConsumerState<ReportFormScreen> {
                   Text(
                     l10n.reportSubmittedSubtitle,
                     textAlign: TextAlign.center,
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodySmall
-                        ?.copyWith(color: ds.textSecondary),
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodySmall?.copyWith(color: ds.textSecondary),
                   ),
                   const SizedBox(height: 20),
                   Container(
@@ -586,9 +586,7 @@ class _ReportFormScreenState extends ConsumerState<ReportFormScreen> {
                       children: <Widget>[
                         Text(
                           l10n.referenceNumberLabel,
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodySmall
+                          style: Theme.of(context).textTheme.bodySmall
                               ?.copyWith(color: ds.textSecondary),
                         ),
                         const SizedBox(height: 6),
@@ -666,8 +664,8 @@ class _ReportFormScreenState extends ConsumerState<ReportFormScreen> {
         body: _loading
             ? const _FormSkeleton()
             : _loadError != null
-                ? ApiErrorView(error: _loadError!, onRetry: _load)
-                : _buildForm(context, l10n),
+            ? ApiErrorView(error: _loadError!, onRetry: _load)
+            : _buildForm(context, l10n),
       ),
     );
   }
@@ -794,9 +792,7 @@ class _ReportFormScreenState extends ConsumerState<ReportFormScreen> {
               '${_photos.length}/$_maxPhotos',
               style: theme.textTheme.labelSmall?.copyWith(
                 color: ds.textSecondary,
-                fontFeatures: const <FontFeature>[
-                  FontFeature.tabularFigures(),
-                ],
+                fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
               ),
             ),
             child: Column(
@@ -804,8 +800,9 @@ class _ReportFormScreenState extends ConsumerState<ReportFormScreen> {
               children: <Widget>[
                 Text(
                   l10n.photosOptionalHelp(_maxPhotos),
-                  style: theme.textTheme.bodySmall
-                      ?.copyWith(color: ds.textSecondary),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: ds.textSecondary,
+                  ),
                 ),
                 const SizedBox(height: 12),
                 Wrap(
@@ -968,7 +965,9 @@ class _ReportFormScreenState extends ConsumerState<ReportFormScreen> {
                         ),
                       )
                     : const Icon(Icons.send_rounded, size: 20),
-                label: Text(_submitting ? l10n.submittingShort : l10n.submitReport),
+                label: Text(
+                  _submitting ? l10n.submittingShort : l10n.submitReport,
+                ),
               ),
             ),
           ),
@@ -997,11 +996,7 @@ class _ReportFormScreenState extends ConsumerState<ReportFormScreen> {
               borderRadius: BorderRadius.circular(ds.radiusMd),
               border: Border.all(color: ds.accentBorder),
             ),
-            child: Icon(
-              Icons.place_outlined,
-              color: ds.accentText,
-              size: 21,
-            ),
+            child: Icon(Icons.place_outlined, color: ds.accentText, size: 21),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -1010,9 +1005,9 @@ class _ReportFormScreenState extends ConsumerState<ReportFormScreen> {
               children: <Widget>[
                 Text(
                   _facility?.buildingAndRoom ?? l10n.scannedLocation,
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 3),
                 Row(
@@ -1025,11 +1020,11 @@ class _ReportFormScreenState extends ConsumerState<ReportFormScreen> {
                     const SizedBox(width: 4),
                     Expanded(
                       child: Text(
-                            l10n.lockedFromQrMsg,
+                        l10n.lockedFromQrMsg,
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: ds.textSecondary,
-                              fontSize: 13,
-                            ),
+                          color: ds.textSecondary,
+                          fontSize: 13,
+                        ),
                       ),
                     ),
                   ],
@@ -1049,10 +1044,9 @@ class _ReportFormScreenState extends ConsumerState<ReportFormScreen> {
       children: <Widget>[
         Text(
           l10n.chooseProblemLocation,
-          style: Theme.of(context)
-              .textTheme
-              .bodySmall
-              ?.copyWith(color: ds.textSecondary),
+          style: Theme.of(
+            context,
+          ).textTheme.bodySmall?.copyWith(color: ds.textSecondary),
         ),
         const SizedBox(height: 12),
         DropdownButtonFormField<Building>(
@@ -1123,10 +1117,9 @@ class _ReportFormScreenState extends ConsumerState<ReportFormScreen> {
           const SizedBox(height: 8),
           Text(
             l10n.noRoomsInBuilding,
-            style: Theme.of(context)
-                .textTheme
-                .bodySmall
-                ?.copyWith(color: ds.textSecondary),
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(color: ds.textSecondary),
           ),
         ],
         if (_attemptedSubmit && _location == null) ...<Widget>[
@@ -1184,11 +1177,7 @@ class _SelectablePill extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               if (selected) ...<Widget>[
-                Icon(
-                  Icons.check_rounded,
-                  size: 16,
-                  color: ds.accentText,
-                ),
+                Icon(Icons.check_rounded, size: 16, color: ds.accentText),
                 const SizedBox(width: 6),
               ],
               Text(

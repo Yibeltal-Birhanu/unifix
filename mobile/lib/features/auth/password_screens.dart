@@ -9,10 +9,7 @@ import '../../providers/auth_providers.dart';
 import '../../widgets/common.dart';
 
 /// Password policy mirrored from the API so the user gets immediate feedback.
-String? validateNewPassword(
-  String? value, {
-  AppStrings l10n = AppStrings.en,
-}) {
+String? validateNewPassword(String? value, {AppStrings l10n = AppStrings.en}) {
   final String password = value ?? '';
   if (password.length < 9) return l10n.passwordMinChars;
   if (!password.contains(RegExp(r'[A-Z]'))) return l10n.passwordNeedUpper;
@@ -54,7 +51,9 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
       _token = null;
     });
     try {
-      final String? token = await ref.read(apiClientProvider).forgotPassword(
+      final String? token = await ref
+          .read(apiClientProvider)
+          .forgotPassword(
             _emailController.text,
             universityCode: _codeController.text,
           );
@@ -159,8 +158,9 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                               decoration: InputDecoration(
                                 labelText: l10n.emailLabel,
                                 hintText: l10n.emailHint,
-                                prefixIcon:
-                                    const Icon(Icons.mail_outline_rounded),
+                                prefixIcon: const Icon(
+                                  Icons.mail_outline_rounded,
+                                ),
                               ),
                               validator: (String? value) {
                                 final String email = (value ?? '').trim();
@@ -268,10 +268,9 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
       _errorMessage = null;
     });
     try {
-      await ref.read(apiClientProvider).resetPassword(
-            _tokenController.text,
-            _passwordController.text,
-          );
+      await ref
+          .read(apiClientProvider)
+          .resetPassword(_tokenController.text, _passwordController.text);
       if (!mounted) return;
       context.go('/login');
     } on ApiException catch (error) {
@@ -335,8 +334,8 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
                               ),
                               validator: (String? value) =>
                                   (value ?? '').trim().isEmpty
-                                      ? l10n.enterResetToken
-                                      : null,
+                                  ? l10n.enterResetToken
+                                  : null,
                             ),
                             const SizedBox(height: 16),
                             TextFormField(
@@ -348,8 +347,9 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
                               ],
                               decoration: InputDecoration(
                                 labelText: l10n.newPasswordLabel,
-                                prefixIcon:
-                                    const Icon(Icons.lock_outline_rounded),
+                                prefixIcon: const Icon(
+                                  Icons.lock_outline_rounded,
+                                ),
                                 suffixIcon: IconButton(
                                   tooltip: _obscurePassword
                                       ? l10n.showPassword
@@ -377,8 +377,9 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
                               ],
                               decoration: InputDecoration(
                                 labelText: l10n.confirmPasswordLabel,
-                                prefixIcon:
-                                    const Icon(Icons.lock_outline_rounded),
+                                prefixIcon: const Icon(
+                                  Icons.lock_outline_rounded,
+                                ),
                                 suffixIcon: IconButton(
                                   tooltip: _obscureConfirm
                                       ? l10n.showPassword
@@ -395,8 +396,8 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
                               ),
                               validator: (String? value) =>
                                   value != _passwordController.text
-                                      ? l10n.passwordsDoNotMatch
-                                      : null,
+                                  ? l10n.passwordsDoNotMatch
+                                  : null,
                             ),
                             const SizedBox(height: 22),
                             SizedBox(
@@ -468,10 +469,9 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
       _saved = false;
     });
     try {
-      await ref.read(apiClientProvider).changePassword(
-            _currentController.text,
-            _passwordController.text,
-          );
+      await ref
+          .read(apiClientProvider)
+          .changePassword(_currentController.text, _passwordController.text);
       // The API revokes every active session, including this one.
       await ref.read(authControllerProvider.notifier).logout();
       if (!mounted) return;
@@ -545,8 +545,9 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                               ],
                               decoration: InputDecoration(
                                 labelText: l10n.currentPasswordLabel,
-                                prefixIcon:
-                                    const Icon(Icons.lock_outline_rounded),
+                                prefixIcon: const Icon(
+                                  Icons.lock_outline_rounded,
+                                ),
                                 suffixIcon: IconButton(
                                   tooltip: _obscureCurrent
                                       ? l10n.showPassword
@@ -563,8 +564,8 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                               ),
                               validator: (String? value) =>
                                   (value ?? '').isEmpty
-                                      ? l10n.enterCurrentPassword
-                                      : null,
+                                  ? l10n.enterCurrentPassword
+                                  : null,
                             ),
                             const SizedBox(height: 16),
                             TextFormField(
@@ -576,8 +577,9 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                               ],
                               decoration: InputDecoration(
                                 labelText: l10n.newPasswordLabel,
-                                prefixIcon:
-                                    const Icon(Icons.lock_outline_rounded),
+                                prefixIcon: const Icon(
+                                  Icons.lock_outline_rounded,
+                                ),
                                 suffixIcon: IconButton(
                                   tooltip: _obscureNew
                                       ? l10n.showPassword
@@ -605,8 +607,9 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                               ],
                               decoration: InputDecoration(
                                 labelText: l10n.confirmPasswordLabel,
-                                prefixIcon:
-                                    const Icon(Icons.lock_outline_rounded),
+                                prefixIcon: const Icon(
+                                  Icons.lock_outline_rounded,
+                                ),
                                 suffixIcon: IconButton(
                                   tooltip: _obscureConfirm
                                       ? l10n.showPassword
@@ -623,8 +626,8 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                               ),
                               validator: (String? value) =>
                                   value != _passwordController.text
-                                      ? l10n.passwordsDoNotMatch
-                                      : null,
+                                  ? l10n.passwordsDoNotMatch
+                                  : null,
                             ),
                             const SizedBox(height: 22),
                             SizedBox(

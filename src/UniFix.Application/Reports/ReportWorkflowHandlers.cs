@@ -244,17 +244,15 @@ public sealed class AssignReportHandler
             IsActive = true
         });
 
-        _db.Notifications.Add(new Notification
-        {
-            Id = Guid.NewGuid(),
-            UniversityId = report.UniversityId,
-            UserId = technician.Id,
-            ReportId = report.Id,
-            Type = NotificationType.ReportAssigned,
-            Title = "New assigned task",
-            Body = $"{report.ReferenceNumber}: {report.Title}",
-            CreatedAt = now
-        });
+        NotificationFanout.Add(
+            _db,
+            report,
+            new NotificationRules.Planned(
+                technician.Id,
+                NotificationType.ReportAssigned,
+                "New assigned task",
+                $"{report.ReferenceNumber}: {report.Title}"),
+            now);
 
         var note = $"Assigned to {technician.FullName}";
         if (newPriority is { } changedPriority)

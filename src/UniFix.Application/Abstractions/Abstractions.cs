@@ -22,6 +22,8 @@ public interface IUniFixDbContext
     DbSet<Assignment> Assignments { get; }
     DbSet<WorkUpdate> WorkUpdates { get; }
     DbSet<Notification> Notifications { get; }
+    DbSet<NotificationOutbox> NotificationOutbox { get; }
+    DbSet<DeviceToken> DeviceTokens { get; }
     DbSet<CategoryDepartment> CategoryDepartments { get; }
     DbSet<IdempotencyKey> IdempotencyKeys { get; }
     DbSet<Feedback> Feedbacks { get; }

@@ -109,10 +109,12 @@ public static class NotificationFanout
             .ToListAsync(ct);
 
     public static void Add(
-        IUniFixDbContext db, Report report, NotificationRules.Planned planned, DateTime now) =>
+        IUniFixDbContext db, Report report, NotificationRules.Planned planned, DateTime now)
+    {
+        var notificationId = Guid.NewGuid();
         db.Notifications.Add(new Notification
         {
-            Id = Guid.NewGuid(),
+            Id = notificationId,
             UniversityId = report.UniversityId,
             UserId = planned.UserId,
             ReportId = report.Id,
@@ -121,4 +123,12 @@ public static class NotificationFanout
             Body = planned.Body,
             CreatedAt = now
         });
+        db.NotificationOutbox.Add(new NotificationOutbox
+        {
+            NotificationId = notificationId,
+            Channel = "Push",
+            Status = "Pending",
+            NextAttemptAt = now
+        });
+    }
 }

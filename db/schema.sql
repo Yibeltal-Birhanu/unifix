@@ -638,6 +638,29 @@ create index ix_outbox_due on notification_outbox (next_attempt_at)
   where status = 'Pending';
 
 -- ---------------------------------------------------------------------------
+-- OS push device registration (FCM; per user/device, tenant-isolated)
+-- ---------------------------------------------------------------------------
+create table device_tokens (
+  id            uuid primary key default gen_random_uuid(),
+  university_id uuid not null,
+  user_id       uuid not null,
+  platform      text not null check (platform in ('android', 'ios', 'web')),
+  token         text not null unique check (char_length(token) between 1 and 4096),
+  created_at    timestamptz not null default now(),
+  updated_at    timestamptz not null default now(),
+  last_seen_at  timestamptz not null default now(),
+  revoked_at    timestamptz,
+  constraint fk_device_tokens_user
+    foreign key (user_id, university_id)
+    references users (id, university_id) on delete cascade
+);
+
+create index ix_device_tokens_user on device_tokens (user_id) where revoked_at is null;
+create trigger trg_device_tokens_updated
+  before update on device_tokens
+  for each row execute function set_updated_at();
+
+-- ---------------------------------------------------------------------------
 -- Feedback
 -- ---------------------------------------------------------------------------
 create table feedback (

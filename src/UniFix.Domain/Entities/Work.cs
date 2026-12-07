@@ -160,6 +160,34 @@ public class Notification : ITenantEntity
     public Report? Report { get; set; }
 }
 
+/// <summary>Durable per-channel notification delivery queue.</summary>
+public class NotificationOutbox
+{
+    public long Id { get; set; }
+    public Guid NotificationId { get; set; }
+    public string Channel { get; set; } = "Push";
+    public string Status { get; set; } = "Pending";
+    public int Attempts { get; set; }
+    public DateTime NextAttemptAt { get; set; }
+    public DateTime? SentAt { get; set; }
+    public string? LastError { get; set; }
+}
+
+/// <summary>FCM registration token for one signed-in user/device.</summary>
+public class DeviceToken : ITenantEntity
+{
+    public Guid Id { get; set; }
+    public Guid UniversityId { get; set; }
+    public Guid UserId { get; set; }
+    public string Platform { get; set; } = "android";
+    public string Token { get; set; } = string.Empty;
+    public DateTime CreatedAt { get; set; }
+    public DateTime UpdatedAt { get; set; }
+    public DateTime LastSeenAt { get; set; }
+    public DateTime? RevokedAt { get; set; }
+}
+
+
 /// <summary>Default routing of a category to its owning department.</summary>
 public class CategoryDepartment
 {

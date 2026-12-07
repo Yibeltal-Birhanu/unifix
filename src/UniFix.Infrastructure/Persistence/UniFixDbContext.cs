@@ -31,6 +31,8 @@ public sealed class UniFixDbContext : DbContext, IUniFixDbContext
     public DbSet<Assignment> Assignments => Set<Assignment>();
     public DbSet<WorkUpdate> WorkUpdates => Set<WorkUpdate>();
     public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<NotificationOutbox> NotificationOutbox => Set<NotificationOutbox>();
+    public DbSet<DeviceToken> DeviceTokens => Set<DeviceToken>();
     public DbSet<CategoryDepartment> CategoryDepartments => Set<CategoryDepartment>();
     public DbSet<IdempotencyKey> IdempotencyKeys => Set<IdempotencyKey>();
     public DbSet<Feedback> Feedbacks => Set<Feedback>();
@@ -216,6 +218,22 @@ public sealed class UniFixDbContext : DbContext, IUniFixDbContext
                 .OnDelete(DeleteBehavior.Cascade);
             e.HasOne(x => x.Report).WithMany().HasForeignKey(x => x.ReportId);
             e.HasQueryFilter(x => x.UniversityId == _tenant.UniversityId);
+        });
+
+        b.Entity<NotificationOutbox>(e =>
+        {
+            e.ToTable("notification_outbox");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).ValueGeneratedOnAdd();
+            e.Property(x => x.Channel).HasColumnType("outbox_channel").HasConversion<string>();
+            e.Property(x => x.Status).HasColumnType("outbox_status").HasConversion<string>();
+        });
+
+        b.Entity<DeviceToken>(e =>
+        {
+            e.ToTable("device_tokens");
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => x.Token).IsUnique();
         });
 
         b.Entity<CategoryDepartment>(e =>

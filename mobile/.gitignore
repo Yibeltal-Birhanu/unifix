@@ -43,3 +43,10 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Firebase client config / secrets
+android/app/google-services.json
+ios/Runner/GoogleService-Info.plist
+firebase-service-account.json
+FIREBASE_SERVICE_ACCOUNT_JSON
+

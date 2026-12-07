@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/api/api_exception.dart';
+import '../../core/l10n/l10n.dart';
 import '../../core/theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/utils/status_labels.dart';
@@ -29,6 +30,7 @@ class ReportDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final DsTokens ds = context.ds;
+    final AppStrings l10n = ref.watch(stringsProvider);
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final AsyncValue<ReportDetail> report =
         ref.watch(reportDetailProvider(reportId));
@@ -42,7 +44,7 @@ class ReportDetailScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
-          tooltip: 'Back',
+          tooltip: l10n.back,
           icon: const Icon(Icons.arrow_back_rounded),
           onPressed: () {
             if (context.canPop()) {
@@ -52,7 +54,7 @@ class ReportDetailScreen extends ConsumerWidget {
             }
           },
         ),
-        title: const Text('Report details'),
+        title: Text(l10n.reportDetailsTitle),
       ),
       body: report.when(
         loading: () => const _DetailSkeleton(),
@@ -61,12 +63,11 @@ class ReportDetailScreen extends ConsumerWidget {
           return ApiErrorView(
             error: notFound
                 ? ApiException(
-                    message:
-                        'This report may have been removed, or it is not available on your account.',
+                    message: l10n.reportNotFoundMsg,
                     statusCode: 404,
                   )
                 : error,
-            title: notFound ? 'Report not found' : null,
+            title: notFound ? l10n.reportNotFoundTitle : null,
             onRetry: () => ref.invalidate(reportDetailProvider(reportId)),
           );
         },
@@ -160,7 +161,7 @@ class ReportDetailScreen extends ConsumerWidget {
                                 const SizedBox(width: 10),
                                 Expanded(
                                   child: Text(
-                                    status.explanation,
+                                    l10n.statusExplanation(detail.status),
                                     style: Theme.of(context)
                                         .textTheme
                                         .bodySmall
@@ -185,7 +186,9 @@ class ReportDetailScreen extends ConsumerWidget {
                               ),
                               const SizedBox(width: 7),
                               Text(
-                                'Submitted ${formatDateTime(detail.submittedAt)}',
+                                l10n.submittedAtLabel(
+                                  formatDateTime(detail.submittedAt),
+                                ),
                                 style: Theme.of(context)
                                     .textTheme
                                     .bodySmall
@@ -213,6 +216,7 @@ class ReportDetailScreen extends ConsumerWidget {
                                 dueLabel(
                                   detail.dueAt,
                                   isOverdue: detail.isOverdue,
+                                  l10n: l10n,
                                 ),
                                 style: Theme.of(context)
                                     .textTheme
@@ -249,17 +253,17 @@ class ReportDetailScreen extends ConsumerWidget {
                 ],
                 const SizedBox(height: 12),
                 SectionCard(
-                  title: 'Description',
+                  title: l10n.descriptionLabel,
                   child: Text(
                     detail.description.isEmpty
-                        ? 'No description was provided.'
+                        ? l10n.noDescriptionProvided
                         : detail.description,
                     style: Theme.of(context).textTheme.bodyMedium,
                   ),
                 ),
                 const SizedBox(height: 12),
                 SectionCard(
-                  title: 'Location',
+                  title: l10n.locationLabel,
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
@@ -306,7 +310,7 @@ class ReportDetailScreen extends ConsumerWidget {
                 if (detail.media.isNotEmpty) ...<Widget>[
                   const SizedBox(height: 12),
                   SectionCard(
-                    title: 'Photos',
+                    title: l10n.photosLabel,
                     trailing: Text(
                       '${detail.media.length}',
                       style: Theme.of(context).textTheme.labelSmall?.copyWith(
@@ -325,9 +329,14 @@ class ReportDetailScreen extends ConsumerWidget {
                               ref.read(apiClientProvider).mediaUrl(media.url);
                           return Semantics(
                             button: true,
-                            label: 'Open photo ${index + 1}',
+                            label: l10n.openPhotoA11y(index + 1),
                             child: GestureDetector(
-                              onTap: () => _openPhoto(context, url, headers),
+                              onTap: () => _openPhoto(
+                                context,
+                                url,
+                                headers,
+                                l10n,
+                              ),
                               child: Container(
                                 decoration: BoxDecoration(
                                   borderRadius:
@@ -370,10 +379,10 @@ class ReportDetailScreen extends ConsumerWidget {
                 ],
                 const SizedBox(height: 12),
                 SectionCard(
-                  title: 'History',
+                  title: l10n.historyTitle,
                   child: detail.timeline.isEmpty
                       ? Text(
-                          'No updates yet.',
+                          l10n.noUpdatesYet,
                           style: Theme.of(context)
                               .textTheme
                               .bodySmall
@@ -419,6 +428,7 @@ class ReportDetailScreen extends ConsumerWidget {
     BuildContext context,
     String url,
     Map<String, String>? headers,
+    AppStrings l10n,
   ) {
     showDialog<void>(
       context: context,
@@ -468,7 +478,7 @@ class ReportDetailScreen extends ConsumerWidget {
                   color: Colors.black.withValues(alpha: 0.55),
                   shape: const CircleBorder(),
                   child: IconButton(
-                    tooltip: 'Close photo',
+                    tooltip: l10n.closePhotoTooltip,
                     onPressed: () => Navigator.of(dialogContext).pop(),
                     icon: const Icon(Icons.close_rounded, color: Colors.white),
                   ),
@@ -482,14 +492,15 @@ class ReportDetailScreen extends ConsumerWidget {
   }
 }
 
-class _TimelineItem extends StatelessWidget {
+class _TimelineItem extends ConsumerWidget {
   const _TimelineItem({required this.entry, required this.isLast});
 
   final ReportTimelineEntry entry;
   final bool isLast;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AppStrings l10n = ref.watch(stringsProvider);
     final DsTokens ds = context.ds;
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final StatusInfo info = statusInfoFor(entry.newStatus);
@@ -537,7 +548,7 @@ class _TimelineItem extends StatelessWidget {
                     children: <Widget>[
                       Expanded(
                         child: Text(
-                          info.label,
+                          l10n.statusLabel(entry.newStatus),
                           style:
                               Theme.of(context).textTheme.titleSmall?.copyWith(
                                     color: fg,
@@ -694,15 +705,17 @@ class _FeedbackCardState extends ConsumerState<_FeedbackCard> {
           );
       ref.invalidate(reportDetailProvider(widget.reportId));
       if (mounted) {
+        final AppStrings l10n = ref.read(stringsProvider);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Thank you for your feedback.')),
+          SnackBar(content: Text(l10n.thankYouFeedback)),
         );
       }
     } on ApiException catch (error) {
       if (mounted) setState(() => _error = error.message);
     } catch (_) {
       if (mounted) {
-        setState(() => _error = 'Could not submit feedback. Try again.');
+        final AppStrings l10n = ref.read(stringsProvider);
+        setState(() => _error = l10n.couldNotSubmitFeedback);
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -711,11 +724,12 @@ class _FeedbackCardState extends ConsumerState<_FeedbackCard> {
 
   @override
   Widget build(BuildContext context) {
+    final AppStrings l10n = ref.watch(stringsProvider);
     final DsTokens ds = context.ds;
     final ReportFeedback? feedback = widget.feedback;
     if (feedback != null) {
       return SectionCard(
-        title: 'Your feedback',
+        title: l10n.yourFeedbackTitle,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
@@ -760,12 +774,12 @@ class _FeedbackCardState extends ConsumerState<_FeedbackCard> {
     }
 
     return SectionCard(
-      title: 'Is the problem solved?',
+      title: l10n.isTheProblemSolvedTitle,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Text(
-            'The maintenance office approved this fix. Confirm whether it worked by rating the work and adding an optional comment.',
+            l10n.feedbackPromptBody,
             style: Theme.of(context)
                 .textTheme
                 .bodySmall
@@ -776,7 +790,7 @@ class _FeedbackCardState extends ConsumerState<_FeedbackCard> {
             children: <Widget>[
               for (int i = 1; i <= 5; i++)
                 IconButton(
-                  tooltip: '$i star${i == 1 ? '' : 's'}',
+                  tooltip: l10n.starTooltip(i),
                   padding: EdgeInsets.zero,
                   constraints:
                       const BoxConstraints(minWidth: 44, minHeight: 44),
@@ -806,8 +820,8 @@ class _FeedbackCardState extends ConsumerState<_FeedbackCard> {
             controller: _comment,
             maxLines: 3,
             maxLength: 1000,
-            decoration: const InputDecoration(
-              labelText: 'Comment (optional)',
+            decoration: InputDecoration(
+              labelText: l10n.commentOptionalLabel,
             ),
           ),
           if (_error != null) ...<Widget>[
@@ -832,7 +846,7 @@ class _FeedbackCardState extends ConsumerState<_FeedbackCard> {
                         color: Colors.white,
                       ),
                     )
-                  : const Text('Submit feedback'),
+                  : Text(l10n.submitFeedback),
             ),
           ),
         ],
@@ -841,13 +855,14 @@ class _FeedbackCardState extends ConsumerState<_FeedbackCard> {
   }
 }
 
-class _StudentVerificationCard extends StatelessWidget {
+class _StudentVerificationCard extends ConsumerWidget {
   const _StudentVerificationCard({required this.detail});
 
   final ReportDetail detail;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AppStrings l10n = ref.watch(stringsProvider);
     final ThemeData theme = Theme.of(context);
     final DsTokens ds = context.ds;
     final ReportFeedback? feedback = detail.feedback;
@@ -857,26 +872,26 @@ class _StudentVerificationCard extends StatelessWidget {
         feedback != null
             ? (isReopened
                 ? (
-                    'Reopened after rating',
+                    l10n.reopenedAfterRating,
                     ds.warning,
                     ds.warningSoft,
                     Icons.replay_rounded,
                   )
                 : (
-                    'Verified by student',
+                    l10n.verifiedByStudent,
                     ds.success,
                     ds.successSoft,
                     Icons.verified_rounded,
                   ))
             : isReopened
                 ? (
-                    'Reopened by student',
+                    l10n.reopenedByStudent,
                     ds.warning,
                     ds.warningSoft,
                     Icons.replay_rounded,
                   )
                 : (
-                    'Awaiting student',
+                    l10n.awaitingStudent,
                     ds.warning,
                     ds.warningSoft,
                     Icons.hourglass_top_rounded,
@@ -895,7 +910,7 @@ class _StudentVerificationCard extends StatelessWidget {
     }
 
     return SectionCard(
-      title: 'Student verification',
+      title: l10n.studentVerificationTitle,
       trailing: Container(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
         decoration: BoxDecoration(
@@ -967,19 +982,19 @@ class _StudentVerificationCard extends StatelessWidget {
               )
             else
               Text(
-                'No written comment was provided.',
+                l10n.noWrittenComment,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: ds.textSecondary,
                 ),
               ),
           ] else if (isReopened) ...<Widget>[
             Text(
-              reopenNote ?? 'The student reopened this report for review.',
+              reopenNote ?? l10n.studentReopenedDefault,
               style: theme.textTheme.bodyMedium,
             ),
           ] else ...<Widget>[
             Text(
-              'The maintenance office approved this fix. Waiting for the student to confirm whether the issue is solved and rate your work.',
+              l10n.awaitingStudentMsg,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: ds.textSecondary,
                 height: 1.45,
@@ -1019,7 +1034,8 @@ class _ReopenCardState extends ConsumerState<_ReopenCard> {
     if (_saving) return;
     final String reason = _reason.text.trim();
     if (reason.isEmpty) {
-      setState(() => _error = 'Tell us what is still wrong.');
+      final AppStrings l10n = ref.read(stringsProvider);
+      setState(() => _error = l10n.tellUsStillWrong);
       return;
     }
     setState(() {
@@ -1035,15 +1051,17 @@ class _ReopenCardState extends ConsumerState<_ReopenCard> {
           );
       ref.invalidate(reportDetailProvider(widget.detail.id));
       if (mounted) {
+        final AppStrings l10n = ref.read(stringsProvider);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Report reopened for review.')),
+          SnackBar(content: Text(l10n.reportReopenedSnack)),
         );
       }
     } on ApiException catch (error) {
       if (mounted) setState(() => _error = error.message);
     } catch (_) {
       if (mounted) {
-        setState(() => _error = 'Could not reopen the report. Try again.');
+        final AppStrings l10n = ref.read(stringsProvider);
+        setState(() => _error = l10n.couldNotReopenReport);
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -1052,6 +1070,7 @@ class _ReopenCardState extends ConsumerState<_ReopenCard> {
 
   @override
   Widget build(BuildContext context) {
+    final AppStrings l10n = ref.watch(stringsProvider);
     final ThemeData theme = Theme.of(context);
     final DsTokens ds = context.ds;
     final bool eligible = canReporterReopen(
@@ -1062,13 +1081,13 @@ class _ReopenCardState extends ConsumerState<_ReopenCard> {
     if (!eligible) {
       final int days = reopenDaysLeft(resolvedAt: widget.detail.resolvedAt);
       return SectionCard(
-        title: 'Still not fixed?',
+        title: l10n.stillNotFixedTitle,
         child: Text(
           widget.detail.resolvedAt == null
-              ? 'Reopening is not available for this report.'
+              ? l10n.reopeningNotAvailable
               : days == 0
-                  ? 'The 14-day window to reopen this report has passed. Contact the maintenance office directly.'
-                  : 'You can reopen this report if the problem returns within $days more day${days == 1 ? '' : 's'}.',
+                  ? l10n.reopenWindowPassed
+                  : l10n.reopenWindowDaysLeft(days),
           style: theme.textTheme.bodySmall?.copyWith(color: ds.textSecondary),
         ),
       );
@@ -1076,7 +1095,7 @@ class _ReopenCardState extends ConsumerState<_ReopenCard> {
 
     final int days = reopenDaysLeft(resolvedAt: widget.detail.resolvedAt);
     return SectionCard(
-      title: 'Still not fixed?',
+      title: l10n.stillNotFixedTitle,
       trailing: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
         decoration: BoxDecoration(
@@ -1085,7 +1104,7 @@ class _ReopenCardState extends ConsumerState<_ReopenCard> {
           border: Border.all(color: ds.borderDefault),
         ),
         child: Text(
-          days <= 0 ? 'Last day' : '${days}d left',
+          l10n.daysLeftChip(days),
           style: theme.textTheme.labelSmall?.copyWith(color: ds.textSecondary),
         ),
       ),
@@ -1093,9 +1112,7 @@ class _ReopenCardState extends ConsumerState<_ReopenCard> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Text(
-            days <= 0
-                ? 'If the problem is back, reopen this report and the office will review it again. Today is the last day to do so.'
-                : 'If the problem is back, reopen this report and the office will review it again. You have $days day${days == 1 ? '' : 's'} left to do so.',
+            l10n.reopenBodyDaysLeft(days),
             style: theme.textTheme.bodySmall?.copyWith(color: ds.textSecondary),
           ),
           const SizedBox(height: 12),
@@ -1103,8 +1120,8 @@ class _ReopenCardState extends ConsumerState<_ReopenCard> {
             controller: _reason,
             maxLines: 3,
             maxLength: 1000,
-            decoration: const InputDecoration(
-              labelText: 'What is still wrong? (required)',
+            decoration: InputDecoration(
+              labelText: l10n.whatIsStillWrongLabel,
             ),
           ),
           if (_error != null) ...<Widget>[
@@ -1127,7 +1144,7 @@ class _ReopenCardState extends ConsumerState<_ReopenCard> {
                       height: 18,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Text('Reopen report'),
+                  : Text(l10n.reopenReportButton),
             ),
           ),
         ],

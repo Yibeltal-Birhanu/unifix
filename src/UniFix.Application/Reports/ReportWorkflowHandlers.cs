@@ -253,6 +253,18 @@ public sealed class AssignReportHandler
                 "New assigned task",
                 $"{report.ReferenceNumber}: {report.Title}"),
             now);
+        if (report.ReporterId != _current.UserId)
+        {
+            NotificationFanout.Add(
+                _db,
+                report,
+                new NotificationRules.Planned(
+                    report.ReporterId,
+                    NotificationType.StatusChanged,
+                    "A technician was assigned to your report",
+                    $"{report.ReferenceNumber}: {report.Title}"),
+                now);
+        }
 
         var note = $"Assigned to {technician.FullName}";
         if (newPriority is { } changedPriority)

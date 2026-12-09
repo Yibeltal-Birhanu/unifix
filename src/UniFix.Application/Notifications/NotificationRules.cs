@@ -34,33 +34,64 @@ public static class NotificationRules
             planned.Add(new Planned(id, type, title, body));
         }
 
-        switch (to)
+        // Student (reporter) gets progress updates for report lifecycle changes.
+        if (actorId != report.ReporterId)
         {
-            case ReportStatus.Resolved:
-                Notify(report.ReporterId, NotificationType.ReportResolved, "Your report was resolved");
-                break;
-            case ReportStatus.Rejected:
-                Notify(report.ReporterId, NotificationType.ReportRejected, "Your report was rejected");
-                break;
-            case ReportStatus.Reopened when report.ReporterId == actorId:
-                // The student reopened their own resolved report: admins re-triage it.
-                foreach (var adminId in adminIds)
-                    Notify(adminId, NotificationType.StatusChanged,
-                        "A report was reopened and needs re-triage");
-                break;
-            case ReportStatus.Reopened:
-                // A supervisor reopened a rejected report: tell the reporter.
-                Notify(report.ReporterId, NotificationType.StatusChanged, "Your report was reopened");
-                break;
-            case ReportStatus.InProgress when from == ReportStatus.PendingVerification:
-                // Verification sent the work back to the technician who submitted it.
-                Notify(report.CurrentAssigneeId, NotificationType.StatusChanged,
-                    "Work was returned for rework");
-                break;
+            var (type, title) = ReporterProgress(to);
+            if (type is { } reporterType && title is not null)
+                Notify(report.ReporterId, reporterType, title);
+        }
+
+        // Assigned technician gets progress updates, including approval/reopen/return.
+        if (report.CurrentAssigneeId is { } technicianId && technicianId != actorId)
+        {
+            var (type, title) = TechnicianProgress(from, to);
+            if (type is { } technicianType && title is not null)
+                Notify(technicianId, technicianType, title);
+        }
+
+        // Student-initiated reopen needs admin re-triage.
+        if (to == ReportStatus.Reopened && report.ReporterId == actorId)
+        {
+            foreach (var adminId in adminIds)
+                Notify(adminId, NotificationType.StatusChanged,
+                    "A report was reopened and needs re-triage");
         }
 
         return planned;
     }
+
+    private static (NotificationType? Type, string? Title) ReporterProgress(ReportStatus to) =>
+        to switch
+        {
+            ReportStatus.UnderReview => (NotificationType.StatusChanged, "Your report is under review"),
+            ReportStatus.Assigned => (NotificationType.StatusChanged, "A technician was assigned to your report"),
+            ReportStatus.InProgress => (NotificationType.StatusChanged, "Work is in progress on your report"),
+            ReportStatus.OnHold => (NotificationType.StatusChanged, "Your report is on hold"),
+            ReportStatus.PendingVerification => (NotificationType.StatusChanged, "Your report is awaiting verification"),
+            ReportStatus.Resolved => (NotificationType.ReportResolved, "Your report was resolved"),
+            ReportStatus.Rejected => (NotificationType.ReportRejected, "Your report was rejected"),
+            ReportStatus.Reopened => (NotificationType.StatusChanged, "Your report was reopened"),
+            ReportStatus.Withdrawn => (NotificationType.StatusChanged, "Your report was withdrawn"),
+            _ => (null, null)
+        };
+
+    private static (NotificationType? Type, string? Title) TechnicianProgress(ReportStatus from, ReportStatus to) =>
+        to switch
+        {
+            ReportStatus.UnderReview => (NotificationType.StatusChanged, "Report moved to review"),
+            ReportStatus.Assigned => (NotificationType.StatusChanged, "Report assignment was updated"),
+            ReportStatus.InProgress when from == ReportStatus.PendingVerification =>
+                (NotificationType.StatusChanged, "Work was returned for rework"),
+            ReportStatus.InProgress => (NotificationType.StatusChanged, "Report is in progress"),
+            ReportStatus.OnHold => (NotificationType.StatusChanged, "Report was put on hold"),
+            ReportStatus.PendingVerification => (NotificationType.StatusChanged, "Report is awaiting verification"),
+            ReportStatus.Resolved => (NotificationType.StatusChanged, "Report was approved and resolved"),
+            ReportStatus.Rejected => (NotificationType.StatusChanged, "Report was rejected"),
+            ReportStatus.Reopened => (NotificationType.StatusChanged, "Report was reopened"),
+            ReportStatus.Withdrawn => (NotificationType.StatusChanged, "Report was withdrawn"),
+            _ => (null, null)
+        };
 
     public static IReadOnlyList<Planned> ForSubmission(
         Report report, Guid actorId, IReadOnlyCollection<Guid> adminIds)
@@ -142,13 +173,17 @@ public static class NotificationFanout
             Type = planned.Type,
             Title = planned.Title,
             Body = planned.Body,
+            IsRead = false,
             CreatedAt = now
         });
+
+        // Outbox row is the durable push-delivery handoff for this inbox item.
         db.NotificationOutbox.Add(new NotificationOutbox
         {
             NotificationId = notificationId,
             Channel = "Push",
             Status = "Pending",
+            Attempts = 0,
             NextAttemptAt = now
         });
     }

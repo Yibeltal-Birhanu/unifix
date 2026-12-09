@@ -1,4 +1,4 @@
-using UniFix.Application.Notifications;
+﻿using UniFix.Application.Notifications;
 using UniFix.Domain;
 
 namespace UniFix.UnitTests;
@@ -25,87 +25,110 @@ public sealed class NotificationRulesTests
     };
 
     [Fact]
-    public void Resolve_notifies_the_reporter_only()
+    public void Resolve_notifies_reporter_and_assigned_technician()
     {
         var planned = NotificationRules.ForTransition(
             Report(ReportStatus.PendingVerification),
             ReportStatus.PendingVerification, ReportStatus.Resolved,
             AdminId, [AdminId, OtherAdminId]);
 
-        var item = Assert.Single(planned);
-        Assert.Equal(ReporterId, item.UserId);
-        Assert.Equal(NotificationType.ReportResolved, item.Type);
-        Assert.Contains("WSU-2026-000001", item.Body);
+        Assert.Equal(2, planned.Count);
+        var reporter = Assert.Single(planned, p => p.UserId == ReporterId);
+        Assert.Equal(NotificationType.ReportResolved, reporter.Type);
+        Assert.Contains("resolved", reporter.Title, StringComparison.OrdinalIgnoreCase);
+
+        var tech = Assert.Single(planned, p => p.UserId == TechnicianId);
+        Assert.Equal(NotificationType.StatusChanged, tech.Type);
+        Assert.Contains("approved", tech.Title, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("WSU-2026-000001", reporter.Body);
     }
 
     [Fact]
-    public void Reject_notifies_the_reporter()
+    public void Reject_notifies_reporter_and_assigned_technician()
     {
         var planned = NotificationRules.ForTransition(
             Report(ReportStatus.UnderReview),
             ReportStatus.UnderReview, ReportStatus.Rejected,
             AdminId, []);
 
-        var item = Assert.Single(planned);
-        Assert.Equal(ReporterId, item.UserId);
-        Assert.Equal(NotificationType.ReportRejected, item.Type);
+        Assert.Equal(2, planned.Count);
+        Assert.Contains(planned, p => p.UserId == ReporterId && p.Type == NotificationType.ReportRejected);
+        Assert.Contains(planned, p => p.UserId == TechnicianId && p.Type == NotificationType.StatusChanged);
     }
 
     [Fact]
-    public void Return_to_work_notifies_the_assigned_technician_not_the_admin()
+    public void Return_to_work_notifies_assigned_technician_and_reporter()
     {
         var planned = NotificationRules.ForTransition(
             Report(ReportStatus.PendingVerification),
             ReportStatus.PendingVerification, ReportStatus.InProgress,
             AdminId, []);
 
-        var item = Assert.Single(planned);
-        Assert.Equal(TechnicianId, item.UserId);
-        Assert.Equal(NotificationType.StatusChanged, item.Type);
+        Assert.Equal(2, planned.Count);
+        var tech = Assert.Single(planned, p => p.UserId == TechnicianId);
+        Assert.Equal(NotificationType.StatusChanged, tech.Type);
+        Assert.Contains("returned", tech.Title, StringComparison.OrdinalIgnoreCase);
+
+        var reporter = Assert.Single(planned, p => p.UserId == ReporterId);
+        Assert.Contains("progress", reporter.Title, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
-    public void Student_reopen_fans_out_to_admins_and_skips_the_reporter()
+    public void Assignment_status_change_notifies_reporter_and_technician()
+    {
+        var planned = NotificationRules.ForTransition(
+            Report(ReportStatus.UnderReview),
+            ReportStatus.UnderReview, ReportStatus.Assigned,
+            AdminId, [AdminId]);
+
+        Assert.Equal(2, planned.Count);
+        Assert.Contains(planned, p => p.UserId == ReporterId && p.Title.Contains("assigned", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(planned, p => p.UserId == TechnicianId && p.Title.Contains("assignment", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void Student_reopen_notifies_admins_and_assigned_technician()
     {
         var planned = NotificationRules.ForTransition(
             Report(ReportStatus.Resolved),
             ReportStatus.Resolved, ReportStatus.Reopened,
             ReporterId, [AdminId, OtherAdminId]);
 
-        Assert.Equal(2, planned.Count);
-        Assert.All(planned, p => Assert.Equal(NotificationType.StatusChanged, p.Type));
+        Assert.Equal(3, planned.Count);
         Assert.DoesNotContain(planned, p => p.UserId == ReporterId);
-        Assert.Contains(planned, p => p.UserId == AdminId);
+        Assert.Contains(planned, p => p.UserId == AdminId && p.Title.Contains("re-triage", StringComparison.OrdinalIgnoreCase));
         Assert.Contains(planned, p => p.UserId == OtherAdminId);
+        Assert.Contains(planned, p => p.UserId == TechnicianId && p.Title.Contains("reopened", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]
-    public void Supervisor_reopen_notifies_the_reporter_not_the_admin_group()
+    public void Supervisor_reopen_notifies_reporter_and_technician()
     {
         var planned = NotificationRules.ForTransition(
             Report(ReportStatus.Rejected),
             ReportStatus.Rejected, ReportStatus.Reopened,
             AdminId, [AdminId, OtherAdminId]);
 
-        var item = Assert.Single(planned);
-        Assert.Equal(ReporterId, item.UserId);
+        Assert.Equal(2, planned.Count);
+        Assert.Contains(planned, p => p.UserId == ReporterId && p.Title.Contains("reopened", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(planned, p => p.UserId == TechnicianId);
     }
 
     [Fact]
     public void Actor_never_notifies_themselves()
     {
-        // Reporter's own reopen: they are excluded even if listed as an admin.
+        // Reporter’s own reopen: they are excluded even if listed as an admin.
         var planned = NotificationRules.ForTransition(
             Report(ReportStatus.Resolved),
             ReportStatus.Resolved, ReportStatus.Reopened,
             ReporterId, [ReporterId, AdminId]);
 
-        Assert.Single(planned);
-        Assert.Equal(AdminId, planned[0].UserId);
+        Assert.DoesNotContain(planned, p => p.UserId == ReporterId);
+        Assert.Contains(planned, p => p.UserId == AdminId);
     }
 
     [Fact]
-    public void Ordinary_transitions_notify_nobody()
+    public void Progress_transitions_notify_reporter_and_technician_when_actor_is_admin()
     {
         foreach (var (from, to) in new[]
         {
@@ -113,12 +136,16 @@ public sealed class NotificationRulesTests
             (ReportStatus.UnderReview, ReportStatus.Assigned),
             (ReportStatus.Assigned, ReportStatus.InProgress),
             (ReportStatus.OnHold, ReportStatus.InProgress),
-            (ReportStatus.PendingVerification, ReportStatus.OnHold)
+            (ReportStatus.InProgress, ReportStatus.OnHold),
+            (ReportStatus.InProgress, ReportStatus.PendingVerification),
         })
         {
             var planned = NotificationRules.ForTransition(
                 Report(from), from, to, AdminId, [AdminId]);
-            Assert.Empty(planned);
+
+            Assert.Contains(planned, p => p.UserId == ReporterId);
+            if (to != ReportStatus.Submitted)
+                Assert.Contains(planned, p => p.UserId == TechnicianId);
         }
     }
 

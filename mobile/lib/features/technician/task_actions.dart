@@ -291,8 +291,8 @@ class _TechnicianTaskActionsState extends ConsumerState<TechnicianTaskActions> {
                   : '${_evidenceIds.length} ready',
               style: theme.textTheme.labelSmall?.copyWith(
                 color: _evidenceIds.isEmpty
-                    ? AppColors.warning
-                    : AppColors.success,
+                    ? context.ds.warning
+                    : context.ds.success,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -303,24 +303,24 @@ class _TechnicianTaskActionsState extends ConsumerState<TechnicianTaskActions> {
           Container(
             padding: const EdgeInsets.all(13),
             decoration: BoxDecoration(
-              color: AppColors.background,
+              color: context.ds.surfaceRaised,
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: AppColors.border),
+              border: Border.all(color: context.ds.borderDefault),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                const Icon(
+                Icon(
                   Icons.add_a_photo_outlined,
                   size: 20,
-                  color: AppColors.primary,
+                  color: context.ds.accentText,
                 ),
                 const SizedBox(width: 9),
                 Expanded(
                   child: Text(
                     'Add one clear photo of the finished work. The admin sees it before approving the fix.',
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: AppColors.muted,
+                      color: context.ds.textSecondary,
                       height: 1.4,
                     ),
                   ),
@@ -348,7 +348,7 @@ class _TechnicianTaskActionsState extends ConsumerState<TechnicianTaskActions> {
         OutlinedButton.icon(
           onPressed: _busy ? null : _pickCompletionPhoto,
           icon: _busy
-              ? const _ButtonSpinner(color: AppColors.primary)
+              ? _ButtonSpinner(color: context.ds.accentText)
               : const Icon(Icons.add_a_photo_outlined, size: 19),
           label: Text(
             _busy
@@ -370,13 +370,13 @@ class _TechnicianTaskActionsState extends ConsumerState<TechnicianTaskActions> {
                 : 'Send fix to admin',
           ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
         Text(
           _evidenceIds.isEmpty
               ? 'Any completion photo you already uploaded for this task will be used.'
               : 'The admin will check the photo and your summary before closing the task.',
           textAlign: TextAlign.center,
-          style: theme.textTheme.bodySmall?.copyWith(color: AppColors.muted),
+          style: theme.textTheme.bodySmall?.copyWith(color: context.ds.textSecondary, height: 1.4),
         ),
       ],
     );
@@ -395,16 +395,16 @@ class _TechnicianTaskActionsState extends ConsumerState<TechnicianTaskActions> {
       image: true,
       label: 'Completion photo ${index + 1}',
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(context.ds.radiusMd),
         child: Container(
           width: 92,
           height: 92,
-          color: AppColors.primary.withValues(alpha: 0.10),
+          color: context.ds.accentSoft,
           child: Stack(
             fit: StackFit.expand,
             children: <Widget>[
               if (url == null || url.isEmpty)
-                const Icon(Icons.image_outlined, color: AppColors.primary)
+                Icon(Icons.image_outlined, color: context.ds.accentText)
               else
                 Image.network(
                   url,
@@ -412,9 +412,9 @@ class _TechnicianTaskActionsState extends ConsumerState<TechnicianTaskActions> {
                   fit: BoxFit.cover,
                   errorBuilder:
                       (BuildContext context, Object error, StackTrace? stack) {
-                        return const Icon(
+                        return Icon(
                           Icons.broken_image_outlined,
-                          color: AppColors.muted,
+                          color: context.ds.textSecondary,
                         );
                       },
                 ),
@@ -424,8 +424,8 @@ class _TechnicianTaskActionsState extends ConsumerState<TechnicianTaskActions> {
                 child: Container(
                   width: 22,
                   height: 22,
-                  decoration: const BoxDecoration(
-                    color: AppColors.success,
+                  decoration: BoxDecoration(
+                    color: context.ds.success,
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(
@@ -761,7 +761,7 @@ class TechnicianWorkLog extends ConsumerWidget {
         children: <Widget>[
           Text(
             'Only you and the maintenance office can see these notes.',
-            style: theme.textTheme.bodySmall?.copyWith(color: AppColors.muted),
+            style: theme.textTheme.bodySmall?.copyWith(color: context.ds.textSecondary),
           ),
           const SizedBox(height: 12),
           updates.when(
@@ -779,7 +779,7 @@ class TechnicianWorkLog extends ConsumerWidget {
                 return Text(
                   'No notes or time logged yet.',
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: AppColors.muted,
+                    color: context.ds.textSecondary,
                   ),
                 );
               }
@@ -809,19 +809,19 @@ class _WorkLogRow extends StatelessWidget {
       'Hold' => (
         Icons.pause_circle_outline_rounded,
         'Put on hold',
-        AppColors.warning,
+        context.ds.warning,
       ),
       'Resume' => (
         Icons.play_circle_outline_rounded,
         'Resumed',
-        AppColors.success,
+        context.ds.success,
       ),
       'Time' => (
         Icons.timer_outlined,
         '${item.minutesSpent ?? 0} minutes logged',
-        AppColors.primary,
+        context.ds.accentText,
       ),
-      _ => (Icons.note_outlined, 'Internal note', AppColors.primary),
+      _ => (Icons.note_outlined, 'Internal note', context.ds.accentText),
     };
     final bool hasDescription = item.description.trim().isNotEmpty;
     return Padding(
@@ -851,7 +851,7 @@ class _WorkLogRow extends StatelessWidget {
                     Text(
                       formatDateTime(item.createdAt),
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: AppColors.muted,
+                        color: context.ds.textSecondary,
                       ),
                     ),
                   ],
@@ -861,7 +861,7 @@ class _WorkLogRow extends StatelessWidget {
                   Text(
                     item.description,
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: AppColors.muted,
+                      color: context.ds.textSecondary,
                       height: 1.45,
                     ),
                   ),
@@ -870,7 +870,7 @@ class _WorkLogRow extends StatelessWidget {
                 Text(
                   item.authorName,
                   style: theme.textTheme.labelSmall?.copyWith(
-                    color: AppColors.muted,
+                    color: context.ds.textSecondary,
                   ),
                 ),
               ],

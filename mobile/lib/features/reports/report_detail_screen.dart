@@ -85,20 +85,40 @@ class ReportDetailScreen extends ConsumerWidget {
               children: <Widget>[
                 DsEntrance(
                   child: Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(18),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            crossAxisAlignment: WrapCrossAlignment.center,
+                    clipBehavior: Clip.antiAlias,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
+                          decoration: BoxDecoration(
+                            color: ds.accentSoft,
+                            border: Border(bottom: BorderSide(color: ds.accentBorder)),
+                          ),
+                          child: Row(
                             children: <Widget>[
-                              StatusBadge(status: detail.status, large: true),
-                              PriorityBadge(priority: detail.priority),
+                              Icon(Icons.track_changes_rounded, size: 18, color: ds.accentText),
+                              const SizedBox(width: 8),
+                              Expanded(child: Text(l10n.reportDetailsTitle, style: Theme.of(context).textTheme.labelLarge?.copyWith(color: ds.accentText, fontWeight: FontWeight.w700))),
+                              Text(formatDate(detail.submittedAt), style: Theme.of(context).textTheme.bodySmall?.copyWith(color: ds.textSecondary)),
                             ],
                           ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.all(18),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: <Widget>[
+                                  StatusBadge(status: detail.status, large: true),
+                                  PriorityBadge(priority: detail.priority),
+                                ],
+                              ),
                           const SizedBox(height: 16),
                           Text(
                             detail.title,
@@ -232,7 +252,9 @@ class ReportDetailScreen extends ConsumerWidget {
                         ],
                       ),
                     ),
-                  ),
+                  ],
+                ),
+              ),
                 ),
                 if (isTechnician) ...<Widget>[
                   const SizedBox(height: 12),

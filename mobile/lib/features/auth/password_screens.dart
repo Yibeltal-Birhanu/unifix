@@ -89,16 +89,14 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Text(
-                    l10n.forgotPasswordHeading,
-                    style: theme.textTheme.headlineSmall,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    l10n.forgotPasswordSubtitle,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: ds.textSecondary,
-                    ),
+                  Container(
+                    padding: const EdgeInsets.all(18),
+                    decoration: BoxDecoration(color: ds.surfaceCard, borderRadius: BorderRadius.circular(ds.radiusLg), border: Border.all(color: ds.borderDefault)),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(l10n.forgotPasswordHeading, style: theme.textTheme.headlineSmall),
+                      const SizedBox(height: 8),
+                      Text(l10n.forgotPasswordSubtitle, style: theme.textTheme.bodyMedium?.copyWith(color: ds.textSecondary, height: 1.45)),
+                    ]),
                   ),
                   const SizedBox(height: 20),
                   if (_errorMessage != null) ...<Widget>[
@@ -303,11 +301,14 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Text(
-                    l10n.passwordRequirementsHelp,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: ds.textSecondary,
-                    ),
+                  Container(
+                    padding: const EdgeInsets.all(18),
+                    decoration: BoxDecoration(color: ds.surfaceCard, borderRadius: BorderRadius.circular(ds.radiusLg), border: Border.all(color: ds.borderDefault)),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(l10n.chooseNewPasswordTitle, style: theme.textTheme.headlineSmall),
+                      const SizedBox(height: 8),
+                      Text(l10n.passwordRequirementsHelp, style: theme.textTheme.bodyMedium?.copyWith(color: ds.textSecondary, height: 1.45)),
+                    ]),
                   ),
                   const SizedBox(height: 20),
                   if (_errorMessage != null) ...<Widget>[
@@ -507,11 +508,14 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Text(
-                    l10n.changePasswordNotice,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: ds.textSecondary,
-                    ),
+                  Container(
+                    padding: const EdgeInsets.all(18),
+                    decoration: BoxDecoration(color: ds.surfaceCard, borderRadius: BorderRadius.circular(ds.radiusLg), border: Border.all(color: ds.borderDefault)),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(l10n.changePasswordTitle, style: theme.textTheme.headlineSmall),
+                      const SizedBox(height: 8),
+                      Text(l10n.changePasswordNotice, style: theme.textTheme.bodyMedium?.copyWith(color: ds.textSecondary, height: 1.45)),
+                    ]),
                   ),
                   const SizedBox(height: 20),
                   if (_errorMessage != null) ...<Widget>[

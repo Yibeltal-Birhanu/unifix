@@ -53,6 +53,22 @@ class FacilityScreen extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(colors: <Color>[ds.heroEnd, ds.heroStart]),
+                          borderRadius: BorderRadius.circular(ds.radiusLg),
+                        ),
+                        child: Row(
+                          children: <Widget>[
+                            Container(width: 48, height: 48, decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(14)), child: const Icon(Icons.qr_code_2_rounded, color: Colors.white)),
+                            const SizedBox(width: 12),
+                            Expanded(child: Text(l10n.confirmLocationTitle, style: theme.textTheme.titleMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w700))),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 10,
                           vertical: 4,

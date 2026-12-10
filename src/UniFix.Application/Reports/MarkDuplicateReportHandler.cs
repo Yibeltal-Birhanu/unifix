@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using UniFix.Application.Abstractions;
 using UniFix.Application.Common;
 using UniFix.Application.Notifications;
@@ -45,6 +45,9 @@ public sealed class MarkDuplicateReportHandler
             throw AppException.Conflict("invalid_duplicate_target", "Choose the primary report, not another duplicate.");
         if (master.Status == ReportStatus.Withdrawn)
             throw AppException.Conflict("invalid_duplicate_target", "A withdrawn report cannot be the primary report.");
+        var hasLinkedDuplicates = await _db.Reports.AsNoTracking().AnyAsync(r => r.DuplicateOfReportId == reportId, ct);
+        if (hasLinkedDuplicates)
+            throw AppException.Conflict("duplicate_has_children", "Unlink linked duplicate reports before marking this report as a duplicate.");
         if (report.DuplicateOfReportId == master.Id && report.Status == ReportStatus.Rejected)
             return await ReportDetailLoader.LoadAsync(_db, _current, _signer, reportId, ct);
         if (!StatusMachine.IsAllowed(report.Status, ReportStatus.Rejected))

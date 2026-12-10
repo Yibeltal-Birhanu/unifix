@@ -324,7 +324,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Sign in to UniFix'), findsOneWidget);
-      expect(find.text('Sign in'), findsOneWidget);
+      expect(find.widgetWithText(FilledButton, 'Sign in'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 

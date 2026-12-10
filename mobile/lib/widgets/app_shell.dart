@@ -98,13 +98,16 @@ class AppShell extends ConsumerWidget {
       body: navigationShell,
       bottomNavigationBar: DecoratedBox(
         decoration: BoxDecoration(
-          color: ds.navBg,
+          color: ds.navBg.withValues(alpha: 0.96),
           border: Border(top: BorderSide(color: ds.navBorder)),
+          boxShadow: <BoxShadow>[
+            BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 18, offset: const Offset(0, -4)),
+          ],
         ),
         child: SafeArea(
           top: false,
           child: SizedBox(
-            height: 68,
+            height: 72,
             child: Row(
               children: <Widget>[
                 for (final _NavTarget target in targets)
@@ -168,19 +171,13 @@ class _NavItem extends StatelessWidget {
                 AnimatedContainer(
                   duration: reduceMotion ? Duration.zero : ds.durationBase,
                   curve: ds.curveEnter,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 4,
-                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
                   decoration: BoxDecoration(
                     color: selected ? ds.accentSoft : Colors.transparent,
                     borderRadius: BorderRadius.circular(ds.radiusFull),
+                    border: Border.all(color: selected ? ds.accentBorder : Colors.transparent),
                   ),
-                  child: Icon(
-                    selected ? activeIcon : icon,
-                    size: 22,
-                    color: color,
-                  ),
+                  child: Icon(selected ? activeIcon : icon, size: 22, color: color),
                 ),
                 const SizedBox(height: 3),
                 Text(

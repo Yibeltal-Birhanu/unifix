@@ -86,46 +86,67 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final String? sessionMessage = ref.watch(authControllerProvider).message;
 
     return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 440),
-              child: DsEntrance(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    const Align(
-                      alignment: Alignment.centerRight,
-                      child: LanguageSelector(compact: true),
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
+      body: Stack(
+        children: <Widget>[
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: <Color>[ds.heroEnd.withValues(alpha: 0.14), ds.surfacePage, ds.surfacePage],
+                  stops: const <double>[0.0, 0.34, 1.0],
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            top: -80,
+            right: -40,
+            child: Container(
+              width: 220,
+              height: 220,
+              decoration: BoxDecoration(shape: BoxShape.circle, color: ds.accentSoft),
+            ),
+          ),
+          SafeArea(
+            child: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 460),
+                  child: DsEntrance(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
-                        Container(
-                          width: 52,
-                          height: 52,
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: <Color>[ds.heroEnd, ds.heroStart],
+                        Wrap(
+                          spacing: 12,
+                          runSpacing: 12,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          alignment: WrapAlignment.spaceBetween,
+                          children: <Widget>[
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: <Widget>[
+                                Container(
+                                  width: 44,
+                                  height: 44,
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(colors: <Color>[ds.heroStart, ds.heroEnd]),
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                  child: const Icon(Icons.handyman_rounded, color: Colors.white, size: 22),
+                                ),
+                                const SizedBox(width: 10),
+                                Text(l10n.appName, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                              ],
                             ),
-                            borderRadius: BorderRadius.circular(15),
-                          ),
-                          child: const Icon(
-                            Icons.handyman_rounded,
-                            color: Colors.white,
-                            size: 26,
-                          ),
+                            const LanguageSelector(compact: true),
+                          ],
                         ),
-                        const SizedBox(width: 12),
+                        const SizedBox(height: 28),
                         Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 4,
-                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                           decoration: BoxDecoration(
                             color: ds.accentSoft,
                             borderRadius: BorderRadius.circular(ds.radiusFull),
@@ -133,182 +154,115 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           ),
                           child: Text(
                             l10n.signInEyebrow,
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: ds.accentText,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.6,
-                              fontSize: 11,
+                            style: theme.textTheme.labelSmall?.copyWith(color: ds.accentText, fontWeight: FontWeight.w700, letterSpacing: 0.7),
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        Text(l10n.signInTitle, style: theme.textTheme.displaySmall?.copyWith(fontSize: 34)),
+                        const SizedBox(height: 8),
+                        Text(l10n.signInSubtitle, style: theme.textTheme.bodyLarge?.copyWith(color: ds.textSecondary, height: 1.45)),
+                        const SizedBox(height: 22),
+                        if (sessionMessage != null) ...<Widget>[
+                          InlineMessage(message: sessionMessage, icon: Icons.info_outline_rounded, tone: InlineTone.info),
+                          const SizedBox(height: 14),
+                        ],
+                        if (_errorMessage != null) ...<Widget>[
+                          InlineMessage(
+                            message: _errorMessage!,
+                            icon: _errorIsNetwork ? Icons.wifi_off_rounded : Icons.error_outline_rounded,
+                            tone: InlineTone.error,
+                          ),
+                          const SizedBox(height: 14),
+                        ],
+                        Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(22),
+                            child: Form(
+                              key: _formKey,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: <Widget>[
+                                  Text(l10n.universityEmail, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                                  const SizedBox(height: 4),
+                                  Text(l10n.signInSubtitle, style: theme.textTheme.bodySmall?.copyWith(color: ds.textSecondary)),
+                                  const SizedBox(height: 18),
+                                  TextFormField(
+                                    controller: _emailController,
+                                    keyboardType: TextInputType.emailAddress,
+                                    textInputAction: TextInputAction.next,
+                                    autofillHints: const <String>[AutofillHints.username],
+                                    enabled: !_submitting,
+                                    decoration: InputDecoration(labelText: l10n.universityEmail, hintText: l10n.emailHint, prefixIcon: const Icon(Icons.mail_outline_rounded)),
+                                    validator: (String? value) {
+                                      final String email = (value ?? '').trim();
+                                      if (email.isEmpty) return l10n.enterEmail;
+                                      if (!email.contains('@') || !email.contains('.')) return l10n.enterValidEmail;
+                                      return null;
+                                    },
+                                    onFieldSubmitted: (_) => _passwordFocus.requestFocus(),
+                                  ),
+                                  const SizedBox(height: 16),
+                                  TextFormField(
+                                    controller: _passwordController,
+                                    focusNode: _passwordFocus,
+                                    obscureText: _obscurePassword,
+                                    textInputAction: TextInputAction.done,
+                                    autofillHints: const <String>[AutofillHints.password],
+                                    enabled: !_submitting,
+                                    decoration: InputDecoration(
+                                      labelText: l10n.passwordLabel,
+                                      prefixIcon: const Icon(Icons.lock_outline_rounded),
+                                      suffixIcon: IconButton(
+                                        tooltip: _obscurePassword ? l10n.showPassword : l10n.hidePassword,
+                                        onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                                        icon: Icon(_obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                                      ),
+                                    ),
+                                    validator: (String? value) {
+                                      if (value == null || value.isEmpty) return l10n.enterPassword;
+                                      return null;
+                                    },
+                                    onFieldSubmitted: (_) => _submit(),
+                                  ),
+                                  Align(
+                                    alignment: Alignment.centerRight,
+                                    child: TextButton(onPressed: () => context.go('/forgot-password'), child: Text(l10n.forgotPassword)),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  DsPressable(
+                                    onTap: _submitting ? null : _submit,
+                                    child: SizedBox(
+                                      width: double.infinity,
+                                      child: FilledButton(
+                                        onPressed: _submitting ? null : _submit,
+                                        child: _submitting
+                                            ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
+                                            : Text(l10n.signInButton),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 22),
-                    Text(l10n.signInTitle, style: theme.textTheme.displaySmall),
-                    const SizedBox(height: 6),
-                    Text(
-                      l10n.signInSubtitle,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: ds.textSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                    if (sessionMessage != null) ...<Widget>[
-                      InlineMessage(
-                        message: sessionMessage,
-                        icon: Icons.info_outline_rounded,
-                        tone: InlineTone.info,
-                      ),
-                      const SizedBox(height: 14),
-                    ],
-                    if (_errorMessage != null) ...<Widget>[
-                      InlineMessage(
-                        message: _errorMessage!,
-                        icon: _errorIsNetwork
-                            ? Icons.wifi_off_rounded
-                            : Icons.error_outline_rounded,
-                        tone: InlineTone.error,
-                      ),
-                      const SizedBox(height: 14),
-                    ],
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(20),
-                        child: Form(
-                          key: _formKey,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: <Widget>[
-                              TextFormField(
-                                controller: _emailController,
-                                keyboardType: TextInputType.emailAddress,
-                                textInputAction: TextInputAction.next,
-                                autofillHints: const <String>[
-                                  AutofillHints.username,
-                                ],
-                                enabled: !_submitting,
-                                decoration: InputDecoration(
-                                  labelText: l10n.universityEmail,
-                                  hintText: l10n.emailHint,
-                                  prefixIcon: const Icon(
-                                    Icons.mail_outline_rounded,
-                                  ),
-                                ),
-                                validator: (String? value) {
-                                  final String email = (value ?? '').trim();
-                                  if (email.isEmpty) {
-                                    return l10n.enterEmail;
-                                  }
-                                  if (!email.contains('@') ||
-                                      !email.contains('.')) {
-                                    return l10n.enterValidEmail;
-                                  }
-                                  return null;
-                                },
-                                onFieldSubmitted: (_) =>
-                                    _passwordFocus.requestFocus(),
-                              ),
-                              const SizedBox(height: 16),
-                              TextFormField(
-                                controller: _passwordController,
-                                focusNode: _passwordFocus,
-                                obscureText: _obscurePassword,
-                                textInputAction: TextInputAction.done,
-                                autofillHints: const <String>[
-                                  AutofillHints.password,
-                                ],
-                                enabled: !_submitting,
-                                decoration: InputDecoration(
-                                  labelText: l10n.passwordLabel,
-                                  prefixIcon: const Icon(
-                                    Icons.lock_outline_rounded,
-                                  ),
-                                  suffixIcon: IconButton(
-                                    tooltip: _obscurePassword
-                                        ? l10n.showPassword
-                                        : l10n.hidePassword,
-                                    onPressed: () => setState(
-                                      () =>
-                                          _obscurePassword = !_obscurePassword,
-                                    ),
-                                    icon: Icon(
-                                      _obscurePassword
-                                          ? Icons.visibility_outlined
-                                          : Icons.visibility_off_outlined,
-                                    ),
-                                  ),
-                                ),
-                                validator: (String? value) {
-                                  if (value == null || value.isEmpty) {
-                                    return l10n.enterPassword;
-                                  }
-                                  return null;
-                                },
-                                onFieldSubmitted: (_) => _submit(),
-                              ),
-                              const SizedBox(height: 8),
-                              Align(
-                                alignment: Alignment.centerRight,
-                                child: TextButton(
-                                  onPressed: () =>
-                                      context.go('/forgot-password'),
-                                  child: Text(l10n.forgotPassword),
-                                ),
-                              ),
-                              const SizedBox(height: 10),
-                              DsPressable(
-                                onTap: _submitting ? null : _submit,
-                                child: SizedBox(
-                                  width: double.infinity,
-                                  child: FilledButton(
-                                    onPressed: _submitting ? null : _submit,
-                                    child: _submitting
-                                        ? const SizedBox(
-                                            width: 22,
-                                            height: 22,
-                                            child: CircularProgressIndicator(
-                                              strokeWidth: 2.4,
-                                              color: Colors.white,
-                                            ),
-                                          )
-                                        : Text(l10n.signInButton),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Padding(
-                          padding: const EdgeInsets.only(top: 2),
-                          child: Icon(
-                            Icons.info_outline_rounded,
-                            size: 16,
-                            color: ds.textSecondary,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            l10n.signInHelpFooter,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: ds.textSecondary,
-                            ),
-                          ),
+                        const SizedBox(height: 18),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Icon(Icons.verified_user_outlined, size: 16, color: ds.textSecondary),
+                            const SizedBox(width: 8),
+                            Expanded(child: Text(l10n.signInHelpFooter, style: theme.textTheme.bodySmall?.copyWith(color: ds.textSecondary))),
+                          ],
                         ),
                       ],
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),
           ),
-        ),
+        ],
       ),
     );
   }

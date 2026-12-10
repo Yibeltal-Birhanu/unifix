@@ -85,10 +85,18 @@ class AlertsScreen extends ConsumerWidget {
         ),
         AsyncData<InboxState>(:final InboxState value)
             when value.items.isEmpty =>
-          EmptyState(
-            icon: Icons.notifications_none_rounded,
-            title: l10n.noAlertsTitle,
-            message: l10n.noAlertsMessage,
+          ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(16),
+            children: <Widget>[
+              _AlertsIntro(l10n: l10n),
+              const SizedBox(height: 24),
+              EmptyState(
+                icon: Icons.notifications_none_rounded,
+                title: l10n.noAlertsTitle,
+                message: l10n.noAlertsMessage,
+              ),
+            ],
           ),
         AsyncData<InboxState>(:final InboxState value) => RefreshIndicator(
           onRefresh: () => _refresh(ref),
@@ -105,6 +113,47 @@ class AlertsScreen extends ConsumerWidget {
   }
 }
 
+
+
+class _AlertsIntro extends StatelessWidget {
+  const _AlertsIntro({required this.l10n});
+  final AppStrings l10n;
+
+  @override
+  Widget build(BuildContext context) {
+    final DsTokens ds = context.ds;
+    final ThemeData theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: ds.surfaceCard,
+        borderRadius: BorderRadius.circular(ds.radiusLg),
+        border: Border.all(color: ds.borderDefault),
+      ),
+      child: Row(
+        children: <Widget>[
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(color: ds.accentSoft, borderRadius: BorderRadius.circular(ds.radiusMd), border: Border.all(color: ds.accentBorder)),
+            child: Icon(Icons.notifications_active_outlined, color: ds.accentText),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(l10n.alertsTitle, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 2),
+                Text(l10n.homeSubtitle, style: theme.textTheme.bodySmall?.copyWith(color: ds.textSecondary)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
 class _InboxList extends ConsumerWidget {
   const _InboxList({
     required this.state,
@@ -129,9 +178,13 @@ class _InboxList extends ConsumerWidget {
 
     return Column(
       children: <Widget>[
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          child: _AlertsIntro(l10n: l10n),
+        ),
         if (unread > 0)
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
             child: Container(
               padding: const EdgeInsets.fromLTRB(14, 6, 8, 6),
               decoration: BoxDecoration(

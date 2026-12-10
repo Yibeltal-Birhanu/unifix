@@ -309,13 +309,20 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
 
     return Column(
       children: <Widget>[
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+          child: Text(
+            l10n.homeScanSubtitle,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: ds.textSecondary, height: 1.45),
+          ),
+        ),
         Expanded(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(ds.radiusXl),
+              borderRadius: BorderRadius.circular(ds.radius2xl),
               child: ColoredBox(
-                color: const Color(0xFF080D16),
+                color: const Color(0xFF091514),
                 child: Stack(
                   fit: StackFit.expand,
                   children: <Widget>[

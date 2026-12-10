@@ -47,86 +47,72 @@ class HomeScreen extends ConsumerWidget {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
             children: <Widget>[
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: ds.accentSoft,
-                            borderRadius: BorderRadius.circular(ds.radiusSm),
-                            border: Border.all(color: ds.accentBorder),
-                          ),
-                          child: Text(
+              Container(
+                padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
+                decoration: BoxDecoration(
+                  color: ds.surfaceCard,
+                  borderRadius: BorderRadius.circular(ds.radiusXl),
+                  border: Border.all(color: ds.borderDefault),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
                             eyebrow,
                             style: theme.textTheme.labelSmall?.copyWith(
                               color: ds.accentText,
                               fontWeight: FontWeight.w700,
-                              letterSpacing: 0.6,
-                              fontSize: 11,
+                              letterSpacing: 0.8,
                             ),
                           ),
-                        ),
-                        const SizedBox(height: 10),
-                        Text(
-                          l10n.homeGreeting(
-                            DateTime.now().hour,
-                            user?.firstName,
+                          const SizedBox(height: 10),
+                          Text(
+                            l10n.homeGreeting(DateTime.now().hour, user?.firstName),
+                            style: theme.textTheme.headlineSmall?.copyWith(fontSize: 28, height: 1.15),
                           ),
-                          style: theme.textTheme.headlineSmall,
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          l10n.homeSubtitle,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: ds.textSecondary,
+                          const SizedBox(height: 6),
+                          Text(
+                            l10n.homeSubtitle,
+                            style: theme.textTheme.bodyMedium?.copyWith(color: ds.textSecondary, height: 1.45),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      const _AlertsBell(),
-                      const SizedBox(width: 8),
-                      Semantics(
-                        button: true,
-                        label: l10n.openProfileA11y,
-                        child: InkWell(
-                          customBorder: const CircleBorder(),
-                          onTap: () => context.go('/profile'),
-                          child: Container(
-                            width: 44,
-                            height: 44,
-                            decoration: BoxDecoration(
-                              color: ds.accentSoft,
-                              shape: BoxShape.circle,
-                              border: Border.all(color: ds.accentBorder),
-                            ),
-                            alignment: Alignment.center,
-                            child: Text(
-                              user?.initials ?? '?',
-                              style: TextStyle(
-                                color: ds.accentText,
-                                fontWeight: FontWeight.w700,
-                                fontSize: 14,
+                    const SizedBox(width: 12),
+                    Column(
+                      children: <Widget>[
+                        const _AlertsBell(),
+                        const SizedBox(height: 10),
+                        Semantics(
+                          button: true,
+                          label: l10n.openProfileA11y,
+                          child: InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: () => context.go('/profile'),
+                            child: Container(
+                              width: 44,
+                              height: 44,
+                              decoration: BoxDecoration(
+                                color: ds.accentSoft,
+                                shape: BoxShape.circle,
+                                border: Border.all(color: ds.accentBorder),
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                user?.initials ?? '?',
+                                style: TextStyle(color: ds.accentText, fontWeight: FontWeight.w800, fontSize: 14),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                ],
+                      ],
+                    ),
+                  ],
+                ),
               ),
               if (auth.isOffline) ...<Widget>[
                 const SizedBox(height: 16),

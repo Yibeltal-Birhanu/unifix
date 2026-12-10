@@ -142,6 +142,12 @@ export interface ReportFeedback {
   submittedAt?: string | null
 }
 
+export interface ReportDuplicateLink {
+  id: string
+  referenceNumber: string
+  status: ReportStatus
+}
+
 export interface ReportDetail {
   id: string
   referenceNumber: string
@@ -163,6 +169,8 @@ export interface ReportDetail {
   media: ReportMedia[]
   timeline: TimelineEntry[]
   feedback?: ReportFeedback | null
+  duplicateOf?: ReportDuplicateLink | null
+  duplicates?: ReportDuplicateLink[]
 }
 
 export interface Building {

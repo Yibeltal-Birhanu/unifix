@@ -255,7 +255,7 @@ function FormError({ message }: { message: string | null }) {
   )
 }
 
-type Dialog = 'assign' | 'status' | 'priority' | 'withdraw' | null
+type Dialog = 'assign' | 'status' | 'priority' | 'withdraw' | 'duplicate' | null
 
 export function ReportDetailPage() {
   const { id = '' } = useParams()
@@ -277,11 +277,28 @@ export function ReportDetailPage() {
   const [assignDepartment, setAssignDepartment] = useState('')
   const [assignPriority, setAssignPriority] = useState<Priority | ''>('')
   const [assignNote, setAssignNote] = useState('')
+  const [duplicateMasterId, setDuplicateMasterId] = useState('')
+  const [duplicateNote, setDuplicateNote] = useState('')
 
   const reportQuery = useQuery({
     queryKey: ['report', id],
     queryFn: () => api.getReport(id),
     enabled: id.length > 0,
+  })
+
+  const duplicateCandidatesQuery = useQuery({
+    queryKey: ['reports', 'duplicate-candidates', reportQuery.data?.location?.id, reportQuery.data?.category?.id, id],
+    queryFn: () =>
+      api.listReports({
+        locationId: reportQuery.data?.location?.id ?? undefined,
+        categoryId: reportQuery.data?.category?.id ?? undefined,
+        limit: 20,
+      }),
+    enabled:
+      isAdmin &&
+      dialog === 'duplicate' &&
+      !!reportQuery.data?.location?.id &&
+      !!reportQuery.data?.category?.id,
   })
 
   const staffQuery = useQuery({
@@ -301,6 +318,7 @@ export function ReportDetailPage() {
   const report = reportQuery.data
   const staff = staffQuery.data ?? []
   const departments = departmentsQuery.data ?? []
+  const duplicateCandidates = (duplicateCandidatesQuery.data?.items ?? []).filter((item) => item.id !== id && !['Rejected','Withdrawn'].includes(item.status))
   const techniciansFor = (departmentId: string) =>
     staff.filter(
       (user) =>
@@ -348,6 +366,13 @@ export function ReportDetailPage() {
 
   const withdrawMutation = useMutation({
     mutationFn: (rowVersion: string) => api.withdrawReport(id, rowVersion),
+    onSuccess,
+    onError,
+  })
+
+  const duplicateMutation = useMutation({
+    mutationFn: (payload: { masterReportId: string; note?: string | null; rowVersion: string }) =>
+      api.markDuplicate(id, payload),
     onSuccess,
     onError,
   })
@@ -413,7 +438,8 @@ export function ReportDetailPage() {
     assignMutation.isPending ||
     statusMutation.isPending ||
     priorityMutation.isPending ||
-    withdrawMutation.isPending
+    withdrawMutation.isPending ||
+    duplicateMutation.isPending
 
   const openDialog = (next: Dialog) => {
     setFormError(null)
@@ -437,6 +463,10 @@ export function ReportDetailPage() {
       setAssignTechnician('')
       setAssignPriority('')
       setAssignNote('')
+    }
+    if (next === 'duplicate') {
+      setDuplicateMasterId('')
+      setDuplicateNote('')
     }
     setDialog(next)
   }
@@ -508,6 +538,18 @@ export function ReportDetailPage() {
     })
   }
 
+  const submitDuplicate = () => {
+    if (!duplicateMasterId) {
+      setFormError('Choose the primary report to keep open.')
+      return
+    }
+    duplicateMutation.mutate({
+      masterReportId: duplicateMasterId,
+      note: duplicateNote.trim() || undefined,
+      rowVersion: report.rowVersion,
+    })
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -565,6 +607,37 @@ export function ReportDetailPage() {
               <h1 className="mt-4 text-2xl font-semibold tracking-tight text-slate-900">
                 {report.title}
               </h1>
+
+              {report.duplicateOf ? (
+                <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                  <p className="font-medium">Duplicate report</p>
+                  <p className="mt-1 text-amber-800">
+                    This report was linked to primary report{' '}
+                    <Link className="font-medium underline" to={`/reports/${report.duplicateOf.id}`}>
+                      {report.duplicateOf.referenceNumber}
+                    </Link>
+                    . Track progress there.
+                  </p>
+                </div>
+              ) : null}
+
+              {report.duplicates && report.duplicates.length > 0 ? (
+                <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-800">
+                  <p className="font-medium">Linked duplicate reports</p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {report.duplicates.map((dup) => (
+                      <Link
+                        key={dup.id}
+                        to={`/reports/${dup.id}`}
+                        className="inline-flex items-center gap-2 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-700 hover:border-primary/30 hover:text-primary"
+                      >
+                        <span className="font-mono">{dup.referenceNumber}</span>
+                        <StatusBadge status={dup.status} />
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
 
               <p className="mt-4 text-sm leading-relaxed whitespace-pre-line text-slate-600">
                 {report.description}
@@ -715,6 +788,16 @@ export function ReportDetailPage() {
                     onClick={() => openDialog('priority')}
                   >
                     Override priority
+                  </Button>
+                ) : null}
+                {isAdmin && !terminal && !report.duplicateOf ? (
+                  <Button
+                    variant="ghost"
+                    className="w-full"
+                    disabled={busy}
+                    onClick={() => openDialog('duplicate')}
+                  >
+                    Mark as duplicate
                   </Button>
                 ) : null}
                 {isReporter && (report.status === 'Submitted' || report.status === 'UnderReview') ? (
@@ -1064,6 +1147,38 @@ export function ReportDetailPage() {
           <CheckCircleIcon className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
           Only you, as the reporter, can withdraw this report while it is still in review.
         </p>
+      </Modal>
+
+      <Modal
+        open={dialog === 'duplicate'}
+        onClose={() => setDialog(null)}
+        title="Mark as duplicate"
+        description="Close this report as a duplicate and link it to the primary report. The reporter will receive updates from the primary report."
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setDialog(null)} disabled={busy}>Cancel</Button>
+            <Button loading={duplicateMutation.isPending} disabled={busy} onClick={submitDuplicate}>Mark duplicate</Button>
+          </>
+        }
+      >
+        <FormError message={formError} />
+        <div className="space-y-4">
+          <Field label="Primary report" htmlFor="duplicate-master">
+            <Select id="duplicate-master" value={duplicateMasterId} onChange={(e) => setDuplicateMasterId(e.target.value)}>
+              <option value="">Select primary report...</option>
+              {duplicateCandidates.map((item) => (
+                <option key={item.id} value={item.id}>{item.referenceNumber} - {item.title}</option>
+              ))}
+            </Select>
+          </Field>
+          {duplicateCandidatesQuery.isPending ? <p className="text-xs text-slate-500">Loading possible duplicates...</p> : null}
+          {!duplicateCandidatesQuery.isPending && duplicateCandidates.length === 0 ? (
+            <p className="text-xs text-slate-500">No open same-location/category reports found. Use the reports queue to pick the primary report if it is elsewhere.</p>
+          ) : null}
+          <Field label="Note (optional)" htmlFor="duplicate-note">
+            <textarea id="duplicate-note" rows={3} value={duplicateNote} onChange={(e) => setDuplicateNote(e.target.value)} placeholder="Why is this the same issue?" className={inputBase} />
+          </Field>
+        </div>
       </Modal>
     </div>
   )

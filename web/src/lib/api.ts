@@ -277,6 +277,7 @@ export interface ReportQuery {
   status?: ReportStatus | null
   buildingId?: string | null
   categoryId?: string | null
+  locationId?: string | null
   priority?: string | null
   assigneeId?: string | null
   from?: string | null
@@ -315,6 +316,7 @@ export const api = {
         status: query.status,
         buildingId: query.buildingId,
         categoryId: query.categoryId,
+        locationId: query.locationId,
         priority: query.priority,
         assigneeId: query.assigneeId,
         from: query.from,
@@ -342,6 +344,10 @@ export const api = {
     return request<ReportDetail>(`/reports/${encodeURIComponent(id)}`)
   },
 
+  duplicateHint(locationId: string, categoryId: string): Promise<{ hasOpenReport: boolean; openCount: number; latestReferenceNumber: string | null; latestSubmittedAt: string | null }> {
+    return request(`/reports/duplicate-hint${buildQuery({ locationId, categoryId })}`)
+  },
+
   getWorkUpdates(id: string): Promise<WorkUpdate[]> {
     return request<WorkUpdate[]>(`/reports/${encodeURIComponent(id)}/work-updates`)
   },
@@ -355,6 +361,13 @@ export const api = {
 
   returnReportToWork(id: string, payload: VerificationDecisionPayload): Promise<ReportDetail> {
     return request<ReportDetail>(`/reports/${encodeURIComponent(id)}/return-to-work`, {
+      method: 'POST',
+      body: payload,
+    })
+  },
+
+  markDuplicate(id: string, payload: { masterReportId: string; note?: string | null; rowVersion: string }): Promise<ReportDetail> {
+    return request<ReportDetail>(`/reports/${encodeURIComponent(id)}/mark-duplicate`, {
       method: 'POST',
       body: payload,
     })

@@ -682,6 +682,34 @@ class _ReportFormScreenState extends ConsumerState<ReportFormScreen> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 6, 16, 32),
         children: <Widget>[
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: ds.surfaceCard,
+              borderRadius: BorderRadius.circular(ds.radiusLg),
+              border: Border.all(color: ds.borderDefault),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(color: ds.accentSoft, borderRadius: BorderRadius.circular(ds.radiusMd), border: Border.all(color: ds.accentBorder)),
+                  child: Icon(Icons.edit_note_rounded, color: ds.accentText),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
+                    Text(l10n.reportProblemTitle, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 4),
+                    Text(l10n.homeSubtitle, style: theme.textTheme.bodySmall?.copyWith(color: ds.textSecondary, height: 1.45)),
+                  ]),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
           SectionCard(
             title: l10n.locationLabel,
             child: _isScanned

@@ -443,6 +443,36 @@ public sealed class ChangeReportStatusHandler
         {
             NotificationFanout.Add(_db, report, planned, now);
         }
+
+        // Duplicate/follower reporters should receive progress updates for the primary report.
+        var followers = await _db.Reports
+            .AsNoTracking()
+            .Where(r => r.DuplicateOfReportId == report.Id)
+            .Select(r => new { r.Id, r.UniversityId, r.ReporterId, r.ReferenceNumber, r.Title })
+            .ToListAsync(ct);
+
+        foreach (var follower in followers)
+        {
+            if (follower.ReporterId == _current.UserId) continue;
+            var (type, title) = NotificationRules.ReporterProgress(to);
+            if (type is null || title is null) continue;
+
+            var followerReport = new Report
+            {
+                Id = follower.Id,
+                UniversityId = follower.UniversityId,
+                ReporterId = follower.ReporterId,
+                ReferenceNumber = follower.ReferenceNumber,
+                Title = follower.Title
+            };
+            NotificationFanout.Add(_db, followerReport,
+                new NotificationRules.Planned(
+                    follower.ReporterId,
+                    type.Value,
+                    title,
+                    $"{report.ReferenceNumber}: {report.Title} (primary report update)"),
+                now);
+        }
     }
 
     /// <summary>

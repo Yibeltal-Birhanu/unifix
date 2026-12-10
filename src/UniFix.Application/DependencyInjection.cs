@@ -59,6 +59,7 @@ public static class DependencyInjection
         services.AddScoped<GetMediaHandler>();
         services.AddScoped<GetSignedMediaHandler>();
         services.AddScoped<GetDuplicateHintHandler>();
+        services.AddScoped<MarkDuplicateReportHandler>();
         services.AddScoped<AssignReportHandler>();
         services.AddScoped<CreateWorkUpdateHandler>();
         services.AddScoped<LogWorkTimeHandler>();

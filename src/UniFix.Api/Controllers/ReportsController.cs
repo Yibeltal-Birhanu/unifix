@@ -25,6 +25,7 @@ public sealed class ReportsController : ControllerBase
     private readonly WithdrawReportHandler _withdraw;
     private readonly SubmitFeedbackHandler _feedback;
     private readonly GetDuplicateHintHandler _duplicate;
+    private readonly MarkDuplicateReportHandler _markDuplicate;
 
     public ReportsController(
         SubmitReportHandler submit,
@@ -41,7 +42,8 @@ public sealed class ReportsController : ControllerBase
         SetReportPriorityHandler priority,
         WithdrawReportHandler withdraw,
         SubmitFeedbackHandler feedback,
-        GetDuplicateHintHandler duplicate)
+        GetDuplicateHintHandler duplicate,
+        MarkDuplicateReportHandler markDuplicate)
     {
         _submit = submit;
         _list = list;
@@ -58,6 +60,7 @@ public sealed class ReportsController : ControllerBase
         _withdraw = withdraw;
         _feedback = feedback;
         _duplicate = duplicate;
+        _markDuplicate = markDuplicate;
     }
 
     [HttpGet]
@@ -99,6 +102,13 @@ public sealed class ReportsController : ControllerBase
     public Task<DuplicateHintDto> DuplicateHint(
         [FromQuery] Guid locationId, [FromQuery] Guid categoryId, CancellationToken ct) =>
         _duplicate.HandleAsync(locationId, categoryId, ct);
+
+    /// <summary>Admin-only: close a report as duplicate and link it to the primary report.</summary>
+    [HttpPost("{id:guid}/mark-duplicate")]
+    public Task<ReportDetailDto> MarkDuplicate(
+        Guid id,
+        [FromBody] MarkDuplicateRequest request,
+        CancellationToken ct) => _markDuplicate.HandleAsync(id, request, ct);
 
     [HttpGet("{id:guid}")]
     public Task<ReportDetailDto> Get(Guid id, CancellationToken ct) => _get.HandleAsync(id, ct);

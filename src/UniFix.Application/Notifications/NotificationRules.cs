@@ -61,7 +61,7 @@ public static class NotificationRules
         return planned;
     }
 
-    private static (NotificationType? Type, string? Title) ReporterProgress(ReportStatus to) =>
+    public static (NotificationType? Type, string? Title) ReporterProgress(ReportStatus to) =>
         to switch
         {
             ReportStatus.UnderReview => (NotificationType.StatusChanged, "Your report is under review"),

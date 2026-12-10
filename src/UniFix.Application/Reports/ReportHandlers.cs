@@ -727,6 +727,8 @@ public static class ReportDetailLoader
             .Include(r => r.Category)
             .Include(r => r.AssignedDepartment)
             .Include(r => r.CurrentAssignee)
+            .Include(r => r.DuplicateOfReport)
+            .Include(r => r.Duplicates)
             .Include(r => r.Media)
             .Include(r => r.History).ThenInclude(h => h.ChangedBy)
             .Include(r => r.Feedback)
@@ -784,6 +786,13 @@ public static class ReportDetailLoader
             timeline,
             report.Feedback is null
                 ? null
-                : new FeedbackDto(report.Feedback.Rating, report.Feedback.Comment, report.Feedback.CreatedAt));
+                : new FeedbackDto(report.Feedback.Rating, report.Feedback.Comment, report.Feedback.CreatedAt),
+            report.DuplicateOfReport is null
+                ? null
+                : new ReportDuplicateLinkDto(report.DuplicateOfReport.Id, report.DuplicateOfReport.ReferenceNumber, report.DuplicateOfReport.Status.ToString()),
+            report.Duplicates
+                .OrderByDescending(d => d.SubmittedAt)
+                .Select(d => new ReportDuplicateLinkDto(d.Id, d.ReferenceNumber, d.Status.ToString()))
+                .ToList());
     }
 }

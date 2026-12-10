@@ -401,6 +401,7 @@ create table reports (
   rejection_reason      text,
   hold_reason           text,
   reopened_count        integer not null default 0,
+  duplicate_of_report_id uuid,
 
   -- QR provenance: how the location was identified
   reported_via          text not null default 'Manual',   -- 'Manual' | 'Qr'
@@ -429,8 +430,15 @@ create table reports (
     foreign key (current_assignee_id, university_id)
     references users (id, university_id)
     on delete set null (current_assignee_id),
+  constraint fk_reports_duplicate_of
+    foreign key (duplicate_of_report_id, university_id)
+    references reports (id, university_id)
+    on delete restrict (duplicate_of_report_id),
   constraint ck_reports_title_len  check (char_length(title) between 5 and 160),
   constraint ck_reports_desc_len   check (char_length(description) between 10 and 4000),
+  constraint ck_reports_duplicate_not_self check (
+    duplicate_of_report_id is null or duplicate_of_report_id <> id
+  ),
   constraint ck_reports_reported_via check (reported_via in ('Manual', 'Qr')),
   constraint ck_reports_rejected_reason check (
     status <> 'Rejected' or rejection_reason is not null
@@ -448,6 +456,8 @@ create index ix_reports_queue on reports (university_id, status, submitted_at de
 create index ix_reports_reporter on reports (reporter_id, submitted_at desc);
 create index ix_reports_assignee on reports (current_assignee_id, status)
   where current_assignee_id is not null;
+create index ix_reports_duplicate_of on reports (duplicate_of_report_id)
+  where duplicate_of_report_id is not null;
 create index ix_reports_location on reports (location_id, submitted_at desc);
 create index ix_reports_category on reports (university_id, category_id);
 -- Duplicate hint: open reports at one room for one category, newest first.

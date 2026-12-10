@@ -149,6 +149,9 @@ public sealed class UniFixDbContext : DbContext, IUniFixDbContext
                 .OnDelete(DeleteBehavior.Restrict);
             e.HasOne(x => x.CurrentAssignee).WithMany().HasForeignKey(x => x.CurrentAssigneeId)
                 .OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.DuplicateOfReport).WithMany(x => x.Duplicates)
+                .HasForeignKey(x => x.DuplicateOfReportId)
+                .OnDelete(DeleteBehavior.Restrict);
 
             e.HasMany(x => x.Media).WithOne(m => m.Report).HasForeignKey(m => m.ReportId);
             e.HasMany(x => x.History).WithOne(h => h.Report).HasForeignKey(h => h.ReportId);

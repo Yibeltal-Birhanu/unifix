@@ -17,6 +17,7 @@ public class Report : ITenantEntity
 
     public Guid? AssignedDepartmentId { get; set; }
     public Guid? CurrentAssigneeId { get; set; }
+    public Guid? DuplicateOfReportId { get; set; }
 
     public DateTime? DueAt { get; set; }
     public DateTime SubmittedAt { get; set; }
@@ -40,6 +41,8 @@ public class Report : ITenantEntity
     public Category Category { get; set; } = null!;
     public Department? AssignedDepartment { get; set; }
     public User? CurrentAssignee { get; set; }
+    public Report? DuplicateOfReport { get; set; }
+    public ICollection<Report> Duplicates { get; set; } = new List<Report>();
 
     public ICollection<ReportMedia> Media { get; set; } = new List<ReportMedia>();
     public ICollection<ReportHistory> History { get; set; } = new List<ReportHistory>();

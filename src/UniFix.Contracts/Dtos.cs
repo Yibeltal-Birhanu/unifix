@@ -178,6 +178,10 @@ public sealed record DuplicateHintDto(
     string? LatestReferenceNumber,
     DateTime? LatestSubmittedAt);
 
+public sealed record MarkDuplicateRequest(Guid MasterReportId, string? Note, string RowVersion);
+
+public sealed record ReportDuplicateLinkDto(Guid Id, string ReferenceNumber, string Status);
+
 public sealed record ReportDetailDto(
     Guid Id,
     string ReferenceNumber,
@@ -199,7 +203,9 @@ public sealed record ReportDetailDto(
     string ReportedVia,
     IReadOnlyList<MediaDto> Media,
     IReadOnlyList<TimelineEntryDto> Timeline,
-    FeedbackDto? Feedback);
+    FeedbackDto? Feedback,
+    ReportDuplicateLinkDto? DuplicateOf = null,
+    IReadOnlyList<ReportDuplicateLinkDto>? Duplicates = null);
 
 public sealed record FeedbackDto(int Rating, string? Comment, DateTime CreatedAt);
 

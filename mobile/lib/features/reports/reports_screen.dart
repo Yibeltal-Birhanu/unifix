@@ -49,12 +49,16 @@ class ReportsScreen extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+            child: Text(l10n.homeSubtitle, style: theme.textTheme.bodySmall?.copyWith(color: ds.textSecondary)),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
             child: Container(
               padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
-                color: ds.surfaceSunken,
-                borderRadius: BorderRadius.circular(ds.radiusMd),
+                color: ds.surfaceCard,
+                borderRadius: BorderRadius.circular(ds.radiusLg),
                 border: Border.all(color: ds.borderDefault),
               ),
               child: Row(

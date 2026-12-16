@@ -6,7 +6,9 @@ public enum RoleName
     Student,
     Technician,
     Admin,
-    SuperAdmin
+    SuperAdmin,
+    Teacher,
+    CommunityWorker
 }
 
 /// <summary>PostgreSQL enum: report_status</summary>

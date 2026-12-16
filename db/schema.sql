@@ -22,7 +22,7 @@ create extension if not exists citext;     -- case-insensitive email
 -- ---------------------------------------------------------------------------
 -- Enumerated types
 -- ---------------------------------------------------------------------------
-create type user_role as enum ('Student', 'Technician', 'Admin', 'SuperAdmin');
+create type user_role as enum ('Student', 'Technician', 'Admin', 'SuperAdmin', 'Teacher', 'CommunityWorker');
 
 create type report_status as enum (
   'Submitted',          -- student submitted, untouched
@@ -153,10 +153,12 @@ create table roles (
 );
 
 insert into roles (id, name, description) values
-  (1, 'Student',    'Reports problems, tracks own reports'),
-  (2, 'Technician', 'Works assigned tasks'),
-  (3, 'Admin',      'University-scoped administration'),
-  (4, 'SuperAdmin', 'Platform operator, provisions universities');
+  (1, 'Student',        'Reports problems, tracks own reports'),
+  (2, 'Technician',     'Works assigned tasks'),
+  (3, 'Admin',          'University-scoped administration'),
+  (4, 'SuperAdmin',     'Platform operator, provisions universities'),
+  (5, 'Teacher',        'University teacher, reports problems'),
+  (6, 'CommunityWorker','University community worker, reports problems');
 
 create table users (
   id                  uuid primary key default gen_random_uuid(),

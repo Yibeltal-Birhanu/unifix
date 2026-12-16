@@ -17,6 +17,7 @@ public sealed class AdminController : ControllerBase
     private readonly ListUsersHandler _listUsers;
     private readonly CreateUserHandler _createUser;
     private readonly UpdateUserHandler _updateUser;
+    private readonly DeleteUserHandler _deleteUser;
     private readonly ListUniversitiesHandler _listUniversities;
     private readonly CreateUniversityHandler _createUniversity;
     private readonly GetUniversitySettingsHandler _getUniversitySettings;
@@ -26,6 +27,7 @@ public sealed class AdminController : ControllerBase
         ListUsersHandler listUsers,
         CreateUserHandler createUser,
         UpdateUserHandler updateUser,
+        DeleteUserHandler deleteUser,
         ListUniversitiesHandler listUniversities,
         CreateUniversityHandler createUniversity,
         GetUniversitySettingsHandler getUniversitySettings,
@@ -34,6 +36,7 @@ public sealed class AdminController : ControllerBase
         _listUsers = listUsers;
         _createUser = createUser;
         _updateUser = updateUser;
+        _deleteUser = deleteUser;
         _listUniversities = listUniversities;
         _createUniversity = createUniversity;
         _getUniversitySettings = getUniversitySettings;
@@ -52,6 +55,10 @@ public sealed class AdminController : ControllerBase
     public Task<UserDetailDto> UpdateUser(
         Guid id, [FromBody] UpdateUserRequest request, CancellationToken ct) =>
         _updateUser.HandleAsync(id, request, ct);
+
+    [HttpDelete("users/{id:guid}")]
+    public Task<UserDetailDto> DeleteUser(Guid id, CancellationToken ct) =>
+        _deleteUser.HandleAsync(id, ct);
 
     [HttpGet("universities")]
     public Task<IReadOnlyList<UniversityDto>> ListUniversities(CancellationToken ct) =>

@@ -68,12 +68,21 @@ public class IdentityRuleTests
     }
 
     [Fact]
+    public void University_member_roles_are_grantable()
+    {
+        var roles = AdminRules.ParseRoles(new[] { "Teacher", "CommunityWorker" });
+        Assert.Equal(new[] { RoleName.Teacher, RoleName.CommunityWorker }, roles);
+    }
+
+    [Fact]
     public void Role_ids_match_the_seeded_role_table()
     {
         Assert.Equal(1, AdminRules.RoleId(RoleName.Student));
         Assert.Equal(2, AdminRules.RoleId(RoleName.Technician));
         Assert.Equal(3, AdminRules.RoleId(RoleName.Admin));
         Assert.Equal(4, AdminRules.RoleId(RoleName.SuperAdmin));
+        Assert.Equal(5, AdminRules.RoleId(RoleName.Teacher));
+        Assert.Equal(6, AdminRules.RoleId(RoleName.CommunityWorker));
     }
 
     [Fact]

@@ -195,6 +195,55 @@ public sealed class UpdateUserHandler
     }
 }
 
+public sealed class DeleteUserHandler
+{
+    private readonly IUniFixDbContext _db;
+    private readonly ICurrentUser _current;
+
+    public DeleteUserHandler(IUniFixDbContext db, ICurrentUser current)
+    {
+        _db = db;
+        _current = current;
+    }
+
+    public async Task<UserDetailDto> HandleAsync(Guid id, CancellationToken ct)
+    {
+        AdminRules.EnsureManager(_current);
+
+        var query = _db.Users
+            .Include(u => u.Roles).ThenInclude(r => r.Role)
+            .Include(u => u.University)
+            .Where(u => u.Id == id && u.DeletedAt == null);
+
+        if (!_current.IsInRole(RoleName.SuperAdmin))
+            query = query.Where(u => u.UniversityId == _current.UniversityId);
+
+        var user = await query.FirstOrDefaultAsync(ct)
+            ?? throw AppException.NotFound("user_not_found", "User not found.");
+
+        if (user.Id == _current.UserId)
+            throw AppException.Validation("id", "You cannot delete your own account.");
+        if (user.Roles.Any(r => r.Role.Name == RoleName.SuperAdmin))
+            throw AppException.Forbidden();
+
+        var now = DateTime.UtcNow;
+        // reports.reporter_id is on delete restrict, so the account row stays as an
+        // audit anchor. deleted_at removes it from lists and blocks sign-in.
+        user.DeletedAt = now;
+        user.IsActive = false;
+        user.UpdatedAt = now;
+
+        var sessions = await _db.RefreshTokens
+            .Where(t => t.UserId == user.Id && t.RevokedAt == null)
+            .ToListAsync(ct);
+        foreach (var session in sessions) session.RevokedAt = now;
+
+        await _db.SaveChangesAsync(ct);
+
+        return AdminRules.ToDto(user);
+    }
+}
+
 public sealed class CreateUniversityHandler
 {
     private readonly IUniFixDbContext _db;

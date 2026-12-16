@@ -27,6 +27,7 @@ public static class DependencyInjection
         services.AddScoped<ListUsersHandler>();
         services.AddScoped<CreateUserHandler>();
         services.AddScoped<UpdateUserHandler>();
+        services.AddScoped<DeleteUserHandler>();
         services.AddScoped<CreateUniversityHandler>();
         services.AddScoped<ListUniversitiesHandler>();
         services.AddScoped<GetUniversitySettingsHandler>();

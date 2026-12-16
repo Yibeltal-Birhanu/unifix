@@ -575,6 +575,12 @@ export const api = {
     })
   },
 
+  deleteUser(id: string): Promise<UserDetail> {
+    return request<UserDetail>(`/users/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    })
+  },
+
   listUniversities(): Promise<University[]> {
     return request<University[]>('/universities')
   },

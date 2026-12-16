@@ -14,7 +14,13 @@ export type ReportStatus =
 
 export type Priority = 'Low' | 'Normal' | 'High' | 'Urgent'
 
-export type UserRole = 'Student' | 'Technician' | 'Admin' | 'SuperAdmin'
+export type UserRole =
+  | 'Student'
+  | 'Teacher'
+  | 'CommunityWorker'
+  | 'Technician'
+  | 'Admin'
+  | 'SuperAdmin'
 
 export interface UniversityRef {
   id: string

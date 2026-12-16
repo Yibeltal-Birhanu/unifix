@@ -15,13 +15,20 @@ import { formatDateTime } from '@/lib/format'
 import { table } from '@/lib/styles'
 import type { UserDetail, UserRole } from '@/lib/types'
 
-const ASSIGNABLE_ROLES: UserRole[] = ['Student', 'Technician', 'Admin']
+const ASSIGNABLE_ROLES: UserRole[] = [
+  'Student',
+  'Teacher',
+  'CommunityWorker',
+  'Technician',
+  'Admin',
+]
 
 type Dialog =
   | { kind: 'create' }
   | { kind: 'roles'; user: UserDetail }
   | { kind: 'password'; user: UserDetail }
   | { kind: 'active'; user: UserDetail }
+  | { kind: 'delete'; user: UserDetail }
   | null
 
 function describeError(error: unknown): string {
@@ -48,7 +55,9 @@ function RoleList({ roles }: { roles: UserRole[] }) {
               ? 'bg-indigo-50 text-indigo-700 ring-indigo-200'
               : role === 'Technician'
                 ? 'bg-amber-50 text-amber-700 ring-amber-200'
-                : 'bg-slate-100 text-slate-600 ring-slate-200',
+                : role === 'Teacher' || role === 'CommunityWorker'
+                  ? 'bg-teal-50 text-teal-700 ring-teal-200'
+                  : 'bg-slate-100 text-slate-600 ring-slate-200',
           )}
         >
           {role}
@@ -464,6 +473,49 @@ function ActiveDialog({
   )
 }
 
+function DeleteDialog({
+  user,
+  onClose,
+  onDeleted,
+}: {
+  user: UserDetail
+  onClose: () => void
+  onDeleted: () => void
+}) {
+  const mutation = useMutation({
+    mutationFn: () => api.deleteUser(user.id),
+    onSuccess: onDeleted,
+  })
+
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title={`Delete account: ${user.fullName}`}
+      description="The account is removed from this university and cannot sign in again. Report history is preserved."
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose} disabled={mutation.isPending}>
+            Cancel
+          </Button>
+          <Button variant="danger" loading={mutation.isPending} onClick={() => mutation.mutate()}>
+            Delete account
+          </Button>
+        </>
+      }
+    >
+      {mutation.isError ? (
+        <p role="alert" className="text-sm text-red-700">
+          {describeError(mutation.error)}
+        </p>
+      ) : null}
+      <p className="text-sm text-slate-600">
+        {user.fullName} - {user.email}
+      </p>
+    </Modal>
+  )
+}
+
 export function UsersPage() {
   const queryClient = useQueryClient()
   const { session } = useAuth()
@@ -649,6 +701,13 @@ export function UsersPage() {
                         >
                           {user.isActive ? 'Deactivate' : 'Reactivate'}
                         </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => setDialog({ kind: 'delete', user })}
+                        >
+                          Delete
+                        </Button>
                       </div>
                     </td>
                   </tr>
@@ -697,6 +756,14 @@ export function UsersPage() {
           user={dialog.user}
           onClose={() => setDialog(null)}
           onSaved={() => refresh('Account updated.')}
+        />
+      ) : null}
+      {dialog?.kind === 'delete' ? (
+        <DeleteDialog
+          key={dialog.user.id}
+          user={dialog.user}
+          onClose={() => setDialog(null)}
+          onDeleted={() => refresh('Account deleted.')}
         />
       ) : null}
     </div>

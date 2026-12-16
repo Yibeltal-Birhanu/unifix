@@ -44,7 +44,7 @@ const FEATURES = [
   {
     icon: ShieldIcon,
     title: 'One status vocabulary',
-    body: 'Students, technicians and administrators read the same labels for the same state.',
+    body: 'Students, teachers, community workers, technicians and administrators read the same labels for the same state.',
   },
 ]
 

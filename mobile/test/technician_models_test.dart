@@ -44,6 +44,18 @@ void main() {
       expect(homeLocationFor(_auth(const <String>['Student'])), '/home');
     });
 
+    test('teachers and community workers land on Home', () {
+      expect(homeLocationFor(_auth(const <String>['Teacher'])), '/home');
+      expect(homeLocationFor(_auth(const <String>['CommunityWorker'])), '/home');
+    });
+
+    test('a technician who also reports still lands on My Tasks', () {
+      expect(
+        homeLocationFor(_auth(const <String>['Technician', 'Teacher'])),
+        '/tasks',
+      );
+    });
+
     test('admins are directed to the web-only notice', () {
       expect(homeLocationFor(_auth(const <String>['Admin'])), '/unsupported');
     });

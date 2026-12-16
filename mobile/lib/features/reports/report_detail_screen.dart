@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/api/api_exception.dart';
 import '../../core/l10n/l10n.dart';
+import '../../core/roles.dart';
 import '../../core/theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/utils/status_labels.dart';
@@ -36,7 +37,7 @@ class ReportDetailScreen extends ConsumerWidget {
       reportDetailProvider(reportId),
     );
     final AuthState auth = ref.watch(authControllerProvider);
-    final bool isStudent = auth.user?.roles.contains('Student') ?? false;
+    final bool isStudent = isReportingMember(auth.user?.roles);
     final bool isTechnician = auth.user?.roles.contains('Technician') ?? false;
     final String? token = ref.watch(apiClientProvider).accessToken;
     final Map<String, String>? headers = token == null

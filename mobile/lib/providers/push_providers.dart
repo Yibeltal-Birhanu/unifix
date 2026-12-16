@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/push/push_notifications.dart';
+import '../core/roles.dart';
 import '../core/router.dart';
 import '../providers/auth_providers.dart';
 import '../providers/inbox_providers.dart';
@@ -23,7 +24,7 @@ pushNotificationsProvider = Provider<PushNotifications>((Ref ref) {
       final List<String> roles =
           ref.read(authControllerProvider).user?.roles ?? const <String>[];
       final bool technicianOnly =
-          roles.contains('Technician') && !roles.contains('Student');
+          isTechnicianRole(roles) && !isReportingMember(roles);
       final String location =
           '${technicianOnly ? '/tasks' : '/reports'}/${Uri.encodeComponent(reportId)}';
       ref.read(routerProvider).go(location);

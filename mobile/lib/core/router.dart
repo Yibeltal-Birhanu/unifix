@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/l10n/l10n.dart';
+import '../core/roles.dart';
 import '../features/alerts/alerts_screen.dart';
 import '../features/auth/login_screen.dart';
 import '../features/auth/password_screens.dart';
@@ -25,7 +26,7 @@ final GlobalKey<NavigatorState> _rootNavigatorKey = GlobalKey<NavigatorState>();
 String homeLocationFor(AuthState auth) {
   final List<String> roles = auth.user?.roles ?? const <String>[];
   if (roles.contains('Technician')) return '/tasks';
-  if (roles.contains('Student')) return '/home';
+  if (isReportingMember(roles)) return '/home';
   return '/unsupported';
 }
 
@@ -78,7 +79,7 @@ class _RouterRefreshNotifier extends ChangeNotifier {
     }
 
     final List<String> roles = auth.user?.roles ?? const <String>[];
-    if (!roles.contains('Student') && !roles.contains('Technician')) {
+    if (!isReportingMember(roles) && !roles.contains('Technician')) {
       return location == '/unsupported' ? null : '/unsupported';
     }
     if (roles.contains('Technician')) {

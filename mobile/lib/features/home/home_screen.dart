@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/l10n/l10n.dart';
+import '../../core/roles.dart';
 import '../../core/theme.dart';
 import '../../models/report.dart';
 import '../../models/user.dart';
@@ -122,7 +123,7 @@ class HomeScreen extends ConsumerWidget {
                   tone: InlineTone.warning,
                 ),
               ],
-              if (user?.roles.contains('Student') ?? false)
+              if (isReportingMember(user?.roles))
                 pendingFeedback.when(
                   data: (List<ReportSummary> pending) => pending.isEmpty
                       ? const SizedBox.shrink()

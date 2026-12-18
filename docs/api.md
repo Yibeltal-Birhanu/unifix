@@ -80,17 +80,28 @@ anonymous scan-resolution endpoint. Same physical rows, different resources.
 
 | Method | Path | Who | Purpose |
 |---|---|---|---|
-| POST | `/auth/login` | anon | Email + password → tokens |
+| POST | `/auth/login` | anon | University ID or email + password → tokens |
 | POST | `/auth/refresh` | anon (with refresh token) | Rotate session |
 | POST | `/auth/logout` | any | Revoke current refresh token |
-| POST | `/auth/register` | anon | Student self-registration (if enabled) |
+| POST | `/auth/register` | anon | Member self-sign-up → `202`, account created Pending |
 | POST | `/auth/forgot-password` | anon | Create single-use reset token; always `200` |
 | POST | `/auth/reset-password` | anon (with token) | Set new password; revokes sessions |
 | GET | `/me` | any | Current user, roles, university |
 | POST | `/me/password` | any | Change password (requires current); revokes sessions |
 
-`PATCH /me` (name, phone, language) is planned for a later slice. Self-registration
-requires `universityCode`; pass it alongside `fullName`, `email` and `password`.
+`PATCH /me` (name, phone, language) is planned for a later slice.
+
+Self-sign-up is open to exactly three roles — `Student`, `Teacher` and
+`CommunityWorker`; technicians and admins are provisioned by staff and are rejected
+with `422`. Students and teachers must present a university ID (`UGR-<code>-<n>` /
+`TEA-<code>-<n>`, matching their role and their university); community members have
+no ID and must present the university's join code instead (`403 sign_up_closed`
+when the university publishes none, `403 invalid_join_code` otherwise). Every
+self-registered account is created `Pending` and receives **no tokens** — the
+response is `202` with `{ "approvalStatus": "Pending", "message": "…" }`. Signing
+in before approval answers `403 account_pending_approval`; a declined request
+answers `403 account_rejected`. Only `POST /users/{id}/approve` (below) moves an
+account to `Approved`.
 
 ### Facilities and QR
 
@@ -192,9 +203,11 @@ Use `POST /reports/{id}/accept`, `/hold`, `/resume` and `/submit`, plus
 |---|---|---|---|
 | GET | `/departments` | Admin | Active departments for the assignment panel |
 | GET | `/categories` | any | Category picker (includes SLA defaults) |
-| GET | `/users` | Admin | Tenant-scoped accounts |
-| POST | `/users` | Admin | Create Student / Technician / Admin; technicians require `departmentId` |
+| GET | `/users?approvalStatus=Pending` | Admin | Tenant-scoped accounts; the filter opens the join-request queue |
+| POST | `/users` | Admin | Create Student / Teacher / CommunityWorker / Technician / Admin; technicians require `departmentId` |
 | PATCH | `/users/{id}` | Admin | Name, phone, active, roles, `departmentId`, `newPassword` |
+| POST | `/users/{id}/approve` | Admin | Approve a Pending sign-up (`409 not_pending` otherwise) |
+| POST | `/users/{id}/reject` | Admin | Decline a Pending sign-up (`409 not_pending` otherwise) |
 | GET | `/analytics/overview` | Admin | Dashboard KPI cards and 7-day trend |
 
 ### Notifications (in-app inbox)
@@ -288,7 +301,7 @@ A successful reset or password change revokes every refresh token for that user.
   "email": "selam@wsu.edu.et",
   "password": "Passw0rd!",
   "roles": ["Technician"],
-  "studentId": null,
+  "universityIdNumber": null,
   "phone": null,
   "universityId": null,
   "departmentId": "00000000-0000-0000-0000-000000000203"
@@ -309,7 +322,10 @@ Returns `200` with the created user:
   "lockedUntil": null,
   "lastLoginAt": null,
   "university": { "id": "…0001", "name": "Wolaita Sodo University", "code": "WSU" },
-  "departmentId": "00000000-0000-0000-0000-000000000203"
+  "departmentId": "00000000-0000-0000-0000-000000000203",
+  "universityIdNumber": null,
+  "approvalStatus": "Approved",
+  "approvedAt": null
 }
 ```
 
@@ -321,6 +337,12 @@ to leave the current department unchanged. Deactivating a user or setting
 email_taken`. Failed sign-ins increment `failedLoginCount`; after five failures the
 account is locked for 15 minutes (`423 account_locked`), and clearing `lockedUntil`
 via `PATCH /users/{id}` unlocks it immediately.
+
+Approve and reject only act on an account whose `approvalStatus` is `Pending` and
+that belongs to the caller's university (SuperAdmin may act across tenants);
+anything else returns `404 user_not_found` or `409 not_pending`. Both record
+`approvedBy` and `approvedAt`, and the updated user comes back with the new
+`approvalStatus`.
 
 `POST /universities` (SuperAdmin only):
 
@@ -744,17 +766,22 @@ are in `domain-model.md` §2.7.
 
 | Endpoint group | Limit | Key |
 |---|---|---|
-| `POST /auth/login` | 5 / 15 min | email + IP |
-| `POST /auth/refresh` | 30 / hour | user |
-| `GET /facilities/{token}` | 30 / min | IP (global partitioned limiter on the `/api/v1/facilities` path) |
-| `POST /reports` | 10 / hour | user |
-| `POST /reports/{id}/images` | 30 / hour | user |
-| Everything else | 600 / min | user |
+| `POST /auth/login` | 15 / min | IP |
+| `POST /auth/register` | 10 / min | IP |
+| `POST /auth/forgot-password` | 5 / min | IP |
+| `POST /auth/refresh` | 30 / hour | user (planned) |
+| `GET /facilities/{token}` | 30 / min | IP |
+| `POST /reports` | 10 / hour | user (planned) |
+| `POST /reports/{id}/images` | 30 / hour | user (planned) |
+| Everything else | 600 / min | user (planned) |
 
 Exceeding returns `429 rate_limited` with `Retry-After: 60` and a problem+json body.
-The facility limiter is applied in middleware because MVC endpoint rate-limiter
-attributes are not available in this .NET 10 build; its `Retry-After` window is the
-60-second fixed window. Limits are configuration, not constants.
+The limits that are enforced today live in one global partitioned limiter in
+`Program.cs`, selected by request path, because MVC endpoint rate-limiter attributes
+are not available in this .NET 10 build; each policy uses its own 60-second fixed
+window. Rows marked *planned* are documented targets that are not enforced yet.
+Sign-in additionally has the per-account lockout (5 failures → 15 minutes) in
+`LoginHandler`, so guessing one account is stopped even before the IP limit bites.
 
 ## 3.5 What the API deliberately does not expose
 

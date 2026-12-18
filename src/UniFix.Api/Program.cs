@@ -55,18 +55,19 @@ builder.Services
 
 builder.Services.AddAuthorization();
 
-// Anonymous facility lookup is the only unauthenticated read path, so it is the only
-// route that needs an abuse control. 30 attempts/minute/IP is documented in docs/api.md.
+// Anonymous identity endpoints are the other abuse surface: credential guessing,
+// sign-up spam and reset-mail bombing. Per-IP limits here sit on top of the
+// per-account lockout that LoginHandler already applies.
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
 
-    static RateLimitPartition<string> FacilityPartition(HttpContext context) =>
+    static RateLimitPartition<string> FixedWindow(HttpContext context, string policy, int permitLimit) =>
         RateLimitPartition.GetFixedWindowLimiter(
-            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            $"{policy}:{context.Connection.RemoteIpAddress?.ToString() ?? "unknown"}",
             _ => new FixedWindowRateLimiterOptions
             {
-                PermitLimit = 30,
+                PermitLimit = permitLimit,
                 Window = TimeSpan.FromMinutes(1),
                 QueueLimit = 0,
                 QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
@@ -74,11 +75,20 @@ builder.Services.AddRateLimiter(options =>
             });
 
     // MVC controllers have no rate-limiter attribute in the shared framework, so the
-    // global partitioner applies this policy only to the anonymous facility route.
+    // global partitioner picks the policy from the request path.
     options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
-        context.Request.Path.StartsWithSegments("/api/v1/facilities", StringComparison.OrdinalIgnoreCase)
-            ? FacilityPartition(context)
-            : RateLimitPartition.GetNoLimiter<string>("unlimited"));
+    {
+        var path = context.Request.Path;
+        if (path.StartsWithSegments("/api/v1/facilities", StringComparison.OrdinalIgnoreCase))
+            return FixedWindow(context, "facilities", 30);
+        if (path.StartsWithSegments("/api/v1/auth/register", StringComparison.OrdinalIgnoreCase))
+            return FixedWindow(context, "register", 10);
+        if (path.StartsWithSegments("/api/v1/auth/forgot-password", StringComparison.OrdinalIgnoreCase))
+            return FixedWindow(context, "forgot", 5);
+        if (path.StartsWithSegments("/api/v1/auth/login", StringComparison.OrdinalIgnoreCase))
+            return FixedWindow(context, "login", 15);
+        return RateLimitPartition.GetNoLimiter<string>("unlimited");
+    });
     options.OnRejected = async (rejection, token) =>
     {
         var response = rejection.HttpContext.Response;
@@ -87,7 +97,7 @@ builder.Services.AddRateLimiter(options =>
         await response.WriteAsJsonAsync(new
         {
             type = "https://unifix.local/errors/rate_limited",
-            title = "Too many lookup attempts. Try again shortly.",
+            title = "Too many attempts. Try again in a minute.",
             status = 429,
             code = "rate_limited",
             traceId = rejection.HttpContext.TraceIdentifier

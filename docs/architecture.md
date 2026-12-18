@@ -151,6 +151,10 @@ They are different resources with different permissions, not a naming inconsiste
   `PartitionedRateLimiter` that inspects the `/api/v1/facilities` path. The 31st
   request in a minute gets `429 rate_limited` with `Retry-After: 60`. The response
   carries no tenant-sensitive data beyond building/room/type.
+- The same limiter throttles the anonymous identity endpoints per IP: sign-in
+  15/min, self-sign-up 10/min, password-reset mail 5/min. Sign-in also keeps the
+  per-account lockout (5 failures → 15 minutes), and its errors never reveal
+  whether an identifier exists or what state its account is in.
 - Scanning does **not** authenticate. Reporting always requires a valid access token;
   the server derives the reporter from the token, never from the payload.
 - A revoked token returns `410` with a generic message. It does not reveal whether the

@@ -19,10 +19,10 @@ product's primary verb.
 
 | Route | Screen | Purpose | Endpoints | Required states |
 |---|---|---|---|---|
-| `/login` | Login | Email + password, forgot password | `POST /auth/login`, `POST /auth/forgot-password` | loading, wrong credentials, locked account, no network |
+| `/login` | Login | University ID or email + password, forgot password, link to create account | `POST /auth/login`, `POST /auth/forgot-password` | loading, wrong credentials, locked account, pending/rejected approval, no network |
 | `/forgot-password` | Forgot password | Email + optional university code | `POST /auth/forgot-password` | unknown email (same neutral response), dev token, no network |
 | `/reset-password` | Reset password | Single-use token + new password | `POST /auth/reset-password` | invalid/expired token, validation |
-| `/register` | Register | Student self-registration | `POST /auth/register` | validation, duplicate email, disabled registration |
+| `/register` | Register | Choose Student / Teacher / Community member, then university ID (student, teacher) or join code (community) | `POST /auth/register` | validation, duplicate email, wrong ID prefix, bad or closed join code, disabled registration, "request sent" confirmation |
 | `/home` | Home | Greeting, scan CTA, report CTA, "Is your problem solved?" prompt, 3 counters, recent activity | `GET /reports?limit=5`, `GET /reports?status=Resolved`, `GET /me` | empty (first-time), loading skeleton, error |
 | `/scan` | QR scanner | Camera, torch, manual code entry | `GET /facilities/{token}` | permission denied, invalid code, revoked code, offline, rate limited (429) |
 | `/facilities/:token` | Facility card | Confirm location, choose "Report here" | `GET /facilities/{token}` | inactive facility, revoked/replaced code, rate limited (429) |

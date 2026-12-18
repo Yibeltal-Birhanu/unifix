@@ -28,15 +28,14 @@ public sealed class LoginHandler
 
     public async Task<AuthResponse> HandleAsync(LoginRequest request, CancellationToken ct)
     {
-        var email = (request.Email ?? string.Empty).Trim();
+        var identifier = !string.IsNullOrWhiteSpace(request.Identifier)
+            ? request.Identifier.Trim()
+            : (request.Email ?? string.Empty).Trim();
         var password = request.Password ?? string.Empty;
 
-        var user = await _db.Users
-            .Include(u => u.University)
-            .Include(u => u.Roles).ThenInclude(r => r.Role)
-            .FirstOrDefaultAsync(u => u.Email == email && u.DeletedAt == null, ct);
+        var user = await FindAsync(identifier, ct);
 
-        // Unknown email and wrong password return the same error. (A constant-time dummy
+        // Unknown identifier and wrong password return the same error. (A constant-time dummy
         // verify is deliberately not used here; the login rate limiter covers enumeration.)
         if (user is null)
             throw InvalidCredentials();
@@ -49,7 +48,7 @@ public sealed class LoginHandler
         if (!user.IsActive || !_hasher.Verify(password, user.PasswordHash))
         {
             // Only count wrong passwords for active accounts. Inactive accounts and
-            // unknown emails keep the same generic error without mutating state.
+            // unknown identifiers keep the same generic error without mutating state.
             if (user.IsActive)
             {
                 user.FailedLoginCount++;
@@ -62,6 +61,15 @@ public sealed class LoginHandler
             }
             throw InvalidCredentials();
         }
+
+        // Admission gate. Checked only after the password is verified so an outsider
+        // cannot use the status message to discover that an account exists.
+        if (user.ApprovalStatus == ApprovalStatus.Pending)
+            throw new AppException(403, "account_pending_approval",
+                "Your request was sent to the university maintenance office. You can sign in once it has been approved.");
+        if (user.ApprovalStatus == ApprovalStatus.Rejected)
+            throw new AppException(403, "account_rejected",
+                "This sign-up request was declined. Contact the maintenance office for help.");
 
         user.FailedLoginCount = 0;
         user.LockedUntil = null;
@@ -89,7 +97,30 @@ public sealed class LoginHandler
     }
 
     private static AppException InvalidCredentials() =>
-        new(401, "invalid_credentials", "Email or password is incorrect.");
+        new(401, "invalid_credentials", "University ID, email or password is incorrect.");
+
+    /// <summary>Resolves the account for a sign-in identifier: an email address, or a
+    /// membership number whose embedded university code scopes the lookup.</summary>
+    private async Task<User?> FindAsync(string identifier, CancellationToken ct)
+    {
+        var query = _db.Users
+            .Include(u => u.University)
+            .Include(u => u.Roles).ThenInclude(r => r.Role)
+            .Where(u => u.DeletedAt == null);
+
+        if (MemberIdRules.LooksLikeId(identifier))
+        {
+            if (!MemberIdRules.TryParse(identifier, out var id))
+                return null;
+
+            // The university code inside the number scopes the lookup, so the same
+            // serial issued by two universities never resolves to the wrong account.
+            return await query.FirstOrDefaultAsync(
+                u => u.UniversityIdNumber == id.Number && u.University!.Code == id.UniversityCode, ct);
+        }
+
+        return await query.FirstOrDefaultAsync(u => u.Email == identifier, ct);
+    }
 
     internal static UserDto ToDto(User user, IReadOnlyList<RoleName> roles) =>
         new(user.Id, user.FullName, user.Email, roles.Select(r => r.ToString()).ToList(),

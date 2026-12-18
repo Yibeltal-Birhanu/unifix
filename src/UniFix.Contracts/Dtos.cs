@@ -6,7 +6,12 @@ public sealed record PagedResult<T>(IReadOnlyList<T> Items, string? NextCursor, 
 
 // ---------------------------------------------------------------- auth
 
-public sealed record LoginRequest(string Email, string Password);
+/// <summary>
+/// <c>Identifier</c> is a university membership number (UGR-WSU-0001) or an email
+/// address. <c>Email</c> is kept so clients built before membership-number sign-in
+/// keep working; the handler prefers <c>Identifier</c> when both are sent.
+/// </summary>
+public sealed record LoginRequest(string? Email, string? Password, string? Identifier = null);
 
 public sealed record RefreshRequest(string RefreshToken);
 

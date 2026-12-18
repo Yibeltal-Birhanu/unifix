@@ -25,8 +25,22 @@ public sealed record AuthResponse(string AccessToken, int ExpiresIn, string Refr
 
 // ---------------------------------------------------------------- identity admin
 
+/// <summary>
+/// <c>Role</c> is one of Student, Teacher or CommunityWorker — the three kinds of
+/// university member that may create their own account. The account is always
+/// created Pending and receives no tokens until an admin approves it.
+/// </summary>
 public sealed record RegisterRequest(
-    string FullName, string Email, string Password, string? UniversityIdNumber, string UniversityCode);
+    string FullName,
+    string Email,
+    string Password,
+    string? UniversityIdNumber,
+    string UniversityCode,
+    string Role,
+    string? JoinCode = null);
+
+/// <summary>Returned with 202 Accepted. <c>ApprovalStatus</c> is always Pending.</summary>
+public sealed record RegisterResponse(string ApprovalStatus, string Message);
 
 public sealed record ForgotPasswordRequest(string Email, string? UniversityCode);
 
@@ -67,7 +81,10 @@ public sealed record UserDetailDto(
     DateTime? LockedUntil,
     DateTime? LastLoginAt,
     UniversityRefDto? University,
-    Guid? DepartmentId);
+    Guid? DepartmentId,
+    string? UniversityIdNumber = null,
+    string? ApprovalStatus = null,
+    DateTime? ApprovedAt = null);
 
 public sealed record CreateUniversityRequest(string Name, string Code, string? Timezone);
 

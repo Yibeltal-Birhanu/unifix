@@ -12,27 +12,30 @@ public sealed class RegisterHandler
 {
     private readonly IUniFixDbContext _db;
     private readonly IPasswordHasher _hasher;
-    private readonly ITokenService _tokens;
     private readonly IdentityOptions _options;
 
     public RegisterHandler(
         IUniFixDbContext db,
         IPasswordHasher hasher,
-        ITokenService tokens,
         IOptions<IdentityOptions> options)
     {
         _db = db;
         _hasher = hasher;
-        _tokens = tokens;
         _options = options.Value;
     }
 
-    public async Task<AuthResponse> HandleAsync(RegisterRequest request, CancellationToken ct)
+    /// <summary>
+    /// Creates a self-service account in the Pending state. No token is issued:
+    /// a university admin must approve the account before it can sign in, which is
+    /// what stops an outsider from walking in as a community worker.
+    /// </summary>
+    public async Task<RegisterResponse> HandleAsync(RegisterRequest request, CancellationToken ct)
     {
         if (!_options.AllowSelfRegistration)
             throw new AppException(403, "registration_disabled",
                 "Self-registration is disabled. Ask the maintenance office for an account.");
 
+        var role = SignUpRules.ParseRole(request.Role);
         var email = (request.Email ?? string.Empty).Trim().ToLowerInvariant();
         var code = (request.UniversityCode ?? string.Empty).Trim().ToUpperInvariant();
         var university = await _db.Universities
@@ -48,6 +51,20 @@ public sealed class RegisterHandler
         if (string.IsNullOrWhiteSpace(request.FullName))
             throw AppException.Validation("fullName", "Full name is required.");
 
+        // Students and teachers prove membership with their university ID; community
+        // members have no ID, so they must present the university's join code instead.
+        var universityIdNumber = MemberIdRules.EnsureForRole(request.UniversityIdNumber, role, university.Code);
+        if (universityIdNumber is null)
+        {
+            SignUpRules.EnsureJoinCode(university.JoinCode, request.JoinCode);
+        }
+        else if (await _db.Users.AnyAsync(u => u.UniversityId == university.Id
+                && u.UniversityIdNumber == universityIdNumber && u.DeletedAt == null, ct))
+        {
+            throw AppException.Conflict("university_id_taken",
+                "That university ID already has an account. Sign in instead or contact the maintenance office.");
+        }
+
         var now = DateTime.UtcNow;
         var user = new User
         {
@@ -55,38 +72,25 @@ public sealed class RegisterHandler
             UniversityId = university.Id,
             FullName = request.FullName.Trim(),
             Email = email,
-            UniversityIdNumber = string.IsNullOrWhiteSpace(request.UniversityIdNumber) ? null : request.UniversityIdNumber.Trim(),
+            UniversityIdNumber = universityIdNumber,
             PasswordHash = _hasher.Hash(request.Password!),
+            ApprovalStatus = ApprovalStatus.Pending,
             CreatedAt = now,
             UpdatedAt = now,
             Roles = new List<UserRole>
             {
-                new() { UserId = Guid.Empty, RoleId = (short)RoleName.Student + 1, GrantedAt = now }
+                new() { UserId = Guid.Empty, RoleId = AdminRules.RoleId(role), GrantedAt = now }
             }
         };
 
-        // user_roles uses role ids 1..4 matching the RoleName enum order.
-        foreach (var role in user.Roles) role.UserId = user.Id;
+        foreach (var granted in user.Roles) granted.UserId = user.Id;
 
         _db.Users.Add(user);
-
-        var (refresh, refreshHash) = _tokens.CreateRefreshToken();
-        _db.RefreshTokens.Add(new RefreshToken
-        {
-            Id = Guid.NewGuid(),
-            UserId = user.Id,
-            TokenHash = refreshHash,
-            ExpiresAt = now.AddDays(_tokens.RefreshTokenDays),
-            CreatedAt = now
-        });
-
         await _db.SaveChangesAsync(ct);
 
-        return new AuthResponse(
-            _tokens.CreateAccessToken(user, new[] { RoleName.Student }, now),
-            _tokens.AccessTokenSeconds,
-            refresh,
-            LoginHandler.ToDto(user, new[] { RoleName.Student }));
+        return new RegisterResponse(
+            ApprovalStatus.Pending.ToString(),
+            SignUpRules.PendingMessage(role));
     }
 }
 

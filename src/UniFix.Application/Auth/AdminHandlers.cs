@@ -18,7 +18,10 @@ public sealed class ListUsersHandler
         _current = current;
     }
 
-    public async Task<IReadOnlyList<UserDetailDto>> HandleAsync(CancellationToken ct)
+    /// <summary>Lists accounts, optionally filtered by admission status so admins can
+    /// open the join-request queue with <c>?approvalStatus=Pending</c>.</summary>
+    public async Task<IReadOnlyList<UserDetailDto>> HandleAsync(
+        string? approvalStatus, CancellationToken ct)
     {
         AdminRules.EnsureManager(_current);
 
@@ -29,6 +32,14 @@ public sealed class ListUsersHandler
 
         if (!_current.IsInRole(RoleName.SuperAdmin))
             query = query.Where(u => u.UniversityId == _current.UniversityId);
+
+        if (!string.IsNullOrWhiteSpace(approvalStatus))
+        {
+            if (!Enum.TryParse<ApprovalStatus>(approvalStatus, ignoreCase: true, out var status))
+                throw AppException.Validation("approvalStatus",
+                    "Approval status must be Approved, Pending or Rejected.");
+            query = query.Where(u => u.ApprovalStatus == status);
+        }
 
         var users = await query.OrderBy(u => u.FullName).ToListAsync(ct);
         return users.Select(AdminRules.ToDto).ToList();
@@ -102,7 +113,8 @@ public sealed class CreateUserHandler
         return new UserDetailDto(user.Id, user.FullName, user.Email,
             roles.Select(r => r.ToString()).ToList(), user.IsActive, user.MustChangePassword,
             user.FailedLoginCount, user.LockedUntil, user.LastLoginAt,
-            new UniversityRefDto(university.Id, university.Name, university.Code), user.DepartmentId);
+            new UniversityRefDto(university.Id, university.Name, university.Code), user.DepartmentId,
+            user.UniversityIdNumber, user.ApprovalStatus.ToString(), user.ApprovedAt);
     }
 }
 
@@ -244,6 +256,76 @@ public sealed class DeleteUserHandler
     }
 }
 
+/// <summary>
+/// Decides a self-service sign-up. Only an admin of the account's own university
+/// (or a super admin) can move it out of Pending, and only out of Pending: the
+/// decision is recorded with who made it and when, so the join-request queue has
+/// an audit trail. A rejected account can never sign in.
+/// </summary>
+public sealed class ApproveUserHandler
+{
+    private readonly IUniFixDbContext _db;
+    private readonly ICurrentUser _current;
+
+    public ApproveUserHandler(IUniFixDbContext db, ICurrentUser current)
+    {
+        _db = db;
+        _current = current;
+    }
+
+    public Task<UserDetailDto> HandleAsync(Guid id, CancellationToken ct) =>
+        ApprovalRules.SetStatusAsync(_db, _current, id, ApprovalStatus.Approved, ct);
+}
+
+public sealed class RejectUserHandler
+{
+    private readonly IUniFixDbContext _db;
+    private readonly ICurrentUser _current;
+
+    public RejectUserHandler(IUniFixDbContext db, ICurrentUser current)
+    {
+        _db = db;
+        _current = current;
+    }
+
+    public Task<UserDetailDto> HandleAsync(Guid id, CancellationToken ct) =>
+        ApprovalRules.SetStatusAsync(_db, _current, id, ApprovalStatus.Rejected, ct);
+}
+
+internal static class ApprovalRules
+{
+    public static async Task<UserDetailDto> SetStatusAsync(
+        IUniFixDbContext db, ICurrentUser current, Guid id, ApprovalStatus target, CancellationToken ct)
+    {
+        AdminRules.EnsureManager(current);
+
+        var query = db.Users
+            .Include(u => u.Roles).ThenInclude(r => r.Role)
+            .Include(u => u.University)
+            .Where(u => u.Id == id && u.DeletedAt == null);
+
+        if (!current.IsInRole(RoleName.SuperAdmin))
+            query = query.Where(u => u.UniversityId == current.UniversityId);
+
+        var user = await query.FirstOrDefaultAsync(ct)
+            ?? throw AppException.NotFound("user_not_found", "User not found.");
+
+        if (user.ApprovalStatus != ApprovalStatus.Pending)
+            throw AppException.Conflict("not_pending",
+                "This account is not waiting for a decision.");
+
+        var now = DateTime.UtcNow;
+        user.ApprovalStatus = target;
+        user.ApprovedBy = current.UserId;
+        user.ApprovedAt = now;
+        user.UpdatedAt = now;
+
+        await db.SaveChangesAsync(ct);
+
+        return AdminRules.ToDto(user);
+    }
+}
+
 public sealed class CreateUniversityHandler
 {
     private readonly IUniFixDbContext _db;
@@ -371,7 +453,8 @@ public static class AdminRules
         user.University is null
             ? null
             : new UniversityRefDto(user.University.Id, user.University.Name, user.University.Code),
-        user.DepartmentId);
+        user.DepartmentId,
+        user.UniversityIdNumber, user.ApprovalStatus.ToString(), user.ApprovedAt);
 }
 
 public sealed class GetUniversitySettingsHandler

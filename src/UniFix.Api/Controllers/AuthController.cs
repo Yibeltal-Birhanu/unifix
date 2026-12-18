@@ -56,10 +56,16 @@ public sealed class AuthController : ControllerBase
         return NoContent();
     }
 
+    /// <summary>Creates a self-service account. It answers 202: the account is
+    /// Pending and receives no tokens until a university admin approves it.</summary>
     [HttpPost("auth/register")]
     [AllowAnonymous]
-    public Task<AuthResponse> Register([FromBody] RegisterRequest request, CancellationToken ct) =>
-        _register.HandleAsync(request, ct);
+    public async Task<ActionResult<RegisterResponse>> Register(
+        [FromBody] RegisterRequest request, CancellationToken ct)
+    {
+        var result = await _register.HandleAsync(request, ct);
+        return StatusCode(StatusCodes.Status202Accepted, result);
+    }
 
     [HttpPost("auth/forgot-password")]
     [AllowAnonymous]

@@ -98,9 +98,12 @@ class AuthController extends StateNotifier<AuthState> {
     }
   }
 
-  Future<void> login({required String email, required String password}) async {
+  Future<void> login({required String identifier, required String password}) async {
     state = state.copyWith(clearMessage: true);
-    final AuthSession session = await _api.login(email: email, password: password);
+    final AuthSession session = await _api.login(
+      identifier: identifier,
+      password: password,
+    );
     await _api.cacheUser(session.user);
     if (!mounted) return;
     state = AuthState(status: AuthStatus.authenticated, user: session.user);

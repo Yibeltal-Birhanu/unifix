@@ -107,13 +107,13 @@ class ApiClient {
   // ---------------------------------------------------------------------------
 
   Future<AuthSession> login({
-    required String email,
+    required String identifier,
     required String password,
   }) async {
     try {
       final Response<dynamic> response = await _dio.post<dynamic>(
         '/auth/login',
-        data: <String, dynamic>{'email': email.trim(), 'password': password},
+        data: <String, dynamic>{'identifier': identifier.trim(), 'password': password},
         options: Options(
           extra: <String, dynamic>{'skipAuth': true, 'skipRefresh': true},
         ),
@@ -126,6 +126,43 @@ class ApiClient {
         refreshToken: session.refreshToken,
       );
       return session;
+    } on DioException catch (error) {
+      throw ApiException.fromDio(error);
+    }
+  }
+
+  /// Requests a self-service member account. The API answers 202: the account
+  /// stays Pending until a university admin approves it, so no session is issued.
+  Future<SignUpResult> signUp({
+    required String fullName,
+    required String email,
+    required String password,
+    required String universityCode,
+    required String role,
+    String? universityIdNumber,
+    String? joinCode,
+  }) async {
+    try {
+      final Response<dynamic> response = await _dio.post<dynamic>(
+        '/auth/register',
+        data: <String, dynamic>{
+          'fullName': fullName.trim(),
+          'email': email.trim(),
+          'password': password,
+          'universityCode': universityCode.trim().toUpperCase(),
+          'role': role,
+          'universityIdNumber': universityIdNumber?.trim().isEmpty ?? true
+              ? null
+              : universityIdNumber!.trim().toUpperCase(),
+          'joinCode': joinCode?.trim().isEmpty ?? true
+              ? null
+              : joinCode!.trim().toUpperCase(),
+        },
+        options: Options(
+          extra: <String, dynamic>{'skipAuth': true, 'skipRefresh': true},
+        ),
+      );
+      return SignUpResult.fromJson(_asMap(response.data));
     } on DioException catch (error) {
       throw ApiException.fromDio(error);
     }

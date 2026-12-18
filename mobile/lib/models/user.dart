@@ -95,3 +95,19 @@ class AuthSession {
     );
   }
 }
+
+/// Answer to a self-service sign-up request. The account is always created
+/// Pending, so no tokens come back with it.
+class SignUpResult {
+  const SignUpResult({required this.approvalStatus, required this.message});
+
+  final String approvalStatus;
+  final String message;
+
+  factory SignUpResult.fromJson(Map<String, dynamic> json) {
+    return SignUpResult(
+      approvalStatus: json['approvalStatus'] as String? ?? 'Pending',
+      message: json['message'] as String? ?? '',
+    );
+  }
+}

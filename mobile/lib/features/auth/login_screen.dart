@@ -18,7 +18,7 @@ class LoginScreen extends ConsumerStatefulWidget {
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
-  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _identifierController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   final FocusNode _passwordFocus = FocusNode();
 
@@ -29,7 +29,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   @override
   void dispose() {
-    _emailController.dispose();
+    _identifierController.dispose();
     _passwordController.dispose();
     _passwordFocus.dispose();
     super.dispose();
@@ -50,7 +50,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       await ref
           .read(authControllerProvider.notifier)
           .login(
-            email: _emailController.text,
+            identifier: _identifierController.text,
             password: _passwordController.text,
           );
       // The router redirect moves to /home when auth state changes.
@@ -62,6 +62,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         _errorIsNetwork = error.isNetwork;
         _errorMessage = switch (error.statusCode) {
           401 => l10n.wrongCredentials,
+          403 when error.code == 'account_pending_approval' =>
+            l10n.accountPendingApproval,
+          403 when error.code == 'account_rejected' => l10n.accountRejected,
           423 => l10n.accountLocked,
           429 => l10n.tooManyAttemptsWait,
           _ => error.message,
@@ -182,21 +185,23 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: <Widget>[
-                                  Text(l10n.universityEmail, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                                  Text(l10n.universityIdOrEmail, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
                                   const SizedBox(height: 4),
-                                  Text(l10n.signInSubtitle, style: theme.textTheme.bodySmall?.copyWith(color: ds.textSecondary)),
+                                  Text(l10n.identifierHint, style: theme.textTheme.bodySmall?.copyWith(color: ds.textSecondary)),
                                   const SizedBox(height: 18),
                                   TextFormField(
-                                    controller: _emailController,
+                                    controller: _identifierController,
                                     keyboardType: TextInputType.emailAddress,
                                     textInputAction: TextInputAction.next,
                                     autofillHints: const <String>[AutofillHints.username],
                                     enabled: !_submitting,
-                                    decoration: InputDecoration(labelText: l10n.universityEmail, hintText: l10n.emailHint, prefixIcon: const Icon(Icons.mail_outline_rounded)),
+                                    decoration: InputDecoration(labelText: l10n.universityIdOrEmail, hintText: l10n.identifierHint, prefixIcon: const Icon(Icons.badge_outlined)),
                                     validator: (String? value) {
-                                      final String email = (value ?? '').trim();
-                                      if (email.isEmpty) return l10n.enterEmail;
-                                      if (!email.contains('@') || !email.contains('.')) return l10n.enterValidEmail;
+                                      final String identifier = (value ?? '').trim();
+                                      if (identifier.isEmpty) return l10n.enterIdentifier;
+                                      if (identifier.contains('@') && !identifier.contains('.')) {
+                                        return l10n.enterValidEmail;
+                                      }
                                       return null;
                                     },
                                     onFieldSubmitted: (_) => _passwordFocus.requestFocus(),
@@ -239,6 +244,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                             ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
                                             : Text(l10n.signInButton),
                                       ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Align(
+                                    alignment: Alignment.center,
+                                    child: TextButton(
+                                      onPressed: _submitting ? null : () => context.go('/register'),
+                                      child: Text(l10n.createAccount),
                                     ),
                                   ),
                                 ],

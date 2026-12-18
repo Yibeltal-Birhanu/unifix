@@ -99,15 +99,17 @@ class AppStrings {
   String get forgotPassword =>
       _t('Forgot password?', 'የይለፍ ቃል ረስተዋል?', 'Xuura qaalaa dogadii?');
   String get signInButton => _t('Sign in', 'ግባ', 'Gela');
+  String get createAccount =>
+      _t('Create account', 'መለያ ይፍጠሩ', 'Akkawunttey uumi');
   String get signInHelpFooter => _t(
-    'Use your university email. Contact the maintenance office if you cannot sign in.',
-    'የዩኒቨርሲቲ ኢሜይልዎን ይጠቀሙ። መግባት ካልቻሉ የጥገና ቢሮን ያነጋግሩ።',
-    'Ne yuuniversitiyaa imeeliya go\'etta. Gelana danddayana xayikko giigisso biiruwa oycha.',
+    'Sign in with your university ID or email. Contact the maintenance office if you cannot sign in.',
+    'በዩኒቨርሲቲ መለያዎ ወይም ኢሜይል ይግቡ። መግባት ካልቻሉ የጥገና ቢሮን ያነጋግሩ።',
+    'Akkawuntteen yuuniversitiyaa woy imeeliyaan geladhu. Gela danddayana xayikko giigisso biiruwa oycha.',
   );
   String get wrongCredentials => _t(
-    'Email or password is incorrect.',
-    'ኢሜይል ወይም የይለፍ ቃል ትክክል አይደለም።',
-    'Imeeliya woy xuura qaalay bala.',
+    'University ID, email or password is incorrect.',
+    'የዩኒቨርሲቲ መለያ፣ ኢሜይል ወይም የይለፍ ቃል ትክክል አይደለም።',
+    'Akkawuntteen yuuniversitiyaa, imeeliya woy xuura qaalay bala.',
   );
   String get accountLocked => _t(
     'This account is locked. Contact the maintenance office.',
@@ -118,6 +120,149 @@ class AppStrings {
     'Too many attempts. Please wait a few minutes and try again.',
     'ብዙ ተደጋጋሚ ሙከራዎች ተደርገዋል። እባክዎ ጥቂት ደቂቃዎች ጠብቀው እንደገና ይሞክሩ።',
     'Daro malay haniis. Hayyanaa guutta daqiiqaa naagada zaaretta mala.',
+  );
+
+  // Sign-in by university membership number
+  String get universityIdOrEmail => _t(
+    'University ID or email',
+    'የዩኒቨርሲቲ መለያ ወይም ኢሜይል',
+    'Akkawuntteen yuuniversitiyaa woy imeeliya',
+  );
+  String get identifierHint =>
+      'UGR-WSU-0001 or you@university.edu.et';
+  String get enterIdentifier => _t(
+    'Enter your university ID or email address.',
+    'የዩኒቨርሲቲ መለያዎን ወይም ኢሜይልዎን ያስገቡ።',
+    'Akkawuntteen yuuniversitiyaa woy imeeliya gela.',
+  );
+  String get accountPendingApproval => _t(
+    'Your request was sent to the maintenance office. You can sign in once it is approved.',
+    "ጥያቄዎ ወደ ጥገና ቢሮ ተልኳል። ከተፈቀደ በኋላ መግባት ይችላሉ።",
+    'Yessooka giigisso biiruwa re\'eessameera. Dhufa jechi gorfadha bittiin dandamana.',
+  );
+  String get accountRejected => _t(
+    'This sign-up request was declined. Contact the maintenance office for help.',
+    'ይህ የመመዝገቢያ ጥያቄ ተካስቷል። ለአገልግሎት የጥገና ቢሮን ያነጋግሩ。',
+    'Yessoo kuni dhibameera. Gargaarsaafu giigisso biiruwa oycha.',
+  );
+
+  // Self-service sign-up
+  String get signUpTitle => _t(
+    'Create your account',
+    'መለያዎን ይፍጠሩ',
+    'Akkawuntteya goona',
+  );
+  String get signUpSubtitle => _t(
+    'Students and teachers join with their university ID. Community members use the join code.',
+    'ተማሪዎችና መምህራን በዩኒቨርሲቲ መለያቸው ይገባሉ። የማህበረሰብ አባላት በየግባ ኮዱ ይገባሉ።',
+    'Bareessiyoonnis pirofessoroonnis akkawuntteen yuuniversitiyaan galcha. Membereen hawaasaa koodin galannaan galcha.',
+  );
+  String get signUpRoleLegend => _t('I am a', 'እኔ እየሆኩት', 'Ani');
+  String get roleStudent => _t('Student', 'ተማሪ', 'Bareessiyaa');
+  String get roleTeacher => _t('Teacher', 'መምህር', 'Pirofessoraa');
+  String get roleCommunity => _t(
+    'Community member',
+    'የማህበረሰብ አባል',
+    'Membereen hawaasaa',
+  );
+  String get enterFullName => _t(
+    'Enter your full name.',
+    'ሙሉ ስምዎን ያስገቡ።',
+    'Maqaa guutuun gela.',
+  );
+  String get fullNameLabel => _t('Full name', 'ሙሉ ስም', 'Maqaa guutuu');
+  String get studentIdFormat => _t(
+    'Students use a university ID that starts with UGR-.',
+    'ተማሪዎች በ UGR- የሚጀምሩ ዩኒቨርሲቲ መለያ ይጠቀማሉ።',
+    'Bareessiyoonnis akkawuntteen UGR- jalqabu goofta yuuniversitiyaa fayyadamu.',
+  );
+  String get teacherIdFormat => _t(
+    'Teachers use a university ID that starts with TEA-.',
+    'መምህራን በ TEA- የሚጀምሩ ዩኒቨርሲቲ መለያ ይጠቀማሉ።',
+    'Pirofessoroonnis akkawuntteen TEA- jalqabu goofta yuuniversitiyaa fayyadamu.',
+  );
+  String get universityIdLabel => _t(
+    'University ID',
+    'የዩኒቨርሲቲ መለያ',
+    'Akkawuntteen yuuniversitiyaa',
+  );
+  String get universityIdHint => _t(
+    'From your student or staff card, for example UGR-WSU-0001.',
+    'ከተማሪ ወይም ሠራተኛ ካርድዎ፣ ለምሳሌ UGR-WSU-0001።',
+    'Kaardii bareessiyaa woy oosoosaagaa keessaa, ilaallee UGR-WSU-0001.',
+  );
+  String get enterUniversityId => _t(
+    'Enter your university ID.',
+    'የዩኒቨርሲቲ መለያዎን ያስገቡ።',
+    'Akkawuntteen yuuniversitiyaa gela.',
+  );
+  String get universityCodeLabel => _t(
+    'University code',
+    'የዩኒቨርሲቲ ኮድ',
+    'Koodin yuuniversitiyaa',
+  );
+  String get universityCodeHint =>
+      _t('For example WSU.', 'ለምሳሌ WSU።', 'Ilaallee WSU.');
+  String get enterUniversityCode => _t(
+    'Enter your university code.',
+    'የዩኒቨርሲቲ ኮድዎን ያስገቡ።',
+    'Koodin yuuniversitiyaa gela.',
+  );
+  String get joinCodeLabel => _t('Join code', 'የግባ ኮድ', 'Koodin galanna');
+  String get joinCodeHint => _t(
+    'Ask the maintenance office for the current code.',
+    'የአሁኑን ኮድ ከጥገና ቢሮ ይጠይቁ።',
+    'Koodin ammaa giigisso biiruwaan yessoo.',
+  );
+  String get enterJoinCode => _t(
+    'Enter the join code.',
+    'የግባ ኮዱን ያስገቡ።',
+    'Koodin galanna gela.',
+  );
+  String get signUpButton => _t(
+    'Request account',
+    'መለያ ይጠይቁ',
+    'Akkawunttey yessoo',
+  );
+  String get signUpPendingTitle => _t(
+    'Request sent',
+    'ጥያቄ ተልኳል',
+    'Yessooka re\'eessameera',
+  );
+  String get signUpPendingBody => _t(
+    'The maintenance office must approve your request before you can sign in. Check back after a short while.',
+    'መግባት ከመቻልዎ በፊት ጥያቄዎ በጥገና ቢሮ መፈቀድ አለበት። ትንሽ ጊዜ ቆይተው ይመልሱ።',
+    'Gelana and dandamana yessooka giigisso biiruwaan dhihisee naga dhufa. Guutta yeroo gadi yeroo ilaali.',
+  );
+  String get signUpHelpFooter => _t(
+    'Your account stays inactive until an administrator approves it.',
+    'መለያዎ እስኪፈቀድ ንቁ አይደለም።',
+    'Akkawuntteen naga dhihisee hin jiru.',
+  );
+  String get chooseMemberRole => _t(
+    'Choose Student, Teacher or Community member.',
+    'ተማሪ፣ መምህር ወይም የማህበረሰብ አባል ይምረጡ።',
+    'Bareessiyaa, pirofessoraa woy membereen hawaasaa filadhu.',
+  );
+  String get signUpClosed => _t(
+    'Community sign-up is not open at this university. Ask the maintenance office for an account.',
+    'በዚህ ዩኒቨርሲቲ የማህበረሰብ መመዝገቢያ ክፍት አይደለም። ለመለያ ከጥገና ቢሮ ይጠይቁ።',
+    'Yuuniversitiyi kuni keessaa essoo hawaasaa banammeteera. Akkawuntteyafu giigisso biiruwaan yessoo.',
+  );
+  String get invalidJoinCode => _t(
+    'That join code is not correct. Ask the maintenance office for the current code.',
+    'የግባ ኮዱ ትክክል አይደለም። የአሁኑን ኮድ ከጥገና ቢሮ ይጠይቁ።',
+    'Koodin galanna kuni bala. Koodin ammaa giigisso biiruwaan yessoo.',
+  );
+  String get emailTaken => _t(
+    'An account with this email already exists. Sign in instead.',
+    'በዚህ ኢሜይል መለያ አስቀድሞ አለ። ይልቁን ይግቡ።',
+    'Akkawuntteen imeeliyii kuni duraallee jira. Hasi gamna geladhu.',
+  );
+  String get universityIdTaken => _t(
+    'That university ID already has an account. Sign in instead.',
+    'ያን ዩኒቨርሲቲ መለያ አስቀድሞ መለያ አለው። ይልቁን ይግቡ።',
+    'Akkawuntteen yuuniversitiyaa kan duraallee akkawunttey jira. Hasi gamna geladhu.',
   );
 
   // Password validation & reset / change

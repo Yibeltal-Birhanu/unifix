@@ -7,6 +7,7 @@ import '../core/roles.dart';
 import '../features/alerts/alerts_screen.dart';
 import '../features/auth/login_screen.dart';
 import '../features/auth/password_screens.dart';
+import '../features/auth/register_screen.dart';
 import '../features/facility/facility_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/profile/profile_screen.dart';
@@ -65,16 +66,17 @@ class _RouterRefreshNotifier extends ChangeNotifier {
     }
 
     final bool onLogin = location == '/login';
+    final bool onSignUp = location == '/register';
     final bool onRecovery =
         location == '/forgot-password' || location == '/reset-password';
     // A scanned /f/{token} deep link resolves anonymously, so show the facility card
     // even before sign-in. Reporting from there still requires authentication.
     final bool onFacility = location.startsWith('/facilities/');
     if (!auth.isAuthenticated) {
-      return onLogin || onRecovery || onFacility ? null : '/login';
+      return onLogin || onSignUp || onRecovery || onFacility ? null : '/login';
     }
 
-    if (onLogin || onRecovery || location == '/splash') {
+    if (onLogin || onSignUp || onRecovery || location == '/splash') {
       return homeLocationFor(auth);
     }
 
@@ -116,6 +118,11 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
         path: '/login',
         builder: (BuildContext context, GoRouterState state) =>
             const LoginScreen(),
+      ),
+      GoRoute(
+        path: '/register',
+        builder: (BuildContext context, GoRouterState state) =>
+            const RegisterScreen(),
       ),
       GoRoute(
         path: '/forgot-password',

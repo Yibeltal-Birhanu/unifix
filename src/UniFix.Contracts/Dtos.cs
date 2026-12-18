@@ -21,7 +21,7 @@ public sealed record AuthResponse(string AccessToken, int ExpiresIn, string Refr
 // ---------------------------------------------------------------- identity admin
 
 public sealed record RegisterRequest(
-    string FullName, string Email, string Password, string? StudentId, string UniversityCode);
+    string FullName, string Email, string Password, string? UniversityIdNumber, string UniversityCode);
 
 public sealed record ForgotPasswordRequest(string Email, string? UniversityCode);
 
@@ -38,7 +38,7 @@ public sealed record CreateUserRequest(
     string Email,
     string Password,
     IReadOnlyList<string> Roles,
-    string? StudentId,
+    string? UniversityIdNumber,
     string? Phone,
     Guid? UniversityId,
     Guid? DepartmentId = null);

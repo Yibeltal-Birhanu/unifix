@@ -57,6 +57,8 @@ public sealed class UniFixDbContext : DbContext, IUniFixDbContext
             e.HasKey(x => x.Id);
             e.Property(x => x.Email).HasColumnType("citext");
             e.Property(x => x.DepartmentId).HasColumnName("department_id");
+            // Stored as text ('Approved' | 'Pending' | 'Rejected'), not an int.
+            e.Property(x => x.ApprovalStatus).HasConversion<string>();
             e.HasOne(x => x.University).WithMany().HasForeignKey(x => x.UniversityId);
             e.HasMany(x => x.Roles).WithOne(r => r.User).HasForeignKey(r => r.UserId);
         });

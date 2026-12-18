@@ -14,9 +14,9 @@ begin;
 -- ---------------------------------------------------------------------------
 -- University
 -- ---------------------------------------------------------------------------
-insert into universities (id, name, code, timezone)
+insert into universities (id, name, code, timezone, join_code)
 values ('00000000-0000-0000-0000-000000000001',
-        'Wolaita Sodo University', 'WSU', 'Africa/Addis_Ababa')
+        'Wolaita Sodo University', 'WSU', 'Africa/Addis_Ababa', 'WSUOPEN26')
 on conflict (id) do nothing;
 
 -- ---------------------------------------------------------------------------
@@ -33,7 +33,7 @@ on conflict (id) do nothing;
 -- ---------------------------------------------------------------------------
 -- Users  (all share the demo password Passw0rd!)
 -- ---------------------------------------------------------------------------
-insert into users (id, university_id, department_id, full_name, email, student_id, phone, password_hash) values
+insert into users (id, university_id, department_id, full_name, email, university_id_number, phone, password_hash) values
   ('00000000-0000-0000-0000-000000000101', '00000000-0000-0000-0000-000000000001', null,
    'Selamawit Bekele', 'admin@wsu.edu.et', null, '+251911000001',
    crypt('Passw0rd!', gen_salt('bf', 11))),
@@ -47,10 +47,10 @@ insert into users (id, university_id, department_id, full_name, email, student_i
    'Yohannes Tadesse', 'yohannes.tech@wsu.edu.et', null, '+251911000004',
    crypt('Passw0rd!', gen_salt('bf', 11))),
   ('00000000-0000-0000-0000-000000000105', '00000000-0000-0000-0000-000000000001', null,
-   'Hana Mulugeta', 'hana.student@wsu.edu.et', 'WSU/1234/15', '+251911000005',
+   'Hana Mulugeta', 'hana.student@wsu.edu.et', 'UGR-WSU-1234', '+251911000005',
    crypt('Passw0rd!', gen_salt('bf', 11))),
   ('00000000-0000-0000-0000-000000000106', '00000000-0000-0000-0000-000000000001', null,
-   'Dawit Assefa', 'dawit.student@wsu.edu.et', 'WSU/5678/15', '+251911000006',
+   'Dawit Assefa', 'dawit.student@wsu.edu.et', 'UGR-WSU-5678', '+251911000006',
    crypt('Passw0rd!', gen_salt('bf', 11))),
   ('00000000-0000-0000-0000-000000000110', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000201',
    'Abel Tsegaye', 'abel.tech@wsu.edu.et', null, '+251911000110',
@@ -87,8 +87,23 @@ insert into users (id, university_id, department_id, full_name, email, student_i
    crypt('Passw0rd!', gen_salt('bf', 11))),
   ('00000000-0000-0000-0000-000000000121', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000205',
    'Daniel Worku', 'daniel.tech@wsu.edu.et', null, '+251911000121',
+   crypt('Passw0rd!', gen_salt('bf', 11))),
+  -- University members who are not students: a teacher (signs in with TEA-…) and
+  -- two community workers (no membership number; they sign in with email).
+  ('00000000-0000-0000-0000-000000000130', '00000000-0000-0000-0000-000000000001', null,
+   'Kebede Tesfaye', 'kebede.teacher@wsu.edu.et', 'TEA-WSU-0007', '+251911000130',
+   crypt('Passw0rd!', gen_salt('bf', 11))),
+  ('00000000-0000-0000-0000-000000000131', '00000000-0000-0000-0000-000000000001', null,
+   'Mekdes Alemu', 'mekdes.community@wsu.edu.et', null, '+251911000131',
+   crypt('Passw0rd!', gen_salt('bf', 11))),
+  ('00000000-0000-0000-0000-000000000132', '00000000-0000-0000-0000-000000000001', null,
+   'Girma Bekele', 'girma.pending@wsu.edu.et', null, '+251911000132',
    crypt('Passw0rd!', gen_salt('bf', 11)))
 on conflict (id) do nothing;
+
+-- Self-registered accounts wait in the admin's join-request queue.
+update users set approval_status = 'Pending'
+  where id = '00000000-0000-0000-0000-000000000132';
 
 insert into user_roles (user_id, role_id) values
   ('00000000-0000-0000-0000-000000000101', 3),  -- Admin
@@ -108,7 +123,10 @@ insert into user_roles (user_id, role_id) values
   ('00000000-0000-0000-0000-000000000118', 2),  -- Technician (Cleaning)
   ('00000000-0000-0000-0000-000000000119', 2),  -- Technician (Cleaning)
   ('00000000-0000-0000-0000-000000000120', 2),  -- Technician (General)
-  ('00000000-0000-0000-0000-000000000121', 2)   -- Technician (General)
+  ('00000000-0000-0000-0000-000000000121', 2),  -- Technician (General)
+  ('00000000-0000-0000-0000-000000000130', 5),  -- Teacher
+  ('00000000-0000-0000-0000-000000000131', 6),  -- CommunityWorker (approved)
+  ('00000000-0000-0000-0000-000000000132', 6)   -- CommunityWorker (pending approval)
 on conflict do nothing;
 
 -- ---------------------------------------------------------------------------

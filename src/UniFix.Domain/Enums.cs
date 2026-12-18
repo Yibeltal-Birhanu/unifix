@@ -11,6 +11,15 @@ public enum RoleName
     CommunityWorker
 }
 
+/// <summary>users.approval_status (plain text column, not a PostgreSQL enum).
+/// Only an account in the <see cref="Approved"/> state can obtain a token.</summary>
+public enum ApprovalStatus
+{
+    Approved,
+    Pending,
+    Rejected
+}
+
 /// <summary>PostgreSQL enum: report_status</summary>
 public enum ReportStatus
 {

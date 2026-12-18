@@ -7,6 +7,10 @@ public class University
     public string Code { get; set; } = string.Empty;
     public string Timezone { get; set; } = "Africa/Addis_Ababa";
     public string? LogoKey { get; set; }
+
+    /// <summary>Shared sign-up code community members must present. Null means
+    /// community sign-up is closed at this university.</summary>
+    public string? JoinCode { get; set; }
     public int UrgentSlaHours { get; set; } = 4;
     public int HighSlaHours { get; set; } = 24;
     public int NormalSlaHours { get; set; } = 72;
@@ -28,11 +32,26 @@ public class User
 
     public string FullName { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
-    public string? StudentId { get; set; }
+
+    /// <summary>University-issued membership number (UGR-WSU-1234 for students,
+    /// TEA-WSU-0007 for teachers). Null for community workers, technicians and
+    /// admins, who sign in with their email address.</summary>
+    public string? UniversityIdNumber { get; set; }
+
     public string? Phone { get; set; }
     public string PasswordHash { get; set; } = string.Empty;
     public string PreferredLanguage { get; set; } = "en";
     public bool IsActive { get; set; } = true;
+
+    /// <summary>Admission gate for self-registered accounts; only
+    /// <see cref="ApprovalStatus.Approved"/> accounts can sign in.</summary>
+    public ApprovalStatus ApprovalStatus { get; set; } = ApprovalStatus.Approved;
+
+    /// <summary>Admin who admitted a self-registered account.</summary>
+    public Guid? ApprovedBy { get; set; }
+
+    public DateTime? ApprovedAt { get; set; }
+
     public bool MustChangePassword { get; set; }
     public int FailedLoginCount { get; set; }
     public DateTime? LockedUntil { get; set; }

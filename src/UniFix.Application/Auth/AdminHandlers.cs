@@ -83,7 +83,7 @@ public sealed class CreateUserHandler
             DepartmentId = departmentId,
             FullName = request.FullName.Trim(),
             Email = email,
-            StudentId = string.IsNullOrWhiteSpace(request.StudentId) ? null : request.StudentId.Trim(),
+            UniversityIdNumber = string.IsNullOrWhiteSpace(request.UniversityIdNumber) ? null : request.UniversityIdNumber.Trim(),
             Phone = string.IsNullOrWhiteSpace(request.Phone) ? null : request.Phone.Trim(),
             PasswordHash = _hasher.Hash(request.Password!),
             CreatedAt = now,

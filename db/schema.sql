@@ -94,6 +94,9 @@ create table universities (
   code             text        not null,                -- 'WSU' — used in report references
   timezone         text        not null default 'Africa/Addis_Ababa',
   logo_key         text,
+  -- Shared sign-up code for community members. Null means community sign-up is
+  -- closed at this university; an admin must publish a code to open it.
+  join_code        text,
   urgent_sla_hours integer     not null default 4,
   high_sla_hours   integer     not null default 24,
   normal_sla_hours integer     not null default 72,
@@ -103,6 +106,7 @@ create table universities (
   updated_at       timestamptz not null default now(),
   constraint ux_universities_code unique (code),
   constraint ck_universities_code check (code ~ '^[A-Z]{2,8}$'),
+  constraint ck_universities_join_code check (join_code is null or join_code ~ '^[A-Z0-9]{6,32}$'),
   constraint ck_universities_urgent_sla check (urgent_sla_hours between 1 and 8760),
   constraint ck_universities_high_sla check (high_sla_hours between 1 and 8760),
   constraint ck_universities_normal_sla check (normal_sla_hours between 1 and 8760),
@@ -166,11 +170,21 @@ create table users (
   department_id       uuid,           -- owning department for technicians
   full_name           text        not null,
   email               citext      not null,
-  student_id          text,
+  -- University-issued membership number: UGR-<code>-<serial> for students,
+  -- TEA-<code>-<serial> for teachers. Format and prefix are validated in the
+  -- application (MemberIdRules) because the prefix binds to a role, which lives
+  -- in another table. Null for community workers, technicians and admins.
+  university_id_number text,
   phone               text,
   password_hash       text        not null,        -- bcrypt; '!' means locked
   preferred_language  text        not null default 'en',
   is_active           boolean     not null default true,
+  -- Admission gate for self-registered accounts. Admin-created accounts are
+  -- 'Approved' immediately because an admin already vouched for them; every
+  -- self-registration is 'Pending' and cannot sign in until approved.
+  approval_status     text        not null default 'Approved',
+  approved_by         uuid        references users(id),
+  approved_at         timestamptz,
   must_change_password boolean    not null default false,
   failed_login_count  integer     not null default 0,
   locked_until        timestamptz,
@@ -179,7 +193,8 @@ create table users (
   updated_at          timestamptz not null default now(),
   deleted_at          timestamptz,
   -- Composite key so children can enforce tenant consistency.
-  constraint ux_users_id_university unique (id, university_id)
+  constraint ux_users_id_university unique (id, university_id),
+  constraint ck_users_approval_status check (approval_status in ('Approved', 'Pending', 'Rejected'))
 );
 
 -- One email per tenant. SuperAdmins live outside any tenant.
@@ -187,6 +202,11 @@ create unique index ux_users_email_per_tenant
   on users (university_id, email) where deleted_at is null;
 create unique index ux_users_email_platform
   on users (email) where university_id is null and deleted_at is null;
+
+-- One membership number per tenant, mirroring the email rule.
+create unique index ux_users_university_id_number
+  on users (university_id, university_id_number)
+  where deleted_at is null and university_id_number is not null;
 
 create index ix_users_university on users (university_id) where deleted_at is null;
 

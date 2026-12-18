@@ -132,7 +132,7 @@ function CreateUserDialog({
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [studentId, setStudentId] = useState('')
+  const [universityIdNumber, setUniversityIdNumber] = useState('')
   const [roles, setRoles] = useState<UserRole[]>(['Technician'])
   const [universityId, setUniversityId] = useState('')
   const [departmentId, setDepartmentId] = useState('')
@@ -144,7 +144,7 @@ function CreateUserDialog({
         email: email.trim(),
         password,
         roles,
-        studentId: studentId.trim() || null,
+        universityIdNumber: universityIdNumber.trim() || null,
         phone: null,
         universityId: isSuperAdmin ? universityId || null : null,
         departmentId: isSuperAdmin ? null : departmentId || null,
@@ -154,7 +154,7 @@ function CreateUserDialog({
       setFullName('')
       setEmail('')
       setPassword('')
-      setStudentId('')
+      setUniversityIdNumber('')
       setRoles(['Technician'])
       setDepartmentId('')
     },
@@ -256,12 +256,12 @@ function CreateUserDialog({
             can be assigned to a department.
           </p>
         ) : null}
-        <Field label="Student ID (optional)" htmlFor="new-user-student-id">
+        <Field label="University ID (optional)" htmlFor="new-user-university-id">
           <TextInput
-            id="new-user-student-id"
-            value={studentId}
-            onChange={(event) => setStudentId(event.target.value)}
-            placeholder="WSU/2026/001"
+            id="new-user-university-id"
+            value={universityIdNumber}
+            onChange={(event) => setUniversityIdNumber(event.target.value)}
+            placeholder="UGR-WSU-0001"
           />
         </Field>
         {isSuperAdmin ? (

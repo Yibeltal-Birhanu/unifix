@@ -293,7 +293,7 @@ export interface CreateUserPayload {
   email: string
   password: string
   roles: UserRole[]
-  studentId?: string | null
+  universityIdNumber?: string | null
   phone?: string | null
   universityId?: string | null
   departmentId?: string | null

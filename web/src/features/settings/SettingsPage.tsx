@@ -229,6 +229,7 @@ function UniversityProfileSection({
   const [name, setName] = useState(settings.name)
   const [code, setCode] = useState(settings.code)
   const [timezone, setTimezone] = useState(settings.timezone)
+  const [joinCode, setJoinCode] = useState(settings.joinCode ?? '')
   const [error, setError] = useState<string | null>(null)
 
   const mutation = useMutation({
@@ -237,6 +238,7 @@ function UniversityProfileSection({
         name: name.trim(),
         code: code.trim().toUpperCase(),
         timezone: timezone.trim(),
+        joinCode: joinCode.trim().toUpperCase(),
       }),
     onSuccess: (updated) => {
       setError(null)
@@ -260,6 +262,11 @@ function UniversityProfileSection({
       setError('Timezone is required.')
       return
     }
+    const normalizedJoinCode = joinCode.trim().toUpperCase()
+    if (normalizedJoinCode && !/^[A-Z0-9]{6,32}$/.test(normalizedJoinCode)) {
+      setError('Community join code must be 6–32 letters and digits, or empty to close sign-up.')
+      return
+    }
     mutation.mutate()
   }
 
@@ -267,7 +274,8 @@ function UniversityProfileSection({
   const dirty =
     name.trim() !== settings.name ||
     normalizedCode !== settings.code ||
-    timezone.trim() !== settings.timezone
+    timezone.trim() !== settings.timezone ||
+    joinCode.trim().toUpperCase() !== (settings.joinCode ?? '')
 
   return (
     <Card>
@@ -328,6 +336,22 @@ function UniversityProfileSection({
                 <option key={tz} value={tz} />
               ))}
             </datalist>
+          </Field>
+
+          <Field
+            label="Community join code"
+            htmlFor="settings-join-code"
+            hint="Community members need this code to sign up. Leave empty to close community sign-up."
+          >
+            <TextInput
+              id="settings-join-code"
+              maxLength={32}
+              value={joinCode}
+              onChange={(event) =>
+                setJoinCode(event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))
+              }
+              placeholder="WSUOPEN26"
+            />
           </Field>
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line/80 pt-4 md:col-span-3">

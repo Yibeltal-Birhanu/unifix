@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangleIcon, ClockIcon, ShieldIcon, UsersIcon } from '@/components/icons'
 import { Button } from '@/components/ui/Button'
-import { Card } from '@/components/ui/Card'
+import { Card, CardBody, CardHeader } from '@/components/ui/Card'
 import { Field, Select, TextInput } from '@/components/ui/Field'
 import { Modal } from '@/components/ui/Modal'
 import { PageHeader } from '@/components/ui/PageHeader'
@@ -522,10 +522,15 @@ export function UsersPage() {
   const isSuperAdmin = session?.user.roles.includes('SuperAdmin') ?? false
   const [dialog, setDialog] = useState<Dialog>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const [queueError, setQueueError] = useState<string | null>(null)
 
   const usersQuery = useQuery({
     queryKey: ['users'],
     queryFn: () => api.listUsers(),
+  })
+  const pendingQuery = useQuery({
+    queryKey: ['users', 'pending'],
+    queryFn: () => api.listUsers('Pending'),
   })
   const universitiesQuery = useQuery({
     queryKey: ['universities'],
@@ -539,8 +544,23 @@ export function UsersPage() {
   })
 
   const users = usersQuery.data ?? []
+  const pending = pendingQuery.data ?? []
   const universities = universitiesQuery.data ?? []
   const departments = departmentsQuery.data ?? []
+
+  const decide = useMutation({
+    mutationFn: ({ user, action }: { user: UserDetail; action: 'approve' | 'reject' }) =>
+      action === 'approve' ? api.approveUser(user.id) : api.rejectUser(user.id),
+    onSuccess: (user, vars) => {
+      setQueueError(null)
+      refresh(
+        vars.action === 'approve'
+          ? `${user.fullName} approved; they can sign in now.`
+          : `${user.fullName}'s sign-up request declined.`,
+      )
+    },
+    onError: (error) => setQueueError(describeError(error)),
+  })
 
   function refresh(message?: string) {
     setDialog(null)
@@ -575,6 +595,67 @@ export function UsersPage() {
             Dismiss
           </button>
         </div>
+      ) : null}
+
+      {pending.length > 0 ? (
+        <Card>
+          <CardHeader
+            title={`Join requests (${pending.length})`}
+            description="Self-registered members wait here. Only an approved account can sign in, so check the university ID before approving."
+          />
+          <CardBody className="space-y-3">
+            {queueError ? (
+              <div
+                role="alert"
+                className="flex gap-2.5 rounded-lg border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-700"
+              >
+                <AlertTriangleIcon className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{queueError}</span>
+              </div>
+            ) : null}
+            <ul className="divide-y divide-line/70">
+              {pending.map((user) => (
+                <li
+                  key={user.id}
+                  className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                >
+                  <div className="min-w-0 space-y-1">
+                    <p className="truncate font-medium text-slate-900">{user.fullName}</p>
+                    <p className="truncate text-xs text-slate-500">
+                      {user.email}
+                      {user.universityIdNumber ? (
+                        <span className="ml-2 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] text-slate-600">
+                          {user.universityIdNumber}
+                        </span>
+                      ) : null}
+                      {user.university ? (
+                        <span className="ml-2 text-slate-400">· {user.university.code}</span>
+                      ) : null}
+                    </p>
+                    <RoleList roles={user.roles} />
+                  </div>
+                  <div className="flex shrink-0 gap-2">
+                    <Button
+                      size="sm"
+                      loading={decide.isPending}
+                      onClick={() => decide.mutate({ user, action: 'approve' })}
+                    >
+                      Approve
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      disabled={decide.isPending}
+                      onClick={() => decide.mutate({ user, action: 'reject' })}
+                    >
+                      Decline
+                    </Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </CardBody>
+        </Card>
       ) : null}
 
       {usersQuery.isPending ? (
@@ -636,6 +717,11 @@ export function UsersPage() {
                     <td className={table.td}>
                       <p className="font-medium text-slate-900">{user.fullName}</p>
                       <p className="mt-0.5 text-xs text-slate-500">{user.email}</p>
+                      {user.universityIdNumber ? (
+                        <p className="mt-0.5 font-mono text-[11px] text-slate-400">
+                          {user.universityIdNumber}
+                        </p>
+                      ) : null}
                     </td>
                     <td className={table.td}>
                       <RoleList roles={user.roles} />
@@ -665,6 +751,17 @@ export function UsersPage() {
                         >
                           {user.isActive ? 'Active' : 'Inactive'}
                         </span>
+                        {user.approvalStatus === 'Pending' ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700 ring-1 ring-amber-200 ring-inset">
+                            <ClockIcon className="h-3 w-3" />
+                            Awaiting approval
+                          </span>
+                        ) : null}
+                        {user.approvalStatus === 'Rejected' ? (
+                          <span className="inline-flex items-center rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700 ring-1 ring-red-200 ring-inset">
+                            Declined
+                          </span>
+                        ) : null}
                         {locked ? (
                           <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700 ring-1 ring-amber-200 ring-inset">
                             <ClockIcon className="h-3 w-3" />

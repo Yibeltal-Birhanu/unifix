@@ -560,12 +560,29 @@ export const api = {
     })
   },
 
-  listUsers(): Promise<UserDetail[]> {
-    return request<UserDetail[]>('/users')
+  listUsers(approvalStatus?: string): Promise<UserDetail[]> {
+    const suffix = approvalStatus
+      ? `?approvalStatus=${encodeURIComponent(approvalStatus)}`
+      : ''
+    return request<UserDetail[]>(`/users${suffix}`)
   },
 
   createUser(payload: CreateUserPayload): Promise<UserDetail> {
     return request<UserDetail>('/users', { method: 'POST', body: payload })
+  },
+
+  /** Lets a self-registered account sign in. */
+  approveUser(id: string): Promise<UserDetail> {
+    return request<UserDetail>(`/users/${encodeURIComponent(id)}/approve`, {
+      method: 'POST',
+    })
+  },
+
+  /** Declines a self-registered account; it can never sign in. */
+  rejectUser(id: string): Promise<UserDetail> {
+    return request<UserDetail>(`/users/${encodeURIComponent(id)}/reject`, {
+      method: 'POST',
+    })
   },
 
   updateUser(id: string, payload: UpdateUserPayload): Promise<UserDetail> {

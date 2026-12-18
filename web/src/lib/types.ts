@@ -277,6 +277,11 @@ export interface UserDetail {
   lastLoginAt: string | null
   university: UniversityRef | null
   departmentId: string | null
+  /** University membership number (UGR-WSU-0001), when the account has one. */
+  universityIdNumber: string | null
+  /** Approved | Pending | Rejected. Only Approved accounts can sign in. */
+  approvalStatus: string | null
+  approvedAt: string | null
 }
 
 export interface University {
@@ -388,6 +393,8 @@ export interface UniversitySettings {
   highSlaHours: number
   normalSlaHours: number
   lowSlaHours: number
+  /** Community sign-up code; null means community sign-up is closed. */
+  joinCode: string | null
 }
 
 export interface UpdateUniversitySettingsPayload {
@@ -397,6 +404,8 @@ export interface UpdateUniversitySettingsPayload {
   urgentSlaHours?: number | null
   highSlaHours?: number | null
   normalSlaHours?: number | null
+  /** Null leaves the code unchanged; an empty string closes community sign-up. */
+  joinCode?: string | null
   lowSlaHours?: number | null
 }
 

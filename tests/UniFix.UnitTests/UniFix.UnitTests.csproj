@@ -21,6 +21,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\UniFix.Application\UniFix.Application.csproj" />
     <ProjectReference Include="..\..\src\UniFix.Domain\UniFix.Domain.csproj" />
+    <ProjectReference Include="..\..\src\UniFix.Infrastructure\UniFix.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

@@ -75,7 +75,14 @@ public sealed class DatabaseInitializer
 
             _logger.LogInformation("Applying UniFix migration {Migration}", name);
             var sql = await File.ReadAllTextAsync(file, ct);
-            await ExecuteNonQueryAsync(sql, ct);
+            // One statement per command: a multi-statement batch runs in an implicit
+            // transaction, and 011 adds enum values it also uses (Postgres 55P04).
+            // Like psql -f, a failed file leaves earlier statements applied; every
+            // migration is idempotent and only records itself when it completes.
+            foreach (var statement in SqlScript.Split(sql))
+            {
+                await ExecuteNonQueryAsync(statement, ct);
+            }
             await ExecuteNonQueryAsync(
                 "insert into schema_migrations (name) values (@name) on conflict do nothing", ct,
                 ("@name", name));

@@ -435,7 +435,7 @@ create table reports (
   constraint fk_reports_duplicate_of
     foreign key (duplicate_of_report_id, university_id)
     references reports (id, university_id)
-    on delete restrict (duplicate_of_report_id),
+    on delete restrict,
   constraint ck_reports_title_len  check (char_length(title) between 5 and 160),
   constraint ck_reports_desc_len   check (char_length(description) between 10 and 4000),
   constraint ck_reports_duplicate_not_self check (

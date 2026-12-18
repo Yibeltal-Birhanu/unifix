@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using UniFix.Application.Common;
 using UniFix.Domain;
 
@@ -50,4 +51,17 @@ public static class SignUpRules
         _ =>
             "Your request has been sent to the university maintenance office. Bring your university ID if they ask for it."
     };
+
+    /// <summary>Normalises an admin-entered join code. Empty closes community
+    /// sign-up; anything else must match the published format (the same shape the
+    /// database CHECK constraint enforces).</summary>
+    public static string? ValidateJoinCode(string raw)
+    {
+        var normalized = raw.Trim().ToUpperInvariant();
+        if (normalized.Length == 0) return null;
+        if (!Regex.IsMatch(normalized, "^[A-Z0-9]{6,32}$"))
+            throw AppException.Validation("joinCode",
+                "A join code is 6-32 letters and digits, for example WSUOPEN26.");
+        return normalized;
+    }
 }

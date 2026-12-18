@@ -497,7 +497,8 @@ public sealed class GetUniversitySettingsHandler
             university.UrgentSlaHours,
             university.HighSlaHours,
             university.NormalSlaHours,
-            university.LowSlaHours);
+            university.LowSlaHours,
+            university.JoinCode);
     }
 }
 
@@ -555,6 +556,11 @@ public sealed class UpdateUniversitySettingsHandler
         if (request.LowSlaHours is { } lowHours)
             university.LowSlaHours = RequirePrioritySlaHours(lowHours, "lowSlaHours");
 
+        // Absent/null keeps the current code; an empty string closes community
+        // sign-up; anything else publishes a new code.
+        if (request.JoinCode is not null)
+            university.JoinCode = SignUpRules.ValidateJoinCode(request.JoinCode);
+
         university.UpdatedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync(ct);
 
@@ -578,7 +584,8 @@ public sealed class UpdateUniversitySettingsHandler
             university.UrgentSlaHours,
             university.HighSlaHours,
             university.NormalSlaHours,
-            university.LowSlaHours);
+            university.LowSlaHours,
+            university.JoinCode);
     }
 
     public static int RequirePrioritySlaHours(int hours, string field)

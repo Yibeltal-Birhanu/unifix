@@ -63,4 +63,29 @@ public sealed class SignUpRuleTests
     {
         SignUpRules.EnsureJoinCode("WSUOPEN26", "  wsuopen26  ");
     }
+
+    [Fact]
+    public void An_admin_entered_join_code_is_normalised()
+    {
+        Assert.Equal("WSUOPEN26", SignUpRules.ValidateJoinCode("  wsuopen26 "));
+        Assert.Equal("ABC123", SignUpRules.ValidateJoinCode("abc123"));
+    }
+
+    [Fact]
+    public void An_empty_join_code_closes_community_signup()
+    {
+        Assert.Null(SignUpRules.ValidateJoinCode("   "));
+    }
+
+    [Theory]
+    [InlineData("SHORT")]          // too short
+    [InlineData("wsu-open-2026")]  // punctuation
+    [InlineData("WSU OPEN 26")]    // space
+    [InlineData("UNIVERSITYCODETOOLONGFORJOINCODEEXTRA")] // too long
+    public void A_malformed_join_code_is_rejected(string value)
+    {
+        var error = Assert.Throws<AppException>(() => SignUpRules.ValidateJoinCode(value));
+        Assert.Equal(422, error.StatusCode);
+        Assert.True(error.Errors!.ContainsKey("joinCode"));
+    }
 }

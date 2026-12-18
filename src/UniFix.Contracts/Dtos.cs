@@ -297,7 +297,8 @@ public sealed record UniversitySettingsDto(
     int UrgentSlaHours = 4,
     int HighSlaHours = 24,
     int NormalSlaHours = 72,
-    int LowSlaHours = 168);
+    int LowSlaHours = 168,
+    string? JoinCode = null);
 
 public sealed record UpdateUniversitySettingsRequest(
     string? Name,
@@ -306,7 +307,10 @@ public sealed record UpdateUniversitySettingsRequest(
     int? UrgentSlaHours = null,
     int? HighSlaHours = null,
     int? NormalSlaHours = null,
-    int? LowSlaHours = null);
+    int? LowSlaHours = null,
+    /// <summary>Null leaves the code unchanged; an empty string closes community
+    /// sign-up; otherwise the new published code.</summary>
+    string? JoinCode = null);
 
 public sealed record AssignReportRequest(
     Guid TechnicianId,

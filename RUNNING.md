@@ -128,7 +128,9 @@ flutter run -d web-server --web-hostname 127.0.0.1 --web-port 8080 \
 If a tab goes blank, reload it. The web shell shows a recovery message after 12 seconds
 when Flutter never starts; if it stays there, restart the dev server above.
 
-For the Android emulator the default base URL already points at `10.0.2.2:5080`.
+Without an override, mobile builds use `https://unifix-api-58jc.onrender.com/api/v1`.
+For an Android emulator using the local server, pass
+`--dart-define=API_BASE_URL=http://10.0.2.2:5080/api/v1`.
 Camera scanning needs a real device or an emulator with a virtual camera; on web and
 desktop use the manual code entry fallback.
 

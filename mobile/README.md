@@ -8,12 +8,16 @@ the same API and status vocabulary.
 
 ```bash
 flutter pub get
-flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:5080/api/v1
+flutter run -d chrome
 ```
 
-On the Android emulator the default API URL (`http://10.0.2.2:5080/api/v1`) already
-points at the host machine. For a real device, pass your machine's LAN address with
-`--dart-define=API_BASE_URL=...`.
+The default API is `https://unifix-api-58jc.onrender.com/api/v1` for all platforms,
+including `flutter build apk --release`. The first request after an idle period
+can take longer while the service starts.
+
+To use a development server, pass `--dart-define=API_BASE_URL=http://localhost:5080/api/v1`
+on the web or `--dart-define=API_BASE_URL=http://10.0.2.2:5080/api/v1` on the
+Android emulator. Sign in again after switching servers.
 
 QR scanning needs a device or emulator with a camera. On web/desktop use the manual
 code entry field; seeded demo codes are listed in `RUNNING.md` at the repository root.

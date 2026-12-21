@@ -320,7 +320,7 @@ class ApiErrorView extends StatelessWidget {
   Widget build(BuildContext context) {
     final DsTokens ds = context.ds;
     final bool offline =
-        error is ApiException && (error as ApiException).isNetwork;
+        error is ApiException && (error as ApiException).isConnectionFailure;
 
     return L10nConsumer(
       builder: (BuildContext context, AppStrings l10n) {

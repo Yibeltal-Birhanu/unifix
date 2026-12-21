@@ -106,7 +106,10 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
     final AppStrings l10n = ref.read(stringsProvider);
     String title;
     String message;
-    if (error.isNetwork) {
+    if (error.isTimeout) {
+      title = l10n.scanCouldNotCheckCode;
+      message = l10n.requestTimedOut;
+    } else if (error.isNetwork) {
       title = l10n.offlineTitle;
       message = l10n.scanOfflineMsg;
     } else if (error.isRateLimited) {

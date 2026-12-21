@@ -103,7 +103,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             if (_error != null) ...<Widget>[
               InlineMessage(
                 message: _messageFor(_error!, l10n),
-                icon: _error!.isNetwork
+                icon: _error!.isConnectionFailure
                     ? Icons.wifi_off_rounded
                     : Icons.error_outline_rounded,
                 tone: InlineTone.error,

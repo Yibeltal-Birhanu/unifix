@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../../models/user.dart';
+import '../config.dart';
 import '../logger.dart';
 import '../storage/dashboard_cache.dart';
 
@@ -21,9 +22,12 @@ class TokenStore {
   TokenStore({FlutterSecureStorage? storage})
     : _storage = storage ?? const FlutterSecureStorage();
 
-  static const String _accessKey = 'unifix.access_token';
-  static const String _refreshKey = 'unifix.refresh_token';
-  static const String _userKey = 'unifix.cached_user';
+  // An installation can switch between the emulator and a hosted build.
+  // Never restore another server's credentials or cached identity.
+  static final String _scope = base64Url.encode(utf8.encode(apiOrigin));
+  static final String _accessKey = 'unifix.$_scope.access_token';
+  static final String _refreshKey = 'unifix.$_scope.refresh_token';
+  static final String _userKey = 'unifix.$_scope.cached_user';
 
   final FlutterSecureStorage _storage;
   late final dashboardCache = DashboardCache(_storage);

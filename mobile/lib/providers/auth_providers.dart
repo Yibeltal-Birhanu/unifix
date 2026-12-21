@@ -87,7 +87,9 @@ class AuthController extends StateNotifier<AuthState> {
       if (!mounted) return;
       state = AuthState(
         status: AuthStatus.unauthenticated,
-        message: error.isNetwork
+        message: error.isTimeout
+            ? ApiException.timeoutMessage
+            : error.isNetwork
             ? 'No connection. Check your internet and sign in again.'
             : null,
       );

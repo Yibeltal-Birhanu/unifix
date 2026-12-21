@@ -54,6 +54,11 @@ class AppStrings {
     'የሆነ ስህተት ተፈጥሯል። እባክዎ እንደገና ይሞክሩ።',
     'Issi balay merettiis. Hayyanaa zaarettada mala.',
   );
+  String get requestTimedOut => _t(
+    'UniFix took too long to respond. Please try again.',
+    'UniFix ምላሽ ለመስጠት ዘግይቷል። እንደገና ይሞክሩ።',
+    'UniFix zaaruwa immanawu gam\'iis. Zaarettada mala.',
+  );
   String get noConnectionTryAgain => _t(
     'No connection. Check your internet and try again.',
     'ግንኙነት የለም። ኢንተርኔትዎን ያረጋግጡና እንደገና ይሞክሩ።',

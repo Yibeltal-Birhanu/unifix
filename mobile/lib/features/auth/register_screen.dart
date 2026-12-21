@@ -70,7 +70,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         return l10n.universityIdTaken;
     }
     if (error.statusCode == 429) return l10n.tooManyAttemptsWait;
-    if (l10n.language == AppLanguage.wal) return l10n.apiMessage(error);
+    if (error.isTimeout || l10n.language == AppLanguage.wal) {
+      return l10n.apiMessage(error);
+    }
     final Iterable<List<String>> fieldErrors = error.fieldErrors.values;
     if (fieldErrors.isNotEmpty && fieldErrors.first.isNotEmpty) {
       return fieldErrors.first.first;
@@ -149,7 +151,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   if (_error != null) ...<Widget>[
                     InlineMessage(
                       message: _messageFor(_error!, l10n),
-                      icon: _error!.isNetwork
+                      icon: _error!.isConnectionFailure
                           ? Icons.wifi_off_rounded
                           : Icons.error_outline_rounded,
                       tone: InlineTone.error,

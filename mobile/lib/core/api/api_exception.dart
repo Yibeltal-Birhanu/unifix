@@ -26,6 +26,10 @@ class ApiException implements Exception {
   final String? traceId;
   final Map<String, List<String>> fieldErrors;
   final bool isNetwork;
+  static const timeoutMessage =
+      'UniFix took too long to respond. Please try again.';
+  bool get isTimeout => code == 'request_timeout';
+  bool get isConnectionFailure => isNetwork && !isTimeout;
 
   bool get isUnauthorized => statusCode == 401;
   bool get isForbidden => statusCode == 403;
@@ -36,10 +40,16 @@ class ApiException implements Exception {
   bool get isRateLimited => statusCode == 429;
 
   factory ApiException.fromDio(DioException error) {
-    if (error.type == DioExceptionType.connectionError ||
-        error.type == DioExceptionType.connectionTimeout ||
+    if (error.type == DioExceptionType.connectionTimeout ||
         error.type == DioExceptionType.sendTimeout ||
         error.type == DioExceptionType.receiveTimeout) {
+      return ApiException(
+        code: 'request_timeout',
+        message: timeoutMessage,
+        isNetwork: true,
+      );
+    }
+    if (error.type == DioExceptionType.connectionError) {
       return ApiException(
         message: 'No connection. Check your internet and try again.',
         isNetwork: true,

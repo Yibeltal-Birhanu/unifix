@@ -74,6 +74,7 @@ extension ServerStrings on AppStrings {
   }
 
   String sessionNotice(String message) {
+    if (message == ApiException.timeoutMessage) return requestTimedOut;
     if (language != AppLanguage.wal) return message;
     return switch (message) {
       'Your session expired. Please sign in again.' => sessionExpired,
@@ -86,6 +87,7 @@ extension ServerStrings on AppStrings {
   String get sessionExpired => 'Ne gelido wodey wuriis. Zaarettada gela.';
 
   String apiMessage(ApiException error, {String? fallback}) {
+    if (error.isTimeout) return requestTimedOut;
     if (language != AppLanguage.wal) return error.message;
     if (error.isNetwork) return noConnectionTryAgain;
     if (error.message == AppStrings.en.requestCancelled) {

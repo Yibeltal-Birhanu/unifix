@@ -518,6 +518,9 @@ class _ReportFormScreenState extends ConsumerState<ReportFormScreen> {
 
   ApiException _friendlySubmitError(ApiException error) {
     final AppStrings l10n = ref.read(stringsProvider);
+    if (error.isTimeout) {
+      return ApiException(message: l10n.requestTimedOut, code: error.code);
+    }
     if (error.isNetwork) {
       return ApiException(
         message: l10n.reportOfflineKeepDetails,

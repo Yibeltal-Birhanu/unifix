@@ -1,149 +1,84 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/l10n/l10n.dart';
-import '../../core/theme.dart';
-import '../../widgets/common.dart';
+import '../../widgets/unifix_mark.dart';
 
 class SplashScreen extends StatelessWidget {
-  const SplashScreen({super.key});
+  const SplashScreen({super.key, this.onReady});
+  final VoidCallback? onReady;
 
   @override
   Widget build(BuildContext context) {
-    final DsTokens ds = context.ds;
-    final ThemeData theme = Theme.of(context);
-
-    return Scaffold(
-      body: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: <Color>[ds.heroEnd, ds.heroStart, ds.surfacePage],
-            stops: const <double>[0.0, 0.45, 1.0],
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    final size = MediaQuery.sizeOf(context);
+    final theme = Theme.of(context).textTheme;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: const Color(0xFF071F35),
+        body: DecoratedBox(
+          decoration: const BoxDecoration(
+            gradient: RadialGradient(
+              center: Alignment(0, -0.2),
+              radius: 0.94,
+              colors: [Color(0xFF105A69), Color(0xFF0A354C), Color(0xFF071F35)],
+            ),
           ),
-        ),
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
-            child: L10nConsumer(
-              builder: (BuildContext context, AppStrings l10n) {
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    DsEntrance(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(ds.radiusFull),
-                          border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
+          child: SafeArea(
+            child: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(24),
+                child: L10nConsumer(
+                  builder: (context, l) => Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      TweenAnimationBuilder<double>(
+                        tween: Tween(begin: 0, end: 1),
+                        duration: reduced
+                            ? Duration.zero
+                            : const Duration(milliseconds: 1050),
+                        onEnd: () =>
+                            WidgetsBinding.instance.addPostFrameCallback((_) {
+                              if (context.mounted) onReady?.call();
+                            }),
+                        builder: (_, phase, _) => UniFixMark(
+                          size: (size.shortestSide * 0.61).clamp(144, 248),
+                          phase: reduced ? 1 : phase,
                         ),
-                        child: Text(
-                          l10n.signInEyebrow,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: const Color(0xFFD7F5F1),
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.8,
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        l.appName,
+                        style: theme.displaySmall?.copyWith(
+                          color: Colors.white,
+                          fontSize: 46,
+                          letterSpacing: -1.8,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        l.appTagline,
+                        textAlign: TextAlign.center,
+                        style: theme.bodyLarge?.copyWith(
+                          color: const Color(0xFFB4E4E3),
+                        ),
+                      ),
+                      const SizedBox(height: 38),
+                      if (!reduced)
+                        const SizedBox(
+                          width: 90,
+                          child: LinearProgressIndicator(
+                            minHeight: 3,
+                            borderRadius: BorderRadius.all(Radius.circular(3)),
+                            backgroundColor: Color(0x302AD9BF),
+                            color: Color(0xFF65F2D1),
                           ),
                         ),
-                      ),
-                    ),
-                    const Spacer(),
-                    DsEntrance(
-                      delay: const Duration(milliseconds: 40),
-                      child: Center(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: <Widget>[
-                            Container(
-                              width: 112,
-                              height: 112,
-                              padding: const EdgeInsets.all(10),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.10),
-                                borderRadius: BorderRadius.circular(36),
-                                border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
-                                boxShadow: <BoxShadow>[
-                                  BoxShadow(color: ds.heroGlow, blurRadius: 36, offset: const Offset(0, 14)),
-                                ],
-                              ),
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  gradient: LinearGradient(
-                                    begin: Alignment.topLeft,
-                                    end: Alignment.bottomRight,
-                                    colors: <Color>[ds.heroStart, ds.heroEnd],
-                                  ),
-                                  borderRadius: BorderRadius.circular(28),
-                                ),
-                                child: const Icon(Icons.handyman_rounded, color: Colors.white, size: 48),
-                              ),
-                            ),
-                            const SizedBox(height: 24),
-                            Text(
-                              l10n.appName,
-                              style: theme.textTheme.displaySmall?.copyWith(
-                                color: Colors.white,
-                                fontSize: 38,
-                                letterSpacing: -1.0,
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                            ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 300),
-                              child: Text(
-                                l10n.appTagline,
-                                textAlign: TextAlign.center,
-                                style: theme.textTheme.bodyLarge?.copyWith(
-                                  color: const Color(0xFFD4EDEA),
-                                  height: 1.45,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const Spacer(),
-                    DsEntrance(
-                      delay: const Duration(milliseconds: 90),
-                      child: Container(
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: ds.surfaceCard.withValues(alpha: 0.92),
-                          borderRadius: BorderRadius.circular(ds.radiusLg),
-                          border: Border.all(color: ds.borderDefault),
-                        ),
-                        child: Row(
-                          children: <Widget>[
-                            SizedBox(
-                              width: 22,
-                              height: 22,
-                              child: CircularProgressIndicator(strokeWidth: 2.4, color: ds.accentText),
-                            ),
-                            const SizedBox(width: 14),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: <Widget>[
-                                  Text(l10n.signInButton, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    l10n.homeSubtitle,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: theme.textTheme.bodySmall?.copyWith(color: ds.textSecondary),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                );
-              },
+                    ],
+                  ),
+                ),
+              ),
             ),
           ),
         ),

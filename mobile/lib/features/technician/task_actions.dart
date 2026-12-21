@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../core/api/api_exception.dart';
 import '../../core/theme.dart';
+import '../../core/l10n/l10n.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/utils/status_labels.dart';
 import '../../models/report.dart';
@@ -35,6 +36,8 @@ class TechnicianTaskActions extends ConsumerStatefulWidget {
 
 class _TechnicianTaskActionsState extends ConsumerState<TechnicianTaskActions> {
   static const int _maxPhotoBytes = 10 * 1024 * 1024;
+
+  AppStrings get _strings => ref.read(stringsProvider);
 
   final ImagePicker _picker = ImagePicker();
   final List<String> _evidenceIds = <String>[];
@@ -139,7 +142,7 @@ class _TechnicianTaskActionsState extends ConsumerState<TechnicianTaskActions> {
       setState(() {
         _busy = false;
         _busyLabel = null;
-        _error = 'That action could not be completed. Please try again.';
+        _error = _strings.actionCouldNotComplete;
       });
     }
   }
@@ -147,6 +150,7 @@ class _TechnicianTaskActionsState extends ConsumerState<TechnicianTaskActions> {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
+    final l = ref.watch(stringsProvider);
     final String status = widget.detail.status;
     final StatusInfo statusInfo = statusInfoFor(status);
     final bool canWork = status == 'InProgress' || status == 'OnHold';
@@ -157,7 +161,7 @@ class _TechnicianTaskActionsState extends ConsumerState<TechnicianTaskActions> {
         : <String, String>{'Authorization': 'Bearer $token'};
 
     return SectionCard(
-      title: 'Work actions',
+      title: l.workActionsTitle,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
@@ -168,7 +172,7 @@ class _TechnicianTaskActionsState extends ConsumerState<TechnicianTaskActions> {
               message: _error!,
               icon: Icons.error_outline_rounded,
               tone: InlineTone.error,
-              actionLabel: _errorIsStale ? 'Refresh' : null,
+              actionLabel: _errorIsStale ? _strings.refresh : null,
               onAction: _errorIsStale ? _reload : null,
             ),
           ],
@@ -187,16 +191,26 @@ class _TechnicianTaskActionsState extends ConsumerState<TechnicianTaskActions> {
               icon: _busy
                   ? const _ButtonSpinner()
                   : const Icon(Icons.play_arrow_rounded),
-              label: Text(_busy ? (_busyLabel ?? 'Starting…') : 'Accept task'),
+              label: Text(
+                _busy
+                    ? (_busyLabel ?? _strings.startingEllipsis)
+                    : _strings.acceptTask,
+              ),
             ),
-          if (status == 'OnHold')
+          if (status == 'OnHold') ...[
             FilledButton.icon(
               onPressed: _busy ? null : _resume,
               icon: _busy
                   ? const _ButtonSpinner()
                   : const Icon(Icons.play_circle_outline_rounded),
-              label: Text(_busy ? (_busyLabel ?? 'Resuming…') : 'Resume task'),
+              label: Text(
+                _busy
+                    ? (_busyLabel ?? _strings.resumingEllipsis)
+                    : _strings.resumeTask,
+              ),
             ),
+            const SizedBox(height: 10),
+          ],
           if (canWork) ...<Widget>[
             Wrap(
               spacing: 8,
@@ -205,21 +219,22 @@ class _TechnicianTaskActionsState extends ConsumerState<TechnicianTaskActions> {
                 OutlinedButton.icon(
                   onPressed: _busy ? null : _addNote,
                   icon: const Icon(Icons.note_add_outlined, size: 19),
-                  label: const Text('Add note'),
+                  label: Text(_strings.addNote),
                 ),
                 OutlinedButton.icon(
                   onPressed: _busy ? null : _logTime,
                   icon: const Icon(Icons.timer_outlined, size: 19),
-                  label: const Text('Log time'),
+                  label: Text(_strings.logTime),
                 ),
-                OutlinedButton.icon(
-                  onPressed: _busy ? null : _hold,
-                  icon: const Icon(
-                    Icons.pause_circle_outline_rounded,
-                    size: 19,
+                if (canSubmit)
+                  OutlinedButton.icon(
+                    onPressed: _busy ? null : _hold,
+                    icon: const Icon(
+                      Icons.pause_circle_outline_rounded,
+                      size: 19,
+                    ),
+                    label: Text(_strings.putOnHold),
                   ),
-                  label: const Text('Put on hold'),
-                ),
               ],
             ),
           ],
@@ -227,16 +242,16 @@ class _TechnicianTaskActionsState extends ConsumerState<TechnicianTaskActions> {
             const SizedBox(height: 22),
             _evidenceSection(theme, photoHeaders),
           ],
-          if (!canWork && status != 'Assigned' && status != 'PendingVerification')
-            ...<Widget>[
-              const SizedBox(height: 12),
-              InlineMessage(
-                message:
-                    'This task is closed. No further technician action is needed.',
-                icon: Icons.info_outline_rounded,
-                tone: InlineTone.info,
-              ),
-            ],
+          if (!canWork &&
+              status != 'Assigned' &&
+              status != 'PendingVerification') ...<Widget>[
+            const SizedBox(height: 12),
+            InlineMessage(
+              message: _strings.taskClosedMsg,
+              icon: Icons.info_outline_rounded,
+              tone: InlineTone.info,
+            ),
+          ],
         ],
       ),
     );
@@ -256,7 +271,7 @@ class _TechnicianTaskActionsState extends ConsumerState<TechnicianTaskActions> {
           const SizedBox(width: 9),
           Expanded(
             child: Text(
-              technicianNextStepFor(status),
+              _strings.technicianNextStep(status),
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 height: 1.4,
                 fontWeight: FontWeight.w500,
@@ -283,12 +298,16 @@ class _TechnicianTaskActionsState extends ConsumerState<TechnicianTaskActions> {
       children: <Widget>[
         Row(
           children: <Widget>[
-            Text('Completion photo', style: theme.textTheme.titleSmall),
-            const Spacer(),
+            Expanded(
+              child: Text(
+                _strings.completionPhotoTitle,
+                style: theme.textTheme.titleSmall,
+              ),
+            ),
             Text(
               _evidenceIds.isEmpty
-                  ? 'Required'
-                  : '${_evidenceIds.length} ready',
+                  ? _strings.requiredLabel
+                  : _strings.photosReadyCount(_evidenceIds.length),
               style: theme.textTheme.labelSmall?.copyWith(
                 color: _evidenceIds.isEmpty
                     ? context.ds.warning
@@ -318,7 +337,7 @@ class _TechnicianTaskActionsState extends ConsumerState<TechnicianTaskActions> {
                 const SizedBox(width: 9),
                 Expanded(
                   child: Text(
-                    'Add one clear photo of the finished work. The admin sees it before approving the fix.',
+                    _strings.completionPhotoHint,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: context.ds.textSecondary,
                       height: 1.4,
@@ -352,31 +371,34 @@ class _TechnicianTaskActionsState extends ConsumerState<TechnicianTaskActions> {
               : const Icon(Icons.add_a_photo_outlined, size: 19),
           label: Text(
             _busy
-                ? (_busyLabel ?? 'Working…')
+                ? (_busyLabel ?? _strings.workingEllipsis)
                 : _evidenceIds.isEmpty
-                ? 'Add completion photo'
-                : 'Add another photo',
+                ? _strings.addCompletionPhoto
+                : _strings.addAnotherPhoto,
           ),
         ),
         const SizedBox(height: 10),
         FilledButton.icon(
           onPressed: _busy ? null : _submit,
-          icon: _busy && _busyLabel == 'Sending fix…'
+          icon: _busy && _busyLabel == _strings.sendingFixEllipsis
               ? const _ButtonSpinner()
               : const Icon(Icons.send_rounded),
           label: Text(
-            _busy && _busyLabel == 'Sending fix…'
-                ? 'Sending fix…'
-                : 'Send fix to admin',
+            _busy && _busyLabel == _strings.sendingFixEllipsis
+                ? _strings.sendingFixEllipsis
+                : _strings.sendFixToAdmin,
           ),
         ),
         const SizedBox(height: 8),
         Text(
           _evidenceIds.isEmpty
-              ? 'Any completion photo you already uploaded for this task will be used.'
-              : 'The admin will check the photo and your summary before closing the task.',
+              ? _strings.existingPhotoWillBeUsed
+              : _strings.adminChecksBeforeClosing,
           textAlign: TextAlign.center,
-          style: theme.textTheme.bodySmall?.copyWith(color: context.ds.textSecondary, height: 1.4),
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: context.ds.textSecondary,
+            height: 1.4,
+          ),
         ),
       ],
     );
@@ -448,20 +470,20 @@ class _TechnicianTaskActionsState extends ConsumerState<TechnicianTaskActions> {
           .read(apiClientProvider)
           .acceptTask(widget.reportId, widget.detail.rowVersion)
           .then((_) {}),
-      busyLabel: 'Accepting task…',
-      successMessage: 'Task accepted. You can now log work.',
+      busyLabel: _strings.acceptingTaskEllipsis,
+      successMessage: _strings.taskAcceptedSuccess,
     );
   }
 
   Future<void> _hold() async {
     final String? note = await _promptText(
       context,
-      title: 'Why is this task on hold?',
-      hintText: 'Waiting for a replacement part, access, approval…',
-      labelText: 'Reason',
+      title: _strings.whyOnHoldTitle,
+      hintText: _strings.holdReasonHint,
+      labelText: _strings.reasonLabel,
       mustEnter: true,
       maxLines: 3,
-      confirmLabel: 'Put on hold',
+      confirmLabel: _strings.putOnHold,
     );
     if (note == null || !mounted) return;
     await _run(
@@ -469,20 +491,20 @@ class _TechnicianTaskActionsState extends ConsumerState<TechnicianTaskActions> {
           .read(apiClientProvider)
           .holdTask(widget.reportId, note, widget.detail.rowVersion)
           .then((_) {}),
-      busyLabel: 'Saving…',
-      successMessage: 'Task is on hold.',
+      busyLabel: _strings.savingEllipsis,
+      successMessage: _strings.taskOnHoldSuccess,
     );
   }
 
   Future<void> _resume() async {
     final String? note = await _promptText(
       context,
-      title: 'Ready to resume?',
-      hintText: 'What changed?',
-      labelText: 'Note',
+      title: _strings.readyToResumeTitle,
+      hintText: _strings.whatChangedHint,
+      labelText: _strings.noteLabel,
       mustEnter: true,
       maxLines: 3,
-      confirmLabel: 'Resume task',
+      confirmLabel: _strings.resumeTask,
     );
     if (note == null || !mounted) return;
     await _run(
@@ -490,20 +512,20 @@ class _TechnicianTaskActionsState extends ConsumerState<TechnicianTaskActions> {
           .read(apiClientProvider)
           .resumeTask(widget.reportId, note, widget.detail.rowVersion)
           .then((_) {}),
-      busyLabel: 'Resuming…',
-      successMessage: 'Task resumed.',
+      busyLabel: _strings.resumingEllipsis,
+      successMessage: _strings.taskResumedSuccess,
     );
   }
 
   Future<void> _addNote() async {
     final String? note = await _promptText(
       context,
-      title: 'Add internal note',
-      hintText: 'What did you find or do?',
-      labelText: 'Note',
+      title: _strings.addInternalNoteTitle,
+      hintText: _strings.whatFoundOrDidHint,
+      labelText: _strings.noteLabel,
       mustEnter: true,
       maxLines: 4,
-      confirmLabel: 'Save note',
+      confirmLabel: _strings.saveNote,
     );
     if (note == null || !mounted) return;
     await _run(
@@ -511,24 +533,24 @@ class _TechnicianTaskActionsState extends ConsumerState<TechnicianTaskActions> {
           .read(apiClientProvider)
           .addWorkNote(widget.reportId, note)
           .then((_) {}),
-      busyLabel: 'Saving note…',
-      successMessage: 'Note saved.',
+      busyLabel: _strings.savingNoteEllipsis,
+      successMessage: _strings.noteSavedSuccess,
     );
   }
 
   Future<void> _logTime() async {
     final String? value = await _promptText(
       context,
-      title: 'Log time',
-      hintText: 'Minutes spent on this task',
-      labelText: 'Minutes',
+      title: _strings.logTime,
+      hintText: _strings.minutesSpentHint,
+      labelText: _strings.minutesLabel,
       mustEnter: true,
       keyboardType: TextInputType.number,
-      confirmLabel: 'Log time',
+      confirmLabel: _strings.logTime,
       validator: (String? raw) {
         final int? minutes = int.tryParse((raw ?? '').trim());
         if (minutes == null || minutes < 1 || minutes > 1440) {
-          return 'Enter a whole number from 1 to 1440.';
+          return _strings.enterMinutesRange;
         }
         return null;
       },
@@ -540,20 +562,20 @@ class _TechnicianTaskActionsState extends ConsumerState<TechnicianTaskActions> {
           .read(apiClientProvider)
           .logWorkTime(widget.reportId, minutes: minutes)
           .then((_) {}),
-      busyLabel: 'Saving time…',
-      successMessage: '$minutes minutes logged.',
+      busyLabel: _strings.savingTimeEllipsis,
+      successMessage: _strings.minutesLoggedSuccess(minutes),
     );
   }
 
   Future<void> _submit() async {
     final String? note = await _promptText(
       context,
-      title: 'Send fix to admin?',
-      hintText: 'Example: Replaced the socket and tested it with a charger.',
-      labelText: 'Summary (optional)',
+      title: _strings.sendFixConfirmTitle,
+      hintText: _strings.sendFixSummaryHint,
+      labelText: _strings.summaryOptionalLabel,
       mustEnter: false,
       maxLines: 3,
-      confirmLabel: 'Send fix',
+      confirmLabel: _strings.sendFix,
     );
     if (note == null || !mounted) return;
     await _run(
@@ -566,8 +588,8 @@ class _TechnicianTaskActionsState extends ConsumerState<TechnicianTaskActions> {
             note: note,
           )
           .then((_) {}),
-      busyLabel: 'Sending fix…',
-      successMessage: 'Fix sent to the admin for approval.',
+      busyLabel: _strings.sendingFixEllipsis,
+      successMessage: _strings.fixSentSuccess,
     );
   }
 
@@ -581,12 +603,12 @@ class _TechnicianTaskActionsState extends ConsumerState<TechnicianTaskActions> {
           children: <Widget>[
             ListTile(
               leading: const Icon(Icons.photo_camera_outlined),
-              title: const Text('Take a photo'),
+              title: Text(_strings.takePhoto),
               onTap: () => Navigator.of(context).pop(ImageSource.camera),
             ),
             ListTile(
               leading: const Icon(Icons.photo_library_outlined),
-              title: const Text('Choose from gallery'),
+              title: Text(_strings.chooseFromGallery),
               onTap: () => Navigator.of(context).pop(ImageSource.gallery),
             ),
           ],
@@ -605,8 +627,7 @@ class _TechnicianTaskActionsState extends ConsumerState<TechnicianTaskActions> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _error =
-            'Could not open the camera or gallery. Try choosing an existing photo.';
+        _error = _strings.couldNotOpenCameraGallery;
         _errorIsStale = false;
       });
       return;
@@ -620,7 +641,7 @@ class _TechnicianTaskActionsState extends ConsumerState<TechnicianTaskActions> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _error = 'That photo could not be read. Choose a different image.';
+        _error = _strings.photoUnreadable;
         _errorIsStale = false;
       });
       return;
@@ -629,14 +650,14 @@ class _TechnicianTaskActionsState extends ConsumerState<TechnicianTaskActions> {
 
     if (bytes.isEmpty) {
       setState(() {
-        _error = 'That photo is empty. Choose a different image.';
+        _error = _strings.photoEmpty;
         _errorIsStale = false;
       });
       return;
     }
     if (bytes.length > _maxPhotoBytes) {
       setState(() {
-        _error = 'That photo is too large. Choose one under 10 MB.';
+        _error = _strings.photoTooLargeChooseUnder10;
         _errorIsStale = false;
       });
       return;
@@ -654,8 +675,8 @@ class _TechnicianTaskActionsState extends ConsumerState<TechnicianTaskActions> {
             );
         if (!_evidenceIds.contains(upload.id)) _evidenceIds.add(upload.id);
       },
-      busyLabel: 'Uploading photo…',
-      successMessage: 'Completion photo added.',
+      busyLabel: _strings.uploadingPhotoEllipsis,
+      successMessage: _strings.completionPhotoAdded,
     );
   }
 
@@ -676,7 +697,7 @@ class _TechnicianTaskActionsState extends ConsumerState<TechnicianTaskActions> {
     required bool mustEnter,
     int maxLines = 1,
     TextInputType keyboardType = TextInputType.text,
-    String confirmLabel = 'Save',
+    required String confirmLabel,
     String? Function(String?)? validator,
   }) {
     final TextEditingController controller = TextEditingController();
@@ -701,7 +722,7 @@ class _TechnicianTaskActionsState extends ConsumerState<TechnicianTaskActions> {
                 validator ??
                 (String? value) {
                   if (mustEnter && (value ?? '').trim().isEmpty) {
-                    return 'Please enter a value.';
+                    return _strings.pleaseEnterValue;
                   }
                   return null;
                 },
@@ -710,7 +731,7 @@ class _TechnicianTaskActionsState extends ConsumerState<TechnicianTaskActions> {
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
+            child: Text(_strings.cancel),
           ),
           FilledButton(
             onPressed: () {
@@ -751,17 +772,20 @@ class TechnicianWorkLog extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ThemeData theme = Theme.of(context);
+    final strings = ref.watch(stringsProvider);
     final AsyncValue<List<WorkUpdateItem>> updates = ref.watch(
       workUpdatesProvider(reportId),
     );
     return SectionCard(
-      title: 'Work log',
+      title: strings.workLogTitle,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           Text(
-            'Only you and the maintenance office can see these notes.',
-            style: theme.textTheme.bodySmall?.copyWith(color: context.ds.textSecondary),
+            strings.workLogPrivacyNote,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: context.ds.textSecondary,
+            ),
           ),
           const SizedBox(height: 12),
           updates.when(
@@ -777,7 +801,7 @@ class TechnicianWorkLog extends ConsumerWidget {
             data: (List<WorkUpdateItem> items) {
               if (items.isEmpty) {
                 return Text(
-                  'No notes or time logged yet.',
+                  strings.noNotesOrTimeLogged,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: context.ds.textSecondary,
                   ),

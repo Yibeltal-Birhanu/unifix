@@ -49,10 +49,6 @@ class ReportsScreen extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-            child: Text(l10n.homeSubtitle, style: theme.textTheme.bodySmall?.copyWith(color: ds.textSecondary)),
-          ),
-          Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
             child: Container(
               padding: const EdgeInsets.all(4),
@@ -217,19 +213,20 @@ class _FilterTab extends ConsumerWidget {
         child: AnimatedContainer(
           duration: disableAnimations ? Duration.zero : ds.durationFast,
           curve: ds.curveStandard,
-          height: 40,
+          constraints: const BoxConstraints(minHeight: 48),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: selected ? ds.surfaceCard : Colors.transparent,
+            color: selected ? ds.accentSoft : Colors.transparent,
             borderRadius: BorderRadius.circular(ds.radiusSm + 2),
-            border: selected ? Border.all(color: ds.borderDefault) : null,
+            border: selected ? Border.all(color: ds.accentBorder) : null,
           ),
           child: Text(
             label,
+            textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 13.5,
               fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-              color: selected ? ds.textPrimary : ds.textSecondary,
+              color: selected ? ds.accentText : ds.textSecondary,
             ),
           ),
         ),

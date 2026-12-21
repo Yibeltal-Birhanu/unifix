@@ -53,7 +53,7 @@ class ReportDetailScreen extends ConsumerWidget {
             if (context.canPop()) {
               context.pop();
             } else {
-              context.go('/reports');
+              context.go(isTechnician ? '/tasks' : '/reports');
             }
           },
         ),
@@ -84,178 +84,105 @@ class ReportDetailScreen extends ConsumerWidget {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(16, 6, 16, 32),
               children: <Widget>[
-                DsEntrance(
-                  child: Card(
-                    clipBehavior: Clip.antiAlias,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
-                          decoration: BoxDecoration(
-                            color: ds.accentSoft,
-                            border: Border(bottom: BorderSide(color: ds.accentBorder)),
+                SectionCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          StatusBadge(status: detail.status, large: true),
+                          PriorityBadge(priority: detail.priority),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      Text(
+                        detail.title,
+                        style: Theme.of(context).textTheme.headlineSmall,
+                      ),
+                      const SizedBox(height: 6),
+                      SelectableText(
+                        detail.referenceNumber,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      const Divider(height: 28),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.place_outlined,
+                            size: 21,
+                            color: ds.accentText,
                           ),
-                          child: Row(
-                            children: <Widget>[
-                              Icon(Icons.track_changes_rounded, size: 18, color: ds.accentText),
-                              const SizedBox(width: 8),
-                              Expanded(child: Text(l10n.reportDetailsTitle, style: Theme.of(context).textTheme.labelLarge?.copyWith(color: ds.accentText, fontWeight: FontWeight.w700))),
-                              Text(formatDate(detail.submittedAt), style: Theme.of(context).textTheme.bodySmall?.copyWith(color: ds.textSecondary)),
-                            ],
-                          ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.all(18),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: <Widget>[
-                              Wrap(
-                                spacing: 8,
-                                runSpacing: 8,
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                children: <Widget>[
-                                  StatusBadge(status: detail.status, large: true),
-                                  PriorityBadge(priority: detail.priority),
-                                ],
-                              ),
-                          const SizedBox(height: 16),
-                          Text(
-                            detail.title,
-                            style: Theme.of(context).textTheme.headlineSmall,
-                          ),
-                          const SizedBox(height: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 9,
-                              vertical: 4,
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              detail.location.display,
+                              style: Theme.of(context).textTheme.titleSmall,
                             ),
-                            decoration: BoxDecoration(
-                              color: ds.surfaceSunken,
-                              borderRadius: BorderRadius.circular(ds.radiusSm),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: <Widget>[
-                                Icon(
-                                  Icons.tag_rounded,
-                                  size: 14,
-                                  color: ds.textSecondary,
-                                ),
-                                const SizedBox(width: 4),
-                                SelectableText(
-                                  detail.referenceNumber,
-                                  style: Theme.of(context).textTheme.labelSmall
-                                      ?.copyWith(
-                                        color: ds.textSecondary,
-                                        fontFeatures: const <FontFeature>[
-                                          FontFeature.tabularFigures(),
-                                        ],
-                                      ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                          Container(
-                            padding: const EdgeInsets.all(13),
-                            decoration: BoxDecoration(
-                              color: status.color.withValues(
-                                alpha: isDark ? 0.16 : 0.08,
-                              ),
-                              borderRadius: BorderRadius.circular(ds.radiusMd),
-                              border: Border.all(
-                                color: status.color.withValues(
-                                  alpha: isDark ? 0.38 : 0.24,
-                                ),
-                              ),
-                            ),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: <Widget>[
-                                Icon(
-                                  statusIconFor(detail.status),
-                                  size: 19,
-                                  color: statusFg,
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Text(
-                                    l10n.statusExplanation(detail.status),
-                                    style: Theme.of(context).textTheme.bodySmall
-                                        ?.copyWith(
-                                          color: ds.textPrimary,
-                                          height: 1.45,
-                                        ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                          const Divider(height: 1),
-                          const SizedBox(height: 14),
-                          Row(
-                            children: <Widget>[
-                              Icon(
-                                Icons.calendar_today_outlined,
-                                size: 15,
-                                color: ds.textSecondary,
-                              ),
-                              const SizedBox(width: 7),
-                              Text(
-                                l10n.submittedAtLabel(
-                                  formatDateTime(detail.submittedAt),
-                                ),
-                                style: Theme.of(context).textTheme.bodySmall
-                                    ?.copyWith(
-                                      color: ds.textSecondary,
-                                      fontFeatures: const <FontFeature>[
-                                        FontFeature.tabularFigures(),
-                                      ],
-                                    ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          Row(
-                            children: <Widget>[
-                              Icon(
-                                Icons.schedule_rounded,
-                                size: 15,
-                                color: detail.isOverdue
-                                    ? ds.danger
-                                    : ds.textSecondary,
-                              ),
-                              const SizedBox(width: 7),
-                              Text(
-                                dueLabel(
-                                  detail.dueAt,
-                                  isOverdue: detail.isOverdue,
-                                  l10n: l10n,
-                                ),
-                                style: Theme.of(context).textTheme.bodySmall
-                                    ?.copyWith(
-                                      color: detail.isOverdue
-                                          ? ds.danger
-                                          : ds.textSecondary,
-                                      fontWeight: detail.isOverdue
-                                          ? FontWeight.w700
-                                          : FontWeight.w500,
-                                      fontFeatures: const <FontFeature>[
-                                        FontFeature.tabularFigures(),
-                                      ],
-                                    ),
-                              ),
-                            ],
                           ),
                         ],
                       ),
-                    ),
-                  ],
-                ),
-              ),
+                      Padding(
+                        padding: const EdgeInsets.only(left: 31, top: 3),
+                        child: Text(
+                          detail.categoryName,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        l10n.submittedAtLabel(
+                          formatDateTime(detail.submittedAt),
+                        ),
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        dueLabel(
+                          detail.dueAt,
+                          isOverdue: detail.isOverdue,
+                          l10n: l10n,
+                        ),
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: detail.isOverdue
+                              ? ds.danger
+                              : ds.textSecondary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      if (!isTechnician) ...[
+                        const SizedBox(height: 16),
+                        Container(
+                          padding: const EdgeInsets.all(13),
+                          decoration: BoxDecoration(
+                            color: status.color.withValues(
+                              alpha: isDark ? 0.16 : 0.08,
+                            ),
+                            borderRadius: BorderRadius.circular(ds.radiusMd),
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(
+                                statusIconFor(detail.status),
+                                size: 19,
+                                color: statusFg,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  l10n.statusExplanation(detail.status),
+                                  style: Theme.of(context).textTheme.bodySmall
+                                      ?.copyWith(color: ds.textPrimary),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
                 if (isTechnician) ...<Widget>[
                   const SizedBox(height: 12),
@@ -276,48 +203,6 @@ class ReportDetailScreen extends ConsumerWidget {
                         ? l10n.noDescriptionProvided
                         : detail.description,
                     style: Theme.of(context).textTheme.bodyMedium,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                SectionCard(
-                  title: l10n.locationLabel,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Container(
-                        width: 42,
-                        height: 42,
-                        decoration: BoxDecoration(
-                          color: ds.accentSoft,
-                          borderRadius: BorderRadius.circular(ds.radiusMd),
-                          border: Border.all(color: ds.accentBorder),
-                        ),
-                        child: Icon(
-                          Icons.meeting_room_outlined,
-                          color: ds.accentText,
-                          size: 21,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            Text(
-                              detail.location.display,
-                              style: Theme.of(context).textTheme.titleSmall
-                                  ?.copyWith(fontWeight: FontWeight.w700),
-                            ),
-                            const SizedBox(height: 3),
-                            Text(
-                              detail.categoryName,
-                              style: Theme.of(context).textTheme.bodySmall
-                                  ?.copyWith(color: ds.textSecondary),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
                   ),
                 ),
                 if (detail.media.isNotEmpty) ...<Widget>[

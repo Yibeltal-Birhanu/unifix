@@ -57,10 +57,18 @@ class _RouterRefreshNotifier extends ChangeNotifier {
     });
   }
 
+  bool _introFinished = false;
+  void finishIntro() {
+    if (_introFinished) return;
+    _introFinished = true;
+    notifyListeners();
+  }
+
   String? redirect(Ref ref, GoRouterState state) {
     final AuthState auth = ref.read(authControllerProvider);
     final String location = state.matchedLocation;
 
+    if (!_introFinished && location == '/splash') return null;
     if (auth.status == AuthStatus.initializing) {
       return location == '/splash' ? null : '/splash';
     }
@@ -112,7 +120,7 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
       GoRoute(
         path: '/splash',
         builder: (BuildContext context, GoRouterState state) =>
-            const SplashScreen(),
+            SplashScreen(onReady: notifier.finishIntro),
       ),
       GoRoute(
         path: '/login',

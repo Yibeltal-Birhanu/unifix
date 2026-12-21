@@ -18,6 +18,7 @@ import '../../models/report.dart';
 import '../../providers/auth_providers.dart';
 import '../../providers/report_providers.dart';
 import '../../widgets/common.dart';
+import '../../widgets/guide.dart';
 
 class _PickedPhoto {
   const _PickedPhoto({
@@ -45,6 +46,14 @@ class ReportFormScreen extends ConsumerStatefulWidget {
 class _ReportFormScreenState extends ConsumerState<ReportFormScreen> {
   static const int _maxPhotos = 5;
   static const int _maxPhotoBytes = 10 * 1024 * 1024;
+
+  final _locationHeading = GlobalKey();
+  final _detailsHeading = GlobalKey();
+  final _photosHeading = GlobalKey();
+  final _priorityHeading = GlobalKey();
+  final _sendButton = GlobalKey();
+  final _categoryLabel = GlobalKey();
+  final _descriptionField = GlobalKey();
 
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   final TextEditingController _titleController = TextEditingController();
@@ -409,7 +418,20 @@ class _ReportFormScreenState extends ConsumerState<ReportFormScreen> {
     final bool locationValid = _isScanned
         ? _facility != null
         : _location != null;
-    if (!formValid || !categoryValid || !locationValid) return;
+    if (!formValid || !categoryValid || !locationValid) {
+      final target = !locationValid
+          ? _locationHeading
+          : _titleController.text.trim().length < 5
+          ? _detailsHeading
+          : !categoryValid
+          ? _categoryLabel
+          : _descriptionField;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final anchor = target.currentContext;
+        if (anchor != null) Scrollable.ensureVisible(anchor, alignment: 0.15);
+      });
+      return;
+    }
 
     setState(() {
       _submitting = true;
@@ -660,6 +682,42 @@ class _ReportFormScreenState extends ConsumerState<ReportFormScreen> {
                   },
           ),
           title: Text(l10n.reportProblemTitle),
+          actions: [
+            if (!_loading && _loadError == null && !_submitting)
+              IconButton(
+                tooltip: l10n.reportGuide,
+                icon: const Icon(Icons.help_outline_rounded),
+                onPressed: () => showGuide(context, [
+                  (
+                    target: _locationHeading,
+                    title: l10n.locationLabel,
+                    note: _isScanned
+                        ? l10n.lockedFromQrMsg
+                        : l10n.homeManualSubtitle,
+                  ),
+                  (
+                    target: _detailsHeading,
+                    title: l10n.problemDetailsTitle,
+                    note: l10n.detailsGuide,
+                  ),
+                  (
+                    target: _photosHeading,
+                    title: l10n.photosLabel,
+                    note: l10n.photosOptionalHelp(_maxPhotos),
+                  ),
+                  (
+                    target: _priorityHeading,
+                    title: l10n.priorityTitle,
+                    note: l10n.priorityRaiseHint,
+                  ),
+                  (
+                    target: _sendButton,
+                    title: l10n.submitReport,
+                    note: l10n.submitGuide,
+                  ),
+                ], l10n),
+              ),
+          ],
         ),
         body: _loading
             ? const _FormSkeleton()
@@ -679,327 +737,319 @@ class _ReportFormScreenState extends ConsumerState<ReportFormScreen> {
 
     return Form(
       key: _formKey,
-      child: ListView(
+      child: SingleChildScrollView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         padding: const EdgeInsets.fromLTRB(16, 6, 16, 32),
-        children: <Widget>[
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: ds.surfaceCard,
-              borderRadius: BorderRadius.circular(ds.radiusLg),
-              border: Border.all(color: ds.borderDefault),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            SectionCard(
+              step: 1,
+              headingKey: _locationHeading,
+              title: l10n.locationLabel,
+              child: _isScanned
+                  ? _scannedLocation(context, l10n)
+                  : _manualLocation(context, l10n),
             ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(color: ds.accentSoft, borderRadius: BorderRadius.circular(ds.radiusMd), border: Border.all(color: ds.accentBorder)),
-                  child: Icon(Icons.edit_note_rounded, color: ds.accentText),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
-                    Text(l10n.reportProblemTitle, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-                    const SizedBox(height: 4),
-                    Text(l10n.homeSubtitle, style: theme.textTheme.bodySmall?.copyWith(color: ds.textSecondary, height: 1.45)),
-                  ]),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          SectionCard(
-            title: l10n.locationLabel,
-            child: _isScanned
-                ? _scannedLocation(context, l10n)
-                : _manualLocation(context, l10n),
-          ),
-          const SizedBox(height: 12),
-          SectionCard(
-            title: l10n.problemDetailsTitle,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                TextFormField(
-                  controller: _titleController,
-                  maxLength: 160,
-                  textInputAction: TextInputAction.next,
-                  textCapitalization: TextCapitalization.sentences,
-                  enabled: !_submitting,
-                  onChanged: (_) => _saveDraft(),
-                  decoration: InputDecoration(
-                    labelText: l10n.titleFieldLabel,
-                    hintText: l10n.titleFieldHint,
+            const SizedBox(height: 12),
+            SectionCard(
+              step: 2,
+              headingKey: _detailsHeading,
+              title: l10n.problemDetailsTitle,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  TextFormField(
+                    controller: _titleController,
+                    maxLength: 160,
+                    textInputAction: TextInputAction.next,
+                    textCapitalization: TextCapitalization.sentences,
+                    enabled: !_submitting,
+                    onChanged: (_) => _saveDraft(),
+                    decoration: InputDecoration(
+                      labelText: l10n.titleFieldLabel,
+                      hintText: l10n.titleFieldHint,
+                    ),
+                    validator: (String? value) {
+                      final String title = (value ?? '').trim();
+                      if (title.length < 5) {
+                        return l10n.titleMinChars;
+                      }
+                      return null;
+                    },
                   ),
-                  validator: (String? value) {
-                    final String title = (value ?? '').trim();
-                    if (title.length < 5) {
-                      return l10n.titleMinChars;
-                    }
-                    return null;
-                  },
+                  const SizedBox(height: 14),
+                  Text(
+                    l10n.categoryLabel,
+                    key: _categoryLabel,
+                    style: theme.textTheme.labelMedium,
+                  ),
+                  const SizedBox(height: 8),
+                  if (_categories.isEmpty)
+                    InlineMessage(
+                      message: l10n.noCategoriesAvailable,
+                      icon: Icons.info_outline_rounded,
+                      tone: InlineTone.warning,
+                    )
+                  else
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: <Widget>[
+                        for (final Category category in _categories)
+                          _SelectablePill(
+                            label: category.name,
+                            selected: _category?.id == category.id,
+                            enabled: !_submitting,
+                            onTap: () => _selectCategory(category),
+                          ),
+                      ],
+                    ),
+                  if (_attemptedSubmit && _category == null) ...<Widget>[
+                    const SizedBox(height: 8),
+                    Text(
+                      l10n.chooseCategory,
+                      style: TextStyle(color: ds.danger, fontSize: 12.5),
+                    ),
+                  ],
+                  if (_checkingDuplicate) ...<Widget>[
+                    const SizedBox(height: 12),
+                    const LinearProgressIndicator(minHeight: 3),
+                  ],
+                  if (_duplicateHint?.hasOpenReport == true) ...<Widget>[
+                    const SizedBox(height: 12),
+                    InlineMessage(
+                      message: _duplicateHint!.openCount == 1
+                          ? l10n.duplicateHintOne(
+                              _duplicateHint!.latestReferenceNumber ??
+                                  l10n.seeMyReportsFallback,
+                            )
+                          : l10n.duplicateHintMany(_duplicateHint!.openCount),
+                      icon: Icons.info_outline_rounded,
+                      tone: InlineTone.warning,
+                    ),
+                  ],
+                  const SizedBox(height: 18),
+                  TextFormField(
+                    key: _descriptionField,
+                    controller: _descriptionController,
+                    minLines: 4,
+                    maxLines: 7,
+                    maxLength: 4000,
+                    textCapitalization: TextCapitalization.sentences,
+                    enabled: !_submitting,
+                    onChanged: (_) => _saveDraft(),
+                    decoration: InputDecoration(
+                      labelText: l10n.descriptionLabel,
+                      hintText: l10n.descriptionHint,
+                      alignLabelWithHint: true,
+                    ),
+                    validator: (String? value) {
+                      final String description = (value ?? '').trim();
+                      if (description.length < 10) {
+                        return l10n.descriptionMinChars;
+                      }
+                      return null;
+                    },
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            SectionCard(
+              step: 3,
+              headingKey: _photosHeading,
+              title: l10n.photosLabel,
+              trailing: Text(
+                '${_photos.length}/$_maxPhotos',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: ds.textSecondary,
+                  fontFeatures: const <FontFeature>[
+                    FontFeature.tabularFigures(),
+                  ],
                 ),
-                const SizedBox(height: 14),
-                Text(l10n.categoryLabel, style: theme.textTheme.labelMedium),
-                const SizedBox(height: 8),
-                if (_categories.isEmpty)
-                  InlineMessage(
-                    message: l10n.noCategoriesAvailable,
-                    icon: Icons.info_outline_rounded,
-                    tone: InlineTone.warning,
-                  )
-                else
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    l10n.photosOptionalHelp(_maxPhotos),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: ds.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: <Widget>[
+                      for (int i = 0; i < _photos.length; i++)
+                        _PhotoThumb(
+                          photo: _photos[i],
+                          index: i,
+                          enabled: !_submitting,
+                          onRemove: () {
+                            final String? path = _photos[i].path;
+                            if (path != null) _drafts.removePhoto(path);
+                            setState(() => _photos.removeAt(i));
+                            _saveDraft();
+                          },
+                        ),
+                      if (_photos.length < _maxPhotos)
+                        _AddPhotoTile(
+                          enabled: !_submitting,
+                          onTap: _addPhoto,
+                          count: _photos.length,
+                          max: _maxPhotos,
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            SectionCard(
+              step: 4,
+              headingKey: _priorityHeading,
+              title: l10n.priorityTitle,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
                     children: <Widget>[
-                      for (final Category category in _categories)
+                      for (final String priority in priorityOrder)
                         _SelectablePill(
-                          label: category.name,
-                          selected: _category?.id == category.id,
+                          label: l10n.priorityLabel(priority),
+                          selected: _priority == priority,
                           enabled: !_submitting,
-                          onTap: () => _selectCategory(category),
+                          onTap: () {
+                            setState(() {
+                              _priority = priority;
+                              _priorityTouched = true;
+                            });
+                            _saveDraft();
+                          },
                         ),
                     ],
                   ),
-                if (_attemptedSubmit && _category == null) ...<Widget>[
-                  const SizedBox(height: 8),
-                  Text(
-                    l10n.chooseCategory,
-                    style: TextStyle(color: ds.danger, fontSize: 12.5),
-                  ),
-                ],
-                if (_checkingDuplicate) ...<Widget>[
                   const SizedBox(height: 12),
-                  const LinearProgressIndicator(minHeight: 3),
-                ],
-                if (_duplicateHint?.hasOpenReport == true) ...<Widget>[
-                  const SizedBox(height: 12),
-                  InlineMessage(
-                    message: _duplicateHint!.openCount == 1
-                        ? l10n.duplicateHintOne(
-                            _duplicateHint!.latestReferenceNumber ??
-                                l10n.seeMyReportsFallback,
-                          )
-                        : l10n.duplicateHintMany(_duplicateHint!.openCount),
-                    icon: Icons.info_outline_rounded,
-                    tone: InlineTone.warning,
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: ds.surfaceSunken,
+                      borderRadius: BorderRadius.circular(ds.radiusMd),
+                      border: Border.all(color: ds.borderDefault),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Row(
+                          children: <Widget>[
+                            Icon(
+                              Icons.schedule_rounded,
+                              size: 16,
+                              color: ds.textPrimary,
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                l10n.priorityDescription(_priority),
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: ds.textPrimary,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          _category != null && !_priorityTouched
+                              ? l10n.priorityDefaultForCategory(_category!.name)
+                              : l10n.priorityRaiseHint,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: ds.textSecondary,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
-                const SizedBox(height: 18),
-                TextFormField(
-                  controller: _descriptionController,
-                  minLines: 4,
-                  maxLines: 7,
-                  maxLength: 4000,
-                  textCapitalization: TextCapitalization.sentences,
-                  enabled: !_submitting,
-                  onChanged: (_) => _saveDraft(),
-                  decoration: InputDecoration(
-                    labelText: l10n.descriptionLabel,
-                    hintText: l10n.descriptionHint,
-                    alignLabelWithHint: true,
-                  ),
-                  validator: (String? value) {
-                    final String description = (value ?? '').trim();
-                    if (description.length < 10) {
-                      return l10n.descriptionMinChars;
-                    }
-                    return null;
-                  },
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          SectionCard(
-            title: l10n.photosLabel,
-            trailing: Text(
-              '${_photos.length}/$_maxPhotos',
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: ds.textSecondary,
-                fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
               ),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  l10n.photosOptionalHelp(_maxPhotos),
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: ds.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  children: <Widget>[
-                    for (int i = 0; i < _photos.length; i++)
-                      _PhotoThumb(
-                        photo: _photos[i],
-                        index: i,
-                        enabled: !_submitting,
-                        onRemove: () {
-                          final String? path = _photos[i].path;
-                          if (path != null) _drafts.removePhoto(path);
-                          setState(() => _photos.removeAt(i));
-                          _saveDraft();
-                        },
-                      ),
-                    if (_photos.length < _maxPhotos)
-                      _AddPhotoTile(
-                        enabled: !_submitting,
-                        onTap: _addPhoto,
-                        count: _photos.length,
-                        max: _maxPhotos,
-                      ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          SectionCard(
-            title: l10n.priorityTitle,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: <Widget>[
-                    for (final String priority in priorityOrder)
-                      _SelectablePill(
-                        label: l10n.priorityLabel(priority),
-                        selected: _priority == priority,
-                        enabled: !_submitting,
-                        onTap: () {
-                          setState(() {
-                            _priority = priority;
-                            _priorityTouched = true;
-                          });
-                          _saveDraft();
-                        },
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: ds.surfaceSunken,
-                    borderRadius: BorderRadius.circular(ds.radiusMd),
-                    border: Border.all(color: ds.borderDefault),
-                  ),
+            if (_submitError != null) ...<Widget>[
+              const SizedBox(height: 16),
+              InlineMessage(
+                message: _submitError!.message,
+                icon: _submitError!.isNetwork
+                    ? Icons.wifi_off_rounded
+                    : Icons.error_outline_rounded,
+                tone: InlineTone.error,
+              ),
+            ],
+            if (_submitting) ...<Widget>[
+              const SizedBox(height: 16),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Row(
-                        children: <Widget>[
-                          Icon(
-                            Icons.schedule_rounded,
-                            size: 16,
-                            color: ds.textPrimary,
-                          ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text(
-                              l10n.priorityDescription(_priority),
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: ds.textPrimary,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
                       Text(
-                        _category != null && !_priorityTouched
-                            ? l10n.priorityDefaultForCategory(_category!.name)
-                            : l10n.priorityRaiseHint,
+                        _photos.isEmpty || _uploadedPhotos == 0
+                            ? l10n.submittingReport
+                            : l10n.uploadingPhotoProgress(
+                                _uploadedPhotos + 1,
+                                _photos.length,
+                              ),
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: ds.textSecondary,
-                          fontSize: 13,
+                          color: ds.textPrimary,
+                          fontWeight: FontWeight.w600,
                         ),
+                      ),
+                      const SizedBox(height: 10),
+                      LinearProgressIndicator(
+                        value: _photos.isEmpty
+                            ? null
+                            : totalUploadProgress.clamp(0.0, 1.0),
+                        minHeight: 6,
+                        borderRadius: BorderRadius.circular(3),
                       ),
                     ],
                   ),
                 ),
-              ],
-            ),
-          ),
-          if (_submitError != null) ...<Widget>[
-            const SizedBox(height: 16),
-            InlineMessage(
-              message: _submitError!.message,
-              icon: _submitError!.isNetwork
-                  ? Icons.wifi_off_rounded
-                  : Icons.error_outline_rounded,
-              tone: InlineTone.error,
-            ),
-          ],
-          if (_submitting) ...<Widget>[
-            const SizedBox(height: 16),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      _photos.isEmpty || _uploadedPhotos == 0
-                          ? l10n.submittingReport
-                          : l10n.uploadingPhotoProgress(
-                              _uploadedPhotos + 1,
-                              _photos.length,
-                            ),
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: ds.textPrimary,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    LinearProgressIndicator(
-                      value: _photos.isEmpty
-                          ? null
-                          : totalUploadProgress.clamp(0.0, 1.0),
-                      minHeight: 6,
-                      borderRadius: BorderRadius.circular(3),
-                    ),
-                  ],
+              ),
+            ],
+            const SizedBox(height: 20),
+            DsPressable(
+              key: _sendButton,
+              onTap: _submitting ? null : _submit,
+              child: SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: _submitting ? null : _submit,
+                  icon: _submitting
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Icon(Icons.send_rounded, size: 20),
+                  label: Text(
+                    _submitting ? l10n.submittingShort : l10n.submitReport,
+                  ),
                 ),
               ),
             ),
           ],
-          const SizedBox(height: 20),
-          DsPressable(
-            onTap: _submitting ? null : _submit,
-            child: SizedBox(
-              width: double.infinity,
-              child: FilledButton.icon(
-                onPressed: _submitting ? null : _submit,
-                icon: _submitting
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2.2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : const Icon(Icons.send_rounded, size: 20),
-                label: Text(
-                  _submitting ? l10n.submittingShort : l10n.submitReport,
-                ),
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

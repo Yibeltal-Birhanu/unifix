@@ -68,6 +68,58 @@ class AppStrings {
   String get navMyTasks => _t('My Tasks', 'ተግባሮቼ', 'Ta Oosota');
   String get navWorkHistory => _t('Work History', 'የሥራ ታሪክ', 'Ooso Taarikiya');
 
+  // Guided tours
+  String get replayGuide => _t('Replay app tour', 'የመተግበሪያውን መመሪያ ድገም', 'Appiya ogiya zaaretta');
+  String get reportGuide => _t('How to report', 'እንዴት ሪፖርት ማድረግ እንደሚቻል', 'Erissiyo ogiya');
+  String get skipGuide => _t('Skip', 'ዝለል', 'Agga');
+  String get nextGuide => _t('Next', 'ቀጣይ', 'Kaalla');
+  String get finishGuide => _t('Done', 'ጨርስ', 'Wurssa');
+  String get scanGuide => _t(
+    'Scan the label on the door. Check the room, then start a report with the location filled in.',
+    'በበሩ ላይ ያለውን ኮድ ስካን ያድርጉ። ክፍሉን አረጋግጠው አድራሻው የተሞላለትን ሪፖርት ይጀምሩ።',
+    'Penggiyaa malaataa iskaane ootta. Kifiiliyaa xeellada bessay kunttettida erissuwa doomma.',
+  );
+  String get manualGuide => _t(
+    'No label? Choose the building and room here. Add a title, category and description. You can attach photos, then check the priority and submit.',
+    'ኮድ ከሌለ ሕንፃውንና ክፍሉን እዚህ ይምረጡ። ርዕስ፣ ምድብና መግለጫ ያክሉ። ከፈለጉ ፎቶ ያያይዙ፣ ቅድሚያውን ያረጋግጡና ይላኩ።',
+    'Malaatay baawaa? Keettaanne kifiiliyaa doora. Huuphe qofaa, shaqquwaanne qonccissuwa gujja. Misiliyaa gujjana danddayaasa. Kaseyetettaa xeellada yedda.',
+  );
+  String get trackGuide => _t(
+    'Open a report to follow repairs. Once it is resolved, let the team know if the fix worked.',
+    'ጥገናውን ለመከታተል ሪፖርቱን ይክፈቱ። ሲጠናቀቅ ችግሩ መፈታቱን ለቡድኑ ያሳውቁ።',
+    'Giigissuwa kaallanaawu erissuwa dooya. Giigidoogaappe guyyiyan metoy giigidaakko erissa.',
+  );
+  String get alertsGuide => _t(
+    'Check the bell for updates. Tap an alert to open the related report.',
+    'ለአዳዲስ መረጃዎች ደወሉን ይመልከቱ። ሪፖርቱን ለመክፈት ማሳወቂያውን ይንኩ።',
+    'Ooratta erissuwa hawaan xeella. Erissuwa dooyanaawu bochcha.',
+  );
+  String get profileGuide => _t(
+    'Change the language or appearance here. You can also replay this tour anytime.',
+    'ቋንቋና ገጽታን እዚህ ይቀይሩ። ይህን መመሪያ በፈለጉበት ጊዜ መድገም ይችላሉ።',
+    'Qaalaanne misaa hawaan laamma. Ha ogiya ay wodenka zaaretta xeellana danddayaasa.',
+  );
+  String get jobsGuide => _t(
+    'Find assigned repairs here, with overdue jobs first. Open a job to check the room, priority and deadline.',
+    'የተመደቡልዎትን ጥገናዎች እዚህ ያገኛሉ። ጊዜያቸው ያለፈባቸው ይቀድማሉ። ክፍሉን፣ ቅድሚያውንና የጊዜ ገደቡን ለማየት ሥራውን ይክፈቱ።',
+    'Neeyyo imettida oosota hawaan xeella. Wodey aadhdhidaagaa koyro. Kifiiliyaa, kaseyetettaanne wodiya xeellanaawu oosuwa dooya.',
+  );
+  String get workGuide => _t(
+    'Accept the task to start. Log time and notes as you work. Add a photo of the repair and send a summary to the admin for review.',
+    'ለመጀመር ተግባሩን ይቀበሉ። ጊዜና ማስታወሻ ይመዝግቡ። የጥገናውን ፎቶ ያክሉና ማጠቃለያውን ለአስተዳዳሪው ይላኩ።',
+    'Oosuwa ekkada doomma. Wodiyaanne qofaa xaafa. Giigissuwa misiliyaa gujjada qonccissuwa haariyaawu yedda.',
+  );
+  String get detailsGuide => _t(
+    'Give the issue a short title, choose a category and describe what happened and where.',
+    'አጭር ርዕስ ይስጡ፣ ምድብ ይምረጡና ምን እና የት እንደተፈጠረ ይግለጹ።',
+    'Guutta huuphe qofaa xaafa. Shaqquwa doora. Metoy ayyaakko, awaan hanidaakko qonccissa.',
+  );
+  String get submitGuide => _t(
+    'Check the location and details, then submit. Keep the reference number to track the repair in My Reports.',
+    'ቦታውንና ዝርዝሩን ያረጋግጡና ይላኩ። በሪፖርቶቼ ውስጥ ጥገናውን ለመከታተል የማጣቀሻ ቁጥሩን ይያዙ።',
+    'Bessaanee qonccissuwa xeellada yedda. Ta Erissota giddo giigissuwa kaallanaawu payduwa naaga.',
+  );
+
   // --- Auth & Passwords ---
   String get signInEyebrow =>
       _t('UNIFIX CAMPUS', 'ዩኒፊክስ ግቢ', 'UNIFIX YUUNIVERSITIYA');
@@ -994,6 +1046,11 @@ class AppStrings {
     'Reopened by student',
     'በተማሪ እንደገና ተከፍቷል',
     'Tamaariyan zaaretti dooyettiis',
+  );
+  String get awaitingVerification => _t(
+    'Awaiting student verification',
+    'የተማሪውን ማረጋገጫ በመጠበቅ ላይ',
+    'Tamaariyaa minttetta naagees',
   );
   String get awaitingStudent =>
       _t('Awaiting student', 'ተማሪውን በመጠበቅ ላይ', 'Tamaariyaa naagees');

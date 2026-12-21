@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/unifix_mark.dart';
 import '../../widgets/language_selector.dart';
 
 /// Shared minimal frame for the sign-in and sign-up screens: one brand row,
@@ -40,48 +41,52 @@ class AuthScaffold extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
-                    Row(
-                      children: <Widget>[
-                        Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: <Color>[ds.heroStart, ds.heroEnd],
+                    Container(
+                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 22),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [ds.heroEnd, ds.heroStart],
+                        ),
+                        borderRadius: BorderRadius.circular(ds.radiusXl),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const UniFixMark(size: 66),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  l10n.appName,
+                                  style: theme.textTheme.titleLarge?.copyWith(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            title,
+                            style: theme.textTheme.headlineSmall?.copyWith(
+                              color: Colors.white,
                             ),
-                            borderRadius: BorderRadius.circular(12),
                           ),
-                          child: const Icon(
-                            Icons.handyman_rounded,
-                            color: Colors.white,
-                            size: 20,
+                          const SizedBox(height: 6),
+                          Text(
+                            subtitle,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: const Color(0xFFC6EAE9),
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 10),
-                        Text(
-                          l10n.appName,
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 36),
-                    Text(
-                      title,
-                      style: theme.textTheme.displaySmall?.copyWith(
-                        fontSize: 30,
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 8),
-                    Text(
-                      subtitle,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: ds.textSecondary,
-                        height: 1.45,
-                      ),
-                    ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 26),
                     child,
                     if (footer != null) ...<Widget>[
                       const SizedBox(height: 20),

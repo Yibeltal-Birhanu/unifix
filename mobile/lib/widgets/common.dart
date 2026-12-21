@@ -144,7 +144,7 @@ class StatusBadge extends StatelessWidget {
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final StatusInfo info = statusInfoFor(status);
     final Color fg = isDark
-        ? Color.lerp(info.color, Colors.white, 0.35)!
+        ? Color.lerp(info.color, Colors.white, 0.52)!
         : info.color;
 
     return Container(
@@ -164,18 +164,20 @@ class StatusBadge extends StatelessWidget {
         children: <Widget>[
           Icon(statusIconFor(status), size: large ? 16 : 13.5, color: fg),
           SizedBox(width: large ? 6 : 5),
-          L10nConsumer(
-            builder: (BuildContext context, AppStrings l10n) {
-              return Text(
-                l10n.statusLabel(status),
-                style: TextStyle(
-                  color: fg,
-                  fontSize: large ? 14 : 12,
-                  fontWeight: FontWeight.w700,
-                  height: 1.2,
-                ),
-              );
-            },
+          Flexible(
+            child: L10nConsumer(
+              builder: (BuildContext context, AppStrings l10n) {
+                return Text(
+                  l10n.statusLabel(status),
+                  style: TextStyle(
+                    color: fg,
+                    fontSize: large ? 14 : 12,
+                    fontWeight: FontWeight.w700,
+                    height: 1.2,
+                  ),
+                );
+              },
+            ),
           ),
         ],
       ),
@@ -208,18 +210,20 @@ class PriorityBadge extends StatelessWidget {
         children: <Widget>[
           Icon(priorityIconFor(priority), size: 13.5, color: fg),
           const SizedBox(width: 4),
-          L10nConsumer(
-            builder: (BuildContext context, AppStrings l10n) {
-              return Text(
-                l10n.priorityBadgeText(priority),
-                style: TextStyle(
-                  color: fg,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  height: 1.2,
-                ),
-              );
-            },
+          Flexible(
+            child: L10nConsumer(
+              builder: (BuildContext context, AppStrings l10n) {
+                return Text(
+                  l10n.priorityBadgeText(priority),
+                  style: TextStyle(
+                    color: fg,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    height: 1.2,
+                  ),
+                );
+              },
+            ),
           ),
         ],
       ),
@@ -466,8 +470,12 @@ class SectionCard extends StatelessWidget {
     this.padding = const EdgeInsets.all(18),
     this.title,
     this.trailing,
+    this.step,
+    this.headingKey,
   });
 
+  final int? step;
+  final GlobalKey? headingKey;
   final Widget child;
   final EdgeInsetsGeometry padding;
   final String? title;
@@ -484,7 +492,23 @@ class SectionCard extends StatelessWidget {
           children: <Widget>[
             if (title != null) ...<Widget>[
               Row(
+                key: headingKey,
                 children: <Widget>[
+                  if (step != null) ...[
+                    CircleAvatar(
+                      radius: 14,
+                      backgroundColor: ds.accentSoft,
+                      foregroundColor: ds.accentText,
+                      child: Text(
+                        '$step',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                  ],
                   Expanded(
                     child: Text(
                       title!,

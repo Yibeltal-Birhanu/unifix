@@ -1,277 +1,230 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/l10n/l10n.dart';
+import '../core/roles.dart';
 import '../core/theme.dart';
 import '../providers/auth_providers.dart';
-import 'common.dart';
+import 'guide.dart';
 
-class _NavTarget {
-  const _NavTarget({
-    required this.index,
-    required this.icon,
-    required this.activeIcon,
-    required this.labelBuilder,
-    this.isScan = false,
-  });
-
-  final int index;
-  final IconData icon;
-  final IconData activeIcon;
-  final String Function(AppStrings l10n) labelBuilder;
-  final bool isScan;
-}
-
-final List<_NavTarget> _studentNav = <_NavTarget>[
-  _NavTarget(
-    index: 0,
-    icon: Icons.home_outlined,
-    activeIcon: Icons.home_rounded,
-    labelBuilder: (AppStrings l10n) => l10n.navHome,
-  ),
-  _NavTarget(
-    index: 1,
-    icon: Icons.receipt_long_outlined,
-    activeIcon: Icons.receipt_long_rounded,
-    labelBuilder: (AppStrings l10n) => l10n.navMyReports,
-  ),
-  _NavTarget(
-    index: 2,
-    icon: Icons.qr_code_scanner_rounded,
-    activeIcon: Icons.qr_code_scanner_rounded,
-    labelBuilder: (AppStrings l10n) => l10n.navScan,
-    isScan: true,
-  ),
-  _NavTarget(
-    index: 4,
-    icon: Icons.person_outline_rounded,
-    activeIcon: Icons.person_rounded,
-    labelBuilder: (AppStrings l10n) => l10n.navProfile,
-  ),
-];
-
-final List<_NavTarget> _technicianNav = <_NavTarget>[
-  _NavTarget(
-    index: 5,
-    icon: Icons.assignment_outlined,
-    activeIcon: Icons.assignment_rounded,
-    labelBuilder: (AppStrings l10n) => l10n.navMyTasks,
-  ),
-  _NavTarget(
-    index: 6,
-    icon: Icons.history_rounded,
-    activeIcon: Icons.history_rounded,
-    labelBuilder: (AppStrings l10n) => l10n.navWorkHistory,
-  ),
-  _NavTarget(
-    index: 4,
-    icon: Icons.person_outline_rounded,
-    activeIcon: Icons.person_rounded,
-    labelBuilder: (AppStrings l10n) => l10n.navProfile,
-  ),
-];
-
-class AppShell extends ConsumerWidget {
+class AppShell extends ConsumerStatefulWidget {
   const AppShell({super.key, required this.navigationShell});
-
   final StatefulNavigationShell navigationShell;
 
-  void _goTo(int index) {
-    navigationShell.goBranch(
-      index,
-      initialLocation: index == navigationShell.currentIndex,
-    );
+  @override
+  ConsumerState<AppShell> createState() => _AppShellState();
+}
+
+/// Keys belong to one shell, including its retained offstage branches.
+class TourTargets {
+  final scan = GlobalKey();
+  final manual = GlobalKey();
+  final alerts = GlobalKey();
+  final job = GlobalKey();
+  final tabs = List.generate(7, (_) => GlobalKey());
+
+  static TourTargets? of(BuildContext context) =>
+      context.findAncestorStateOfType<_AppShellState>()?.targets;
+
+  static void replay(BuildContext context) =>
+      context.findAncestorStateOfType<_AppShellState>()?._replay();
+}
+
+class _AppShellState extends ConsumerState<AppShell> {
+  final targets = TourTargets();
+  String? _checked;
+  bool _replaying = false;
+  bool _showing = false;
+
+  void _replay() {
+    _replaying = true;
+    final user = ref.read(authControllerProvider).user;
+    widget.navigationShell.goBranch(isTechnicianRole(user?.roles) ? 5 : 0);
+  }
+
+  Future<void> _start(String key, bool tech, bool replay) async {
+    SharedPreferences? prefs;
+    try {
+      prefs = await SharedPreferences.getInstance();
+      if (!replay && prefs.getBool(key) == true) return;
+    } catch (_) {
+      // The in-memory check still prevents repeats during this session.
+    }
+    // Measure targets only after the route has slid into its final position.
+    if (!mounted) return;
+    final entrance = ModalRoute.of(context)?.animation;
+    while (mounted && entrance?.status == AnimationStatus.forward) {
+      await WidgetsBinding.instance.endOfFrame;
+    }
+    if (!mounted || _showing || _checked != key) return;
+    if (widget.navigationShell.currentIndex != (tech ? 5 : 0) ||
+        ModalRoute.of(context)?.isCurrent != true) {
+      _checked = null;
+      return;
+    }
+    _showing = true;
+    final l = ref.read(stringsProvider);
+    await showGuide(context, [
+      if (tech) ...[
+        (target: targets.tabs[5], title: l.navMyTasks, note: l.jobsGuide),
+        (
+          target: targets.job.currentContext == null
+              ? targets.tabs[5]
+              : targets.job,
+          title: l.workActionsTitle,
+          note: l.workGuide,
+        ),
+        (
+          target: targets.tabs[6],
+          title: l.navWorkHistory,
+          note: l.noCompletedWorkMsg,
+        ),
+      ] else ...[
+        (target: targets.scan, title: l.homeScanTitle, note: l.scanGuide),
+        (target: targets.manual, title: l.homeManualTitle, note: l.manualGuide),
+        (target: targets.tabs[1], title: l.myReportsTitle, note: l.trackGuide),
+        (target: targets.alerts, title: l.alertsTitle, note: l.alertsGuide),
+      ],
+      (target: targets.tabs[4], title: l.navProfile, note: l.profileGuide),
+    ], l);
+    _showing = false;
+    try {
+      await prefs?.setBool(key, true);
+    } catch (_) {
+      // The tour should never block access when device storage is unavailable.
+    }
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final DsTokens ds = context.ds;
-    final AppStrings l10n = ref.watch(stringsProvider);
-    final AuthState auth = ref.watch(authControllerProvider);
-    final bool isTechnician = auth.user?.roles.contains('Technician') ?? false;
-    final List<_NavTarget> targets = isTechnician
-        ? _technicianNav
-        : _studentNav;
+  Widget build(BuildContext context) {
+    final ds = context.ds;
+    final l = ref.watch(stringsProvider);
+    final user = ref.watch(authControllerProvider).user;
+    final tech = isTechnicianRole(user?.roles);
+    final current = widget.navigationShell.currentIndex;
+    if (user != null && current == (tech ? 5 : 0)) {
+      final key = 'unifix.guide.${tech ? "tech" : "member"}.${user.id}';
+      if (_checked != key || _replaying) {
+        final replay = _replaying;
+        _replaying = false;
+        _checked = key;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _start(key, tech, replay);
+        });
+      }
+    }
+
+    void goTo(int index) => widget.navigationShell.goBranch(
+      index,
+      initialLocation: index == current,
+    );
+
+    final tabs = [
+      if (tech) ...[
+        (5, Icons.assignment_outlined, Icons.assignment_rounded, l.navMyTasks),
+        (6, Icons.history_rounded, Icons.history_rounded, l.navWorkHistory),
+      ] else ...[
+        (0, Icons.home_outlined, Icons.home_rounded, l.navHome),
+        (
+          1,
+          Icons.receipt_long_outlined,
+          Icons.receipt_long_rounded,
+          l.navMyReports,
+        ),
+        (
+          2,
+          Icons.qr_code_scanner_rounded,
+          Icons.qr_code_scanner_rounded,
+          l.navScan,
+        ),
+        (
+          3,
+          Icons.notifications_outlined,
+          Icons.notifications_rounded,
+          l.alertsTitle,
+        ),
+      ],
+      (4, Icons.person_outline_rounded, Icons.person_rounded, l.navProfile),
+    ];
 
     return Scaffold(
-      body: navigationShell,
-      bottomNavigationBar: DecoratedBox(
-        decoration: BoxDecoration(
-          color: ds.navBg.withValues(alpha: 0.96),
-          border: Border(top: BorderSide(color: ds.navBorder)),
-          boxShadow: <BoxShadow>[
-            BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 18, offset: const Offset(0, -4)),
-          ],
-        ),
+      body: widget.navigationShell,
+      bottomNavigationBar: Material(
+        color: ds.navBg,
+        shape: Border(top: BorderSide(color: ds.navBorder)),
         child: SafeArea(
           top: false,
-          child: SizedBox(
-            height: 72,
-            child: Row(
-              children: <Widget>[
-                for (final _NavTarget target in targets)
-                  if (target.isScan)
-                    _ScanNavItem(
-                      label: target.labelBuilder(l10n),
-                      a11yLabel: l10n.navScanQrCode,
-                      selected: navigationShell.currentIndex == target.index,
-                      onTap: () => _goTo(target.index),
-                    )
-                  else
-                    _NavItem(
-                      icon: target.icon,
-                      activeIcon: target.activeIcon,
-                      label: target.labelBuilder(l10n),
-                      selected: navigationShell.currentIndex == target.index,
-                      onTap: () => _goTo(target.index),
-                    ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _NavItem extends StatelessWidget {
-  const _NavItem({
-    required this.icon,
-    required this.activeIcon,
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final IconData activeIcon;
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final DsTokens ds = context.ds;
-    final bool reduceMotion = MediaQuery.of(context).disableAnimations;
-    final Color color = selected ? ds.accentText : ds.textTertiary;
-
-    return Expanded(
-      child: Semantics(
-        selected: selected,
-        button: true,
-        label: label,
-        child: InkWell(
-          onTap: onTap,
-          child: SizedBox(
-            height: 68,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: <Widget>[
-                AnimatedContainer(
-                  duration: reduceMotion ? Duration.zero : ds.durationBase,
-                  curve: ds.curveEnter,
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: selected ? ds.accentSoft : Colors.transparent,
-                    borderRadius: BorderRadius.circular(ds.radiusFull),
-                    border: Border.all(color: selected ? ds.accentBorder : Colors.transparent),
-                  ),
-                  child: Icon(selected ? activeIcon : icon, size: 22, color: color),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 11,
-                    height: 1.2,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                    color: color,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ScanNavItem extends StatelessWidget {
-  const _ScanNavItem({
-    required this.label,
-    required this.a11yLabel,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final String a11yLabel;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final DsTokens ds = context.ds;
-    return Expanded(
-      child: Semantics(
-        selected: selected,
-        button: true,
-        label: a11yLabel,
-        child: DsPressable(
-          onTap: onTap,
-          child: InkWell(
-            onTap: onTap,
-            child: SizedBox(
-              height: 68,
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: <Widget>[
-                  Container(
-                    width: 44,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: <Color>[ds.heroStart, ds.heroEnd],
-                      ),
-                      borderRadius: BorderRadius.circular(ds.radiusMd),
-                      border: selected
-                          ? Border.all(color: ds.accentText, width: 1.5)
-                          : null,
-                      boxShadow: <BoxShadow>[
-                        BoxShadow(
-                          color: ds.heroGlow,
-                          blurRadius: 10,
-                          offset: const Offset(0, 3),
+          child: Row(
+            children: [
+              for (final (i, icon, active, label) in tabs)
+                Expanded(
+                  child: Semantics(
+                    key: targets.tabs[i],
+                    selected: current == i,
+                    button: true,
+                    label: i == 2 ? l.navScanQrCode : label,
+                    excludeSemantics: true,
+                    onTap: () => goTo(i),
+                    child: InkWell(
+                      onTap: () => goTo(i),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 9,
+                          horizontal: 2,
                         ),
-                      ],
-                    ),
-                    child: Icon(
-                      Icons.qr_code_scanner_rounded,
-                      size: 21,
-                      color: ds.onAction,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            AnimatedContainer(
+                              duration: MediaQuery.disableAnimationsOf(context)
+                                  ? Duration.zero
+                                  : ds.durationBase,
+                              height: 34,
+                              width: 48,
+                              decoration: BoxDecoration(
+                                color: i == 2
+                                    ? ds.actionPrimary
+                                    : current == i
+                                    ? ds.accentSoft
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(13),
+                              ),
+                              child: Icon(
+                                current == i ? active : icon,
+                                size: 23,
+                                color: i == 2
+                                    ? ds.onAction
+                                    : current == i
+                                    ? ds.accentText
+                                    : ds.textSecondary,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              label,
+                              maxLines: 2,
+                              textAlign: TextAlign.center,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 11,
+                                height: 1.15,
+                                fontWeight: current == i
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                                color: current == i
+                                    ? ds.accentText
+                                    : ds.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 3),
-                  Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 11,
-                      height: 1.2,
-                      fontWeight: FontWeight.w700,
-                      color: ds.accentText,
-                    ),
-                  ),
-                ],
-              ),
-            ),
+                ),
+            ],
           ),
         ),
       ),

@@ -62,7 +62,8 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
       setState(() => _token = token);
     } on ApiException catch (error) {
       if (!mounted) return;
-      setState(() => _errorMessage = error.message);
+      final l10n = ref.read(stringsProvider);
+      setState(() => _errorMessage = l10n.apiMessage(error, fallback: l10n.couldNotSendResetLink));
     } catch (_) {
       if (!mounted) return;
       final AppStrings l10n = ref.read(stringsProvider);
@@ -274,7 +275,8 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
       context.go('/login');
     } on ApiException catch (error) {
       if (!mounted) return;
-      setState(() => _errorMessage = error.message);
+      final l10n = ref.read(stringsProvider);
+      setState(() => _errorMessage = l10n.apiMessage(error, fallback: l10n.couldNotResetPassword));
     } catch (_) {
       if (!mounted) return;
       final AppStrings l10n = ref.read(stringsProvider);
@@ -481,7 +483,8 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
       context.go('/login');
     } on ApiException catch (error) {
       if (!mounted) return;
-      setState(() => _errorMessage = error.message);
+      final l10n = ref.read(stringsProvider);
+      setState(() => _errorMessage = l10n.apiMessage(error, fallback: l10n.couldNotChangePassword));
     } catch (_) {
       if (!mounted) return;
       final AppStrings l10n = ref.read(stringsProvider);

@@ -43,8 +43,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   SignUpRole _role = SignUpRole.student;
   bool _submitting = false;
   bool _obscurePassword = true;
-  String? _errorMessage;
-  bool _errorIsNetwork = false;
+  ApiException? _error;
+  bool _showValidation = false;
   SignUpResult? _submitted;
 
   @override
@@ -70,6 +70,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         return l10n.universityIdTaken;
     }
     if (error.statusCode == 429) return l10n.tooManyAttemptsWait;
+    if (l10n.language == AppLanguage.wal) return l10n.apiMessage(error);
     final Iterable<List<String>> fieldErrors = error.fieldErrors.values;
     if (fieldErrors.isNotEmpty && fieldErrors.first.isNotEmpty) {
       return fieldErrors.first.first;
@@ -80,12 +81,14 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   Future<void> _submit() async {
     FocusScope.of(context).unfocus();
     if (_submitting) return;
-    if (!(_formKey.currentState?.validate() ?? false)) return;
+    if (!(_formKey.currentState?.validate() ?? false)) {
+      setState(() => _showValidation = true);
+      return;
+    }
 
     setState(() {
       _submitting = true;
-      _errorMessage = null;
-      _errorIsNetwork = false;
+      _error = null;
     });
 
     try {
@@ -109,21 +112,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         _submitting = false;
         _submitted = result;
       });
-    } on ApiException catch (error) {
+    } catch (error) {
       if (!mounted) return;
-      final AppStrings l10n = ref.read(stringsProvider);
       setState(() {
         _submitting = false;
-        _errorIsNetwork = error.isNetwork;
-        _errorMessage = _messageFor(error, l10n);
-      });
-    } catch (_) {
-      if (!mounted) return;
-      final AppStrings l10n = ref.read(stringsProvider);
-      setState(() {
-        _submitting = false;
-        _errorIsNetwork = false;
-        _errorMessage = l10n.somethingWrongTryAgain;
+        _error = error is ApiException
+            ? error
+            : ApiException(message: AppStrings.en.somethingWrongTryAgain);
       });
     }
   }
@@ -145,13 +140,16 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             )
           : Form(
               key: _formKey,
+              autovalidateMode: _showValidation
+                  ? AutovalidateMode.always
+                  : AutovalidateMode.disabled,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  if (_errorMessage != null) ...<Widget>[
+                  if (_error != null) ...<Widget>[
                     InlineMessage(
-                      message: _errorMessage!,
-                      icon: _errorIsNetwork
+                      message: _messageFor(_error!, l10n),
+                      icon: _error!.isNetwork
                           ? Icons.wifi_off_rounded
                           : Icons.error_outline_rounded,
                       tone: InlineTone.error,
@@ -196,7 +194,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                           selected: _role == role,
                           onSelected: _submitting
                               ? null
-                              : (_) => setState(() => _role = role),
+                              : (_) => setState(() {
+                                  _role = role;
+                                  _error = null;
+                                }),
                         ),
                     ],
                   ),
@@ -304,7 +305,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       textCapitalization: TextCapitalization.characters,
                       decoration: InputDecoration(
                         labelText: l10n.joinCodeLabel,
-                        hintText: l10n.joinCodeHint,
+                        helperText: l10n.joinCodeHint,
+                        helperMaxLines: 3,
                         hintMaxLines: 2,
                         prefixIcon: const Icon(Icons.key_outlined, size: 19),
                       ),
@@ -405,7 +407,8 @@ class _SubmittedPanel extends StatelessWidget {
             height: 1.5,
           ),
         ),
-        if (result.message.isNotEmpty) ...<Widget>[
+        if (l10n.language == AppLanguage.en &&
+            result.message.isNotEmpty) ...<Widget>[
           const SizedBox(height: 10),
           Text(
             result.message,

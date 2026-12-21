@@ -134,7 +134,7 @@ class _TechnicianTaskActionsState extends ConsumerState<TechnicianTaskActions> {
       setState(() {
         _busy = false;
         _busyLabel = null;
-        _error = error.message;
+        _error = _strings.apiMessage(error, fallback: _strings.actionCouldNotComplete);
         _errorIsStale = error.code == 'stale_row';
       });
     } catch (_) {
@@ -415,7 +415,7 @@ class _TechnicianTaskActionsState extends ConsumerState<TechnicianTaskActions> {
         : ref.read(apiClientProvider).mediaUrl(media.url);
     return Semantics(
       image: true,
-      label: 'Completion photo ${index + 1}',
+      label: _strings.completionPhotoA11y(index + 1),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(context.ds.radiusMd),
         child: Container(
@@ -810,7 +810,7 @@ class TechnicianWorkLog extends ConsumerWidget {
               return Column(
                 children: <Widget>[
                   for (final WorkUpdateItem item in items)
-                    _WorkLogRow(item: item),
+                    _WorkLogRow(item: item, strings: strings),
                 ],
               );
             },
@@ -822,7 +822,9 @@ class TechnicianWorkLog extends ConsumerWidget {
 }
 
 class _WorkLogRow extends StatelessWidget {
-  const _WorkLogRow({required this.item});
+  const _WorkLogRow({required this.item, required this.strings});
+
+  final AppStrings strings;
 
   final WorkUpdateItem item;
 
@@ -832,20 +834,20 @@ class _WorkLogRow extends StatelessWidget {
     final (IconData icon, String title, Color color) = switch (item.type) {
       'Hold' => (
         Icons.pause_circle_outline_rounded,
-        'Put on hold',
+        strings.putOnHold,
         context.ds.warning,
       ),
       'Resume' => (
         Icons.play_circle_outline_rounded,
-        'Resumed',
+        strings.workLogResumed,
         context.ds.success,
       ),
       'Time' => (
         Icons.timer_outlined,
-        '${item.minutesSpent ?? 0} minutes logged',
+        strings.minutesLoggedEntry(item.minutesSpent ?? 0),
         context.ds.accentText,
       ),
-      _ => (Icons.note_outlined, 'Internal note', context.ds.accentText),
+      _ => (Icons.note_outlined, strings.internalNoteEntry, context.ds.accentText),
     };
     final bool hasDescription = item.description.trim().isNotEmpty;
     return Padding(
@@ -873,7 +875,7 @@ class _WorkLogRow extends StatelessWidget {
                       child: Text(title, style: theme.textTheme.labelLarge),
                     ),
                     Text(
-                      formatDateTime(item.createdAt),
+                      formatDateTime(item.createdAt, l10n: strings),
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: context.ds.textSecondary,
                       ),

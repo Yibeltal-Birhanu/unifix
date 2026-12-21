@@ -271,10 +271,12 @@ class _InboxTile extends ConsumerWidget {
     final DsTokens ds = context.ds;
     final bool unread = !item.isRead;
     final AppStrings l10n = ref.watch(stringsProvider);
+    final title = l10n.alertTitle(item.title);
+    final body = l10n.alertBody(item.title, item.body);
 
     return Semantics(
       button: true,
-      label: l10n.notificationA11y(unread, item.title, item.body),
+      label: l10n.notificationA11y(unread, title, body),
       child: DsPressable(
         onTap: onTap,
         child: Material(
@@ -319,7 +321,7 @@ class _InboxTile extends ConsumerWidget {
                           children: <Widget>[
                             Expanded(
                               child: Text(
-                                item.title,
+                                title,
                                 style: theme.textTheme.titleSmall?.copyWith(
                                   fontWeight: unread
                                       ? FontWeight.w700
@@ -341,7 +343,7 @@ class _InboxTile extends ConsumerWidget {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          item.body,
+                          body,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.bodySmall?.copyWith(

@@ -294,9 +294,12 @@ class EmptyState extends StatelessWidget {
   }
 }
 
-String messageForError(Object error, {String? fallback}) {
-  if (error is ApiException) return error.message;
-  return fallback ?? AppStrings.en.somethingWrongTryAgain;
+String messageForError(Object error, {String? fallback, AppStrings l10n = AppStrings.en}) {
+  if (error is ApiException) {
+    if (error.message == l10n.reportNotFoundMsg) return error.message;
+    return l10n.apiMessage(error, fallback: fallback);
+  }
+  return fallback ?? l10n.somethingWrongTryAgain;
 }
 
 class ApiErrorView extends StatelessWidget {
@@ -325,7 +328,7 @@ class ApiErrorView extends StatelessWidget {
             title ?? (offline ? l10n.offlineTitle : l10n.somethingWrongTitle);
         final String message = messageForError(
           error,
-          fallback: l10n.somethingWrongTryAgain,
+          l10n: l10n,
         );
 
         if (compact) {

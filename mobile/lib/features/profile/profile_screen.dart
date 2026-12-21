@@ -146,7 +146,9 @@ class ProfileScreen extends ConsumerWidget {
                                 child: Text(
                                   user.roles.isEmpty
                                       ? l10n.defaultRoleStudent
-                                      : user.roles.join(', '),
+                                      : user.roles
+                                            .map(l10n.roleName)
+                                            .join(', '),
                                   style: theme.textTheme.labelSmall?.copyWith(
                                     color: Colors.white,
                                     fontWeight: FontWeight.w700,
@@ -243,7 +245,7 @@ class ProfileScreen extends ConsumerWidget {
                         label: l10n.roleLabel,
                         value: user.roles.isEmpty
                             ? l10n.defaultRoleStudent
-                            : user.roles.join(', '),
+                            : user.roles.map(l10n.roleName).join(', '),
                       ),
                     ],
                   ),
@@ -332,23 +334,28 @@ class _ThemeOption extends StatelessWidget {
           child: AnimatedContainer(
             duration: reduceMotion ? Duration.zero : ds.durationFast,
             curve: ds.curveStandard,
-            height: 42,
+            constraints: const BoxConstraints(minHeight: 42),
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            alignment: Alignment.center,
             decoration: BoxDecoration(
               color: selected ? ds.surfaceCard : Colors.transparent,
               borderRadius: BorderRadius.circular(ds.radiusSm + 2),
               border: selected ? Border.all(color: ds.borderDefault) : null,
             ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+            child: Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 6,
+              runSpacing: 3,
               children: <Widget>[
                 Icon(
                   icon,
                   size: 16,
                   color: selected ? ds.accentText : ds.textSecondary,
                 ),
-                const SizedBox(width: 6),
                 Text(
                   label,
+                  textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: selected ? FontWeight.w700 : FontWeight.w500,

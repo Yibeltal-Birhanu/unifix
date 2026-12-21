@@ -126,14 +126,14 @@ class ReportDetailScreen extends ConsumerWidget {
                       Padding(
                         padding: const EdgeInsets.only(left: 31, top: 3),
                         child: Text(
-                          detail.categoryName,
+                          l10n.categoryNameFor(detail.categoryName),
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
                       ),
                       const SizedBox(height: 12),
                       Text(
                         l10n.submittedAtLabel(
-                          formatDateTime(detail.submittedAt),
+                          formatDateTime(detail.submittedAt, l10n: l10n),
                         ),
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
@@ -458,7 +458,7 @@ class _TimelineItem extends ConsumerWidget {
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        formatDateTime(entry.at),
+                        formatDateTime(entry.at, l10n: l10n),
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: ds.textTertiary,
                           fontSize: 12.5,
@@ -488,7 +488,7 @@ class _TimelineItem extends ConsumerWidget {
                         border: Border.all(color: ds.borderDefault),
                       ),
                       child: Text(
-                        entry.note!,
+                        l10n.timelineNote(entry.newStatus, entry.note!),
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: ds.textPrimary,
                           height: 1.45,
@@ -611,7 +611,10 @@ class _FeedbackCardState extends ConsumerState<_FeedbackCard> {
         ).showSnackBar(SnackBar(content: Text(l10n.thankYouFeedback)));
       }
     } on ApiException catch (error) {
-      if (mounted) setState(() => _error = error.message);
+      if (mounted) {
+        final l10n = ref.read(stringsProvider);
+        setState(() => _error = l10n.apiMessage(error, fallback: l10n.couldNotSubmitFeedback));
+      }
     } catch (_) {
       if (mounted) {
         final AppStrings l10n = ref.read(stringsProvider);
@@ -859,7 +862,7 @@ class _StudentVerificationCard extends ConsumerWidget {
                 if (feedback.createdAt != null) ...<Widget>[
                   const Spacer(),
                   Text(
-                    formatDateTime(feedback.createdAt),
+                    formatDateTime(feedback.createdAt, l10n: l10n),
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: ds.textSecondary,
                     ),
@@ -960,7 +963,10 @@ class _ReopenCardState extends ConsumerState<_ReopenCard> {
         ).showSnackBar(SnackBar(content: Text(l10n.reportReopenedSnack)));
       }
     } on ApiException catch (error) {
-      if (mounted) setState(() => _error = error.message);
+      if (mounted) {
+        final l10n = ref.read(stringsProvider);
+        setState(() => _error = l10n.apiMessage(error, fallback: l10n.couldNotReopenReport));
+      }
     } catch (_) {
       if (mounted) {
         final AppStrings l10n = ref.read(stringsProvider);

@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../core/l10n/l10n.dart';
 import '../core/push/push_notifications.dart';
 import '../core/roles.dart';
 import '../core/router.dart';
@@ -8,6 +9,7 @@ import '../providers/inbox_providers.dart';
 final Provider<PushNotifications>
 pushNotificationsProvider = Provider<PushNotifications>((Ref ref) {
   return PushNotifications(
+    currentStrings: () => ref.read(stringsProvider),
     onTokenRegistered: (String token, String platform) {
       return ref
           .read(apiClientProvider)

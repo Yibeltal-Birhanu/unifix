@@ -123,7 +123,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
       message = l10n.roomNotAvailableScanMsg;
     } else {
       title = l10n.scanCouldNotCheckCode;
-      message = error.message;
+      message = l10n.apiMessage(error);
     }
     setState(() {
       _busy = false;

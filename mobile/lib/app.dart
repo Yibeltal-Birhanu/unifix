@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'core/l10n/l10n.dart';
+import 'core/l10n/wolaytta_localizations.dart';
 import 'core/router.dart';
 import 'core/theme.dart';
 import 'providers/auth_providers.dart';
@@ -109,6 +110,7 @@ class _UniFixAppState extends ConsumerState<UniFixApp> {
           Locale(language.code),
       ],
       localizationsDelegates: <LocalizationsDelegate<dynamic>>[
+        ...wolayttaDelegates,
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,

@@ -21,7 +21,7 @@ class CacheNotice extends StatelessWidget {
     child: L10nConsumer(
       builder: (context, l) => InlineMessage(
         message: l.savedDashboard(
-          formatDateTime(savedAt),
+          formatDateTime(savedAt, l10n: l),
           refreshing: refreshing,
         ),
         icon: refreshing ? Icons.sync_rounded : Icons.wifi_off_rounded,

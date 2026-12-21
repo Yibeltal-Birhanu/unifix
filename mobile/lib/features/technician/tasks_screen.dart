@@ -259,7 +259,7 @@ class AssignmentTile extends StatelessWidget {
                   Text(
                     [
                       task.referenceNumber,
-                      task.categoryName,
+                      l.categoryNameFor(task.categoryName),
                     ].where((s) => s.isNotEmpty).join('  ·  '),
                     style: theme.bodySmall,
                   ),

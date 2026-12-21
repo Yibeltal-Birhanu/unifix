@@ -31,21 +31,21 @@ class AppStrings {
     'የግቢ ጥገና ሥራ በቀላሉ።',
     'Yuuniversitiyaa giigisso oosoy metennan giigees.',
   );
-  String get languageSectionTitle => _t('Language', 'ቋንቋ', 'Qaalaa');
+  String get languageSectionTitle => _t('Language', 'ቋንቋ', 'Doonaa');
   String languageOptionA11y(String label) =>
-      _t('$label language', '$label ቋንቋ', '$label qaalaa');
+      _t('$label language', '$label ቋንቋ', '$label doonaa');
   String get back => _t('Back', 'ተመለስ', 'Simma');
   String get cancel => _t('Cancel', 'ይቅር', 'Agga');
   String savedDashboard(String date, {required bool refreshing}) => refreshing
       ? _t('Updating · Saved $date', 'እየታደሰ ነው · የተቀመጠው $date', 'Oorattissiiddi de’ees · $date minjjettiis')
       : _t('Offline · Saved $date', 'ከመስመር ውጭ · የተቀመጠው $date', 'Gakkuway baawa · $date minjjettiis');
   String get refresh => _t('Refresh', 'አድስ', 'Oorattissa');
-  String get retry => _t('Retry', 'እንደገና ሞክር', 'Zaaretta mala');
-  String get tryAgain => _t('Try again', 'እንደገና ሞክር', 'Zaaretta mala');
+  String get retry => _t('Retry', 'እንደገና ሞክር', 'Zaarettada mala');
+  String get tryAgain => _t('Try again', 'እንደገና ሞክር', 'Zaarettada mala');
   String get offlineTitle => _t(
     'You are offline',
     'ከኢንተርኔት ጋር አልተገናኙም',
-    'Intterneetiyaa gakkibookkita',
+    'Intterneetey baawa',
   );
   String get somethingWrongTitle =>
       _t('Something went wrong', 'የሆነ ስህተት ተፈጥሯል', 'Issi balay merettiis');
@@ -57,20 +57,20 @@ class AppStrings {
   String get noConnectionTryAgain => _t(
     'No connection. Check your internet and try again.',
     'ግንኙነት የለም። ኢንተርኔትዎን ያረጋግጡና እንደገና ይሞክሩ።',
-    'Gakkuway baawa. Intterneetiyaa xellada zaarettada mala.',
+    'Intterneetey baawa. Ne gakkettaa xeellada zaarettada mala.',
   );
   String get requestCancelled =>
       _t('The request was cancelled.', 'ጥያቄው ተሰርዟል።', 'Oychay attiis.');
 
   // Navigation bar / rail labels
   String get navHome => _t('Home', 'መነሻ', 'Doometta');
-  String get navMyReports => _t('My Reports', 'ሪፖርቶቼ', 'Ta Erissota');
+  String get navMyReports => _t('My Reports', 'ሪፖርቶቼ', 'Ta erissota');
   String get navScan => _t('Scan', 'ስካን', 'Iskaane');
   String get navScanQrCode =>
-      _t('Scan QR code', 'የQR ኮድ ስካን', 'QR koodiya iskaane');
-  String get navProfile => _t('Profile', 'መገለጫ', 'Ayfetetta');
-  String get navMyTasks => _t('My Tasks', 'ተግባሮቼ', 'Ta Oosota');
-  String get navWorkHistory => _t('Work History', 'የሥራ ታሪክ', 'Ooso Taarikiya');
+      _t('Scan QR code', 'የQR ኮድ ስካን', 'QR koodiya iskaane ootta');
+  String get navProfile => _t('Profile', 'መገለጫ', 'Ta naqaashaa');
+  String get navMyTasks => _t('My Tasks', 'ተግባሮቼ', 'Ta oosota');
+  String get navWorkHistory => _t('Work History', 'የሥራ ታሪክ', 'Ooso taarikiya');
 
   // Guided tours
   String get replayGuide => _t('Replay app tour', 'የመተግበሪያውን መመሪያ ድገም', 'Appiya ogiya zaaretta');
@@ -86,7 +86,7 @@ class AppStrings {
   String get manualGuide => _t(
     'No label? Choose the building and room here. Add a title, category and description. You can attach photos, then check the priority and submit.',
     'ኮድ ከሌለ ሕንፃውንና ክፍሉን እዚህ ይምረጡ። ርዕስ፣ ምድብና መግለጫ ያክሉ። ከፈለጉ ፎቶ ያያይዙ፣ ቅድሚያውን ያረጋግጡና ይላኩ።',
-    'Malaatay baawaa? Keettaanne kifiiliyaa doora. Huuphe qofaa, shaqquwaanne qonccissuwa gujja. Misiliyaa gujjana danddayaasa. Kaseyetettaa xeellada yedda.',
+    'Malaatay baawaa? Keettaanne kifiiliyaa doora. Huuphe qofaa, qommuwaanne qonccissuwa gujja. Misileta gujjana danddayaasa. Kaseyetettaa xeellada yedda.',
   );
   String get trackGuide => _t(
     'Open a report to follow repairs. Once it is resolved, let the team know if the fix worked.',
@@ -101,7 +101,7 @@ class AppStrings {
   String get profileGuide => _t(
     'Change the language or appearance here. You can also replay this tour anytime.',
     'ቋንቋና ገጽታን እዚህ ይቀይሩ። ይህን መመሪያ በፈለጉበት ጊዜ መድገም ይችላሉ።',
-    'Qaalaanne misaa hawaan laamma. Ha ogiya ay wodenka zaaretta xeellana danddayaasa.',
+    'Doonaanne beettiyo hanotaa hawaan laamma. Ha ogiya ay wodenka zaarettada xeellana danddayaasa.',
   );
   String get jobsGuide => _t(
     'Find assigned repairs here, with overdue jobs first. Open a job to check the room, priority and deadline.',
@@ -116,12 +116,12 @@ class AppStrings {
   String get detailsGuide => _t(
     'Give the issue a short title, choose a category and describe what happened and where.',
     'አጭር ርዕስ ይስጡ፣ ምድብ ይምረጡና ምን እና የት እንደተፈጠረ ይግለጹ።',
-    'Guutta huuphe qofaa xaafa. Shaqquwa doora. Metoy ayyaakko, awaan hanidaakko qonccissa.',
+    'Qantta huuphe qofaa xaafa. Qommuwa doora. Metoy aybaakko, awaan hanidaakko qonccissa.',
   );
   String get submitGuide => _t(
     'Check the location and details, then submit. Keep the reference number to track the repair in My Reports.',
     'ቦታውንና ዝርዝሩን ያረጋግጡና ይላኩ። በሪፖርቶቼ ውስጥ ጥገናውን ለመከታተል የማጣቀሻ ቁጥሩን ይያዙ።',
-    'Bessaanee qonccissuwa xeellada yedda. Ta Erissota giddo giigissuwa kaallanaawu payduwa naaga.',
+    'Sohuwaanne naqaashaa xeellada yedda. Ta erissota giddon giigissuwa kaallanaawu payduwa naaga.',
   );
 
   // --- Auth & Passwords ---
@@ -139,11 +139,11 @@ class AppStrings {
   String get emailLabel => _t('Email', 'ኢሜይል', 'Imeeliya');
   String get emailHint => 'you@university.edu.et';
   String get enterEmail =>
-      _t('Enter your email address.', 'ኢሜይልዎን ያስገቡ።', 'Ne imeeliya gela.');
+      _t('Enter your email address.', 'ኢሜይልዎን ያስገቡ።', 'Ne imeeliya xaafa.');
   String get enterValidEmail => _t(
     'Enter a valid email address.',
     'ትክክለኛ የኢሜይል አድራሻ ያስገቡ።',
-    'Tumu imeeliya gela.',
+    'Tumu imeeliya xaafa.',
   );
   String get passwordLabel => _t('Password', 'የይለፍ ቃል', 'Xuura qaalaa');
   String get showPassword =>
@@ -151,21 +151,21 @@ class AppStrings {
   String get hidePassword =>
       _t('Hide password', 'የይለፍ ቃል ደብቅ', 'Xuura qaalaa qotta');
   String get enterPassword =>
-      _t('Enter your password.', 'የይለፍ ቃልዎን ያስገቡ።', 'Ne xuura qaalaa gela.');
+      _t('Enter your password.', 'የይለፍ ቃልዎን ያስገቡ።', 'Ne xuura qaalaa xaafa.');
   String get forgotPassword =>
       _t('Forgot password?', 'የይለፍ ቃል ረስተዋል?', 'Xuura qaalaa dogadii?');
   String get signInButton => _t('Sign in', 'ግባ', 'Gela');
   String get createAccount =>
-      _t('Create account', 'መለያ ይፍጠሩ', 'Akkawunttey uumi');
+      _t('Create account', 'መለያ ይፍጠሩ', 'Akkawunttiya medhdha');
   String get signInHelpFooter => _t(
     'Sign in with your university ID or email. Contact the maintenance office if you cannot sign in.',
     'በዩኒቨርሲቲ መለያዎ ወይም ኢሜይል ይግቡ። መግባት ካልቻሉ የጥገና ቢሮን ያነጋግሩ።',
-    'Akkawuntteen yuuniversitiyaa woy imeeliyaan geladhu. Gela danddayana xayikko giigisso biiruwa oycha.',
+    'Ne yuuniversitiyaa ID-yan woy imeeliyan gela. Gelana danddayana xayikko giigisso biiruwa oycha.',
   );
   String get wrongCredentials => _t(
     'University ID, email or password is incorrect.',
     'የዩኒቨርሲቲ መለያ፣ ኢሜይል ወይም የይለፍ ቃል ትክክል አይደለም።',
-    'Akkawuntteen yuuniversitiyaa, imeeliya woy xuura qaalay bala.',
+    'Yuuniversitiyaa ID-y, imeeley woy xuura qaalay bala.',
   );
   String get accountLocked => _t(
     'This account is locked. Contact the maintenance office.',
@@ -175,150 +175,154 @@ class AppStrings {
   String get tooManyAttemptsWait => _t(
     'Too many attempts. Please wait a few minutes and try again.',
     'ብዙ ተደጋጋሚ ሙከራዎች ተደርገዋል። እባክዎ ጥቂት ደቂቃዎች ጠብቀው እንደገና ይሞክሩ።',
-    'Daro malay haniis. Hayyanaa guutta daqiiqaa naagada zaaretta mala.',
+    'Daro toho maaladasa. Guutta daqiiqaata naagada zaarettada mala.',
   );
 
   // Sign-in by university membership number
   String get universityIdOrEmail => _t(
     'University ID or email',
     'የዩኒቨርሲቲ መለያ ወይም ኢሜይል',
-    'Akkawuntteen yuuniversitiyaa woy imeeliya',
+    'Yuuniversitiyaa ID woy imeeliya',
   );
   String get identifierHint =>
-      'UGR-WSU-0001 or you@university.edu.et';
+      _t(
+        'UGR-WSU-0001 or you@university.edu.et',
+        'UGR-WSU-0001 ወይም you@university.edu.et',
+        'UGR-WSU-0001 woy you@university.edu.et',
+      );
   String get enterIdentifier => _t(
     'Enter your university ID or email address.',
     'የዩኒቨርሲቲ መለያዎን ወይም ኢሜይልዎን ያስገቡ።',
-    'Akkawuntteen yuuniversitiyaa woy imeeliya gela.',
+    'Ne yuuniversitiyaa ID woy imeeliya xaafa.',
   );
   String get accountPendingApproval => _t(
     'Your request was sent to the maintenance office. You can sign in once it is approved.',
     "ጥያቄዎ ወደ ጥገና ቢሮ ተልኳል። ከተፈቀደ በኋላ መግባት ይችላሉ።",
-    'Yessooka giigisso biiruwa re\'eessameera. Dhufa jechi gorfadha bittiin dandamana.',
+    'Ne oychay giigisso biiruwa gakkiis. Biiroy ee giidoogaappe guyyiyan gelana danddayaasa.',
   );
   String get accountRejected => _t(
     'This sign-up request was declined. Contact the maintenance office for help.',
     'ይህ የመመዝገቢያ ጥያቄ ተካስቷል። ለአገልግሎት የጥገና ቢሮን ያነጋግሩ。',
-    'Yessoo kuni dhibameera. Gargaarsaafu giigisso biiruwa oycha.',
+    'Ne akkawunttiyaa oychay ekettibeenna. Maaduwa demmanaawu giigisso biiruwa oycha.',
   );
 
   // Self-service sign-up
   String get signUpTitle => _t(
     'Create your account',
     'መለያዎን ይፍጠሩ',
-    'Akkawuntteya goona',
+    'Ne akkawunttiya medhdha',
   );
   String get signUpSubtitle => _t(
     'Students and teachers join with their university ID. Community members use the join code.',
     'ተማሪዎችና መምህራን በዩኒቨርሲቲ መለያቸው ይገባሉ። የማህበረሰብ አባላት በየግባ ኮዱ ይገባሉ።',
-    'Bareessiyoonnis pirofessoroonnis akkawuntteen yuuniversitiyaan galcha. Membereen hawaasaa koodin galannaan galcha.',
+    'Tamaaratinne astamaarati ba yuuniversitiyaa ID-yan geliyoosona. Heeraa asay geliya koodiyan gelees.',
   );
-  String get signUpRoleLegend => _t('I am a', 'እኔ እየሆኩት', 'Ani');
-  String get roleStudent => _t('Student', 'ተማሪ', 'Bareessiyaa');
-  String get roleTeacher => _t('Teacher', 'መምህር', 'Pirofessoraa');
+  String get signUpRoleLegend => _t('I am a', 'እኔ እየሆኩት', 'Ne giddiyoogaa doora');
+  String get roleStudent => _t('Student', 'ተማሪ', 'Tamaariya');
+  String get roleTeacher => _t('Teacher', 'መምህር', 'Astamaariya');
   String get roleCommunity => _t(
     'Community member',
     'የማህበረሰብ አባል',
-    'Membereen hawaasaa',
+    'Heeraa asaa',
   );
   String get enterFullName => _t(
     'Enter your full name.',
     'ሙሉ ስምዎን ያስገቡ።',
-    'Maqaa guutuun gela.',
+    'Ne kumetta sunttaa xaafa.',
   );
-  String get fullNameLabel => _t('Full name', 'ሙሉ ስም', 'Maqaa guutuu');
+  String get fullNameLabel => _t('Full name', 'ሙሉ ስም', 'Kumetta sunttaa');
   String get studentIdFormat => _t(
     'Students use a university ID that starts with UGR-.',
     'ተማሪዎች በ UGR- የሚጀምሩ ዩኒቨርሲቲ መለያ ይጠቀማሉ።',
-    'Bareessiyoonnis akkawuntteen UGR- jalqabu goofta yuuniversitiyaa fayyadamu.',
+    'Tamaariyaa ID-y UGR- giidi doommees.',
   );
   String get teacherIdFormat => _t(
     'Teachers use a university ID that starts with TEA-.',
     'መምህራን በ TEA- የሚጀምሩ ዩኒቨርሲቲ መለያ ይጠቀማሉ።',
-    'Pirofessoroonnis akkawuntteen TEA- jalqabu goofta yuuniversitiyaa fayyadamu.',
+    'Astamaariyaa ID-y TEA- giidi doommees.',
   );
   String get universityIdLabel => _t(
     'University ID',
     'የዩኒቨርሲቲ መለያ',
-    'Akkawuntteen yuuniversitiyaa',
+    'Yuuniversitiyaa ID',
   );
   String get universityIdHint => _t(
     'From your student or staff card, for example UGR-WSU-0001.',
     'ከተማሪ ወይም ሠራተኛ ካርድዎ፣ ለምሳሌ UGR-WSU-0001።',
-    'Kaardii bareessiyaa woy oosoosaagaa keessaa, ilaallee UGR-WSU-0001.',
+    'Ne tamaariyaa woy oosanchaa kaardiyappe xaafa. Leemisuwawu UGR-WSU-0001.',
   );
   String get enterUniversityId => _t(
     'Enter your university ID.',
     'የዩኒቨርሲቲ መለያዎን ያስገቡ።',
-    'Akkawuntteen yuuniversitiyaa gela.',
+    'Ne yuuniversitiyaa ID xaafa.',
   );
   String get universityCodeLabel => _t(
     'University code',
     'የዩኒቨርሲቲ ኮድ',
-    'Koodin yuuniversitiyaa',
+    'Yuuniversitiyaa koodiya',
   );
   String get universityCodeHint =>
-      _t('For example WSU.', 'ለምሳሌ WSU።', 'Ilaallee WSU.');
+      _t('For example WSU.', 'ለምሳሌ WSU።', 'Leemisuwawu WSU.');
   String get enterUniversityCode => _t(
     'Enter your university code.',
     'የዩኒቨርሲቲ ኮድዎን ያስገቡ።',
-    'Koodin yuuniversitiyaa gela.',
+    'Ne yuuniversitiyaa koodiya xaafa.',
   );
-  String get joinCodeLabel => _t('Join code', 'የግባ ኮድ', 'Koodin galanna');
+  String get joinCodeLabel => _t('Join code', 'የግባ ኮድ', 'Geliya koodiya');
   String get joinCodeHint => _t(
     'Ask the maintenance office for the current code.',
     'የአሁኑን ኮድ ከጥገና ቢሮ ይጠይቁ።',
-    'Koodin ammaa giigisso biiruwaan yessoo.',
+    'Ha\'i go\'ettiyo koodiya giigisso biiruwa oycha.',
   );
   String get enterJoinCode => _t(
     'Enter the join code.',
     'የግባ ኮዱን ያስገቡ።',
-    'Koodin galanna gela.',
+    'Geliya koodiya xaafa.',
   );
   String get signUpButton => _t(
     'Request account',
     'መለያ ይጠይቁ',
-    'Akkawunttey yessoo',
+    'Akkawunttiya oycha',
   );
   String get signUpPendingTitle => _t(
     'Request sent',
     'ጥያቄ ተልኳል',
-    'Yessooka re\'eessameera',
+    'Oychay yeddettiis',
   );
   String get signUpPendingBody => _t(
     'The maintenance office must approve your request before you can sign in. Check back after a short while.',
     'መግባት ከመቻልዎ በፊት ጥያቄዎ በጥገና ቢሮ መፈቀድ አለበት። ትንሽ ጊዜ ቆይተው ይመልሱ።',
-    'Gelana and dandamana yessooka giigisso biiruwaan dhihisee naga dhufa. Guutta yeroo gadi yeroo ilaali.',
+    'Giigisso biiroy ne oychawu ee giidoogaappe guyyiyan gelana danddayaasa. Guutta wodiya naagada zaarettada xeella.',
   );
   String get signUpHelpFooter => _t(
     'Your account stays inactive until an administrator approves it.',
     'መለያዎ እስኪፈቀድ ንቁ አይደለም።',
-    'Akkawuntteen naga dhihisee hin jiru.',
+    'Haariyaagee ee gaana gakkanaashin ne akkawunttiyan gelana danddayakka.',
   );
   String get chooseMemberRole => _t(
     'Choose Student, Teacher or Community member.',
     'ተማሪ፣ መምህር ወይም የማህበረሰብ አባል ይምረጡ።',
-    'Bareessiyaa, pirofessoraa woy membereen hawaasaa filadhu.',
+    'Tamaariya, astamaariya woy heeraa asaa doora.',
   );
   String get signUpClosed => _t(
     'Community sign-up is not open at this university. Ask the maintenance office for an account.',
     'በዚህ ዩኒቨርሲቲ የማህበረሰብ መመዝገቢያ ክፍት አይደለም። ለመለያ ከጥገና ቢሮ ይጠይቁ።',
-    'Yuuniversitiyi kuni keessaa essoo hawaasaa banammeteera. Akkawuntteyafu giigisso biiruwaan yessoo.',
+    'Ha yuuniversitiyan heeraa asawu mazgabettiyo ogey dooyettibeenna. Giigisso biiruwa akkawunttiya oycha.',
   );
   String get invalidJoinCode => _t(
     'That join code is not correct. Ask the maintenance office for the current code.',
     'የግባ ኮዱ ትክክል አይደለም። የአሁኑን ኮድ ከጥገና ቢሮ ይጠይቁ።',
-    'Koodin galanna kuni bala. Koodin ammaa giigisso biiruwaan yessoo.',
+    'Geliya koodey bala. Ha\'i go\'ettiyo koodiya giigisso biiruwa oycha.',
   );
   String get emailTaken => _t(
     'An account with this email already exists. Sign in instead.',
     'በዚህ ኢሜይል መለያ አስቀድሞ አለ። ይልቁን ይግቡ።',
-    'Akkawuntteen imeeliyii kuni duraallee jira. Hasi gamna geladhu.',
+    'Ha imeeliyan kasetidi medhettida akkawunttey de\'ees. He akkawunttiyan gela.',
   );
   String get universityIdTaken => _t(
     'That university ID already has an account. Sign in instead.',
     'ያን ዩኒቨርሲቲ መለያ አስቀድሞ መለያ አለው። ይልቁን ይግቡ።',
-    'Akkawuntteen yuuniversitiyaa kan duraallee akkawunttey jira. Hasi gamna geladhu.',
+    'Ha yuuniversitiyaa ID-yan kasetidi medhettida akkawunttey de\'ees. He akkawunttiyan gela.',
   );
 
   // Password validation & reset / change
@@ -349,7 +353,7 @@ class AppStrings {
   String get forgotPasswordSubtitle => _t(
     'Enter your account email and we will send a one-time reset link.',
     'የመለያዎን ኢሜይል ያስገቡና ለአንድ ጊዜ የሚያገለግል የዳግም ማስጀመሪያ ሊንክ እንልክልዎታለን።',
-    'Ne akkawuntte imeeliya gelin issitoo go\'ettiyo oorattisso gathaa yeddana.',
+    'Ne akkawunttiyaa imeeliya xaafa. Xuura qaalaa oorattissanaawu issitoo go\'ettiyo gathaa neeyyo yeddana.',
   );
   String get devResetTokenNote => _t(
     'Development mode: no email provider is configured, so the reset token is shown below. It expires in 60 minutes.',
@@ -386,7 +390,7 @@ class AppStrings {
   String get enterResetToken => _t(
     'Enter the token from your reset link.',
     'ከዳግም ማስጀመሪያ ሊንክዎ የተሰጠውን ኮድ ያስገቡ።',
-    'Ne oorattisso gathaappe ekido tookiniya gela.',
+    'Ne oorattisso gathaappe ekkido tookiniya xaafa.',
   );
   String get newPasswordLabel =>
       _t('New password', 'አዲስ የይለፍ ቃል', 'Ooratta xuura qaalaa');
@@ -418,7 +422,7 @@ class AppStrings {
   String get enterCurrentPassword => _t(
     'Enter your current password.',
     'የአሁኑን የይለፍ ቃልዎን ያስገቡ።',
-    'Ne ha\'i xuura qaalaa gela.',
+    'Ne ha\'i xuura qaalaa xaafa.',
   );
   String get couldNotChangePassword => _t(
     'Could not change the password. Try again.',
@@ -448,11 +452,11 @@ class AppStrings {
     'Yuuniversitiyaa metuwaa erissa woy giigisso oosota kaalla.',
   );
   String get openProfileA11y =>
-      _t('Open profile', 'መገለጫ ክፈት', 'Ayfetetta dooya');
+      _t('Open profile', 'መገለጫ ክፈት', 'Ta naqaashaa dooya');
   String get offlineBannerHome => _t(
     'You are offline. Showing the details saved on this device.',
     'ከኢንተርኔት ጋር አልተገናኙም። በዚህ መሣሪያ ላይ የተቀመጠው መረጃ ታይቷል።',
-    'Intterneetiyaa gakkibookkita. Ha miishshan minjjido naqaashay beettees.',
+    'Intterneetey baawa. Ha miishshan minjjido naqaashay beettees.',
   );
   String get homeScanEyebrow =>
       _t('Fastest way to report', 'ፈጣኑ የሪፖርት መንገድ', 'Eesuwan erissiyo ogiya');
@@ -521,12 +525,12 @@ class AppStrings {
       : _t('Alerts', 'ማሳወቂያዎች', 'Erissuwa');
 
   // --- Profile Screen ---
-  String get profileTitle => _t('Profile', 'መገለጫ', 'Ayfetetta');
+  String get profileTitle => _t('Profile', 'መገለጫ', 'Ta naqaashaa');
   String get notSignedIn => _t('Not signed in.', 'አልገቡም።', 'Gelibookkita.');
   String get offlineBannerProfile => _t(
     'You are offline. Your saved profile is shown below.',
     'ከኢንተርኔት ጋር አልተገናኙም። የተቀመጠው መገለጫዎ ከታች ታይቷል።',
-    'Intterneetiyaa gakkibookkita. Minjjido ne ayfetettay garssan beettees.',
+    'Intterneetey baawa. Minjjido ne naqaashay garssan beettees.',
   );
   String get appearanceTitle => _t('Appearance', 'ገጽታ', 'Beettiyo hanotaa');
   String get themeAuto => _t('Auto', 'ራስ-ሰር', 'Barkka');
@@ -536,8 +540,8 @@ class AppStrings {
       _t('$label theme', '$label ገጽታ', '$label hanotaa');
   String get universityTitle => _t('University', 'ዩኒቨርሲቲ', 'Yuuniversitiya');
   String get codeLabel => _t('Code', 'ኮድ', 'Koodiya');
-  String get roleLabel => _t('Role', 'ሚና', 'Oosuwa qommuwa');
-  String get defaultRoleStudent => _t('Student', 'ተማሪ', 'Tamaariya');
+  String get roleLabel => _t('Role', 'ሚና', 'Ne giddiyoogaa');
+  String get defaultRoleStudent => roleStudent;
   String get securityAccountTitle =>
       _t('Security & account', 'ደህንነት እና መለያ', 'Naaguwaanne akkawunttiya');
   String get signOut => _t('Sign out', 'ውጣ', 'Kiya');
@@ -608,7 +612,7 @@ class AppStrings {
 
   // --- Scan Screen ---
   String get scanTitle =>
-      _t('Scan QR code', 'የQR ኮድ ስካን', 'QR koodiya iskaane');
+      _t('Scan QR code', 'የQR ኮድ ስካን', 'QR koodiya iskaane ootta');
   String get scanCouldNotCheckCode => _t(
     'Could not check the code',
     'ኮዱን ማረጋገጥ አልተቻለም',
@@ -653,7 +657,7 @@ class AppStrings {
     'Ha kaameraa bolli poo\'oy baawa.',
   );
   String get enterFacilityCodeTitle =>
-      _t('Enter facility code', 'የቦታ ኮድ ያስገቡ', 'Sohuwaa koodiya gela');
+      _t('Enter facility code', 'የቦታ ኮድ ያስገቡ', 'Sohuwaa koodiya xaafa');
   String get webScanFallbackDesc => _t(
     'Camera scanning is not available in the browser. Type the short code printed under the QR label on the door.',
     'በብራውዘር ውስጥ በካሜራ ስካን ማድረግ አይቻልም። በበሩ ላይ ከQR ምልክቱ ስር የታተመውን አጭር ኮድ ይጻፉ።',
@@ -669,7 +673,7 @@ class AppStrings {
   String get enterCodeFromLabel => _t(
     'Enter the code from the label.',
     'በምልክቱ ላይ ያለውን ኮድ ያስገቡ።',
-    'Malaataa bolla de\'iya koodiya gela.',
+    'Malaataa bolla de\'iya koodiya xaafa.',
   );
   String get findFacility => _t('Find facility', 'ቦታውን ፈልግ', 'Sohuwaa koya');
   String get cameraUnavailableTitle =>
@@ -697,7 +701,7 @@ class AppStrings {
     'Malaataa iskaane oottana danddayibeykkii? QR garssan attamettida qantta koodiya gela.',
   );
   String get enterCodeManually =>
-      _t('Enter code manually', 'ኮዱን በእጅ ያስገቡ', 'Koodiya kushiyan gela');
+      _t('Enter code manually', 'ኮዱን በእጅ ያስገቡ', 'Koodiya kushiyan xaafa');
   String get scanAgain =>
       _t('Scan again', 'እንደገና ስካን አድርግ', 'Zaaretta iskaane ootta');
   String get cameraBlockedTitle => _t(
@@ -713,7 +717,7 @@ class AppStrings {
   String get enterCodePrintedUnderQr => _t(
     'Enter the code printed under the QR.',
     'ከQR ስር የታተመውን ኮድ ያስገቡ።',
-    'QR garssan attamettida koodiya gela.',
+    'QR garssan attamettida koodiya xaafa.',
   );
   String get manualCodeSubtitle => _t(
     'The short code is printed under the QR code on the label.',
@@ -845,7 +849,7 @@ class AppStrings {
   String get duplicateIdempotencyMsg => _t(
     'This report was already submitted. Check My Reports for it.',
     'ይህ ሪፖርት ቀድሞውኑ ቀርቧል። በሪፖርቶቼ ውስጥ ይመልከቱት።',
-    'Ha erissoy kasetidi shiiqiis. Ta Erissota giddon xeella.',
+    'Ha erissoy kasetidi shiiqiis. Ta erissota giddon xeella.',
   );
   String get rateLimitReportMsg => _t(
     'Too many reports in a short time. Please wait a little and try again.',
@@ -900,7 +904,7 @@ class AppStrings {
     'Ha kifiiliyaassinne qommuwawu kasetidi dooyettida erissoy neessi de\'ees ($ref). Ha\'ikka oorattaa yeddana danddayaasa.',
   );
   String get seeMyReportsFallback =>
-      _t('see My Reports', 'ሪፖርቶቼን ይመልከቱ', 'Ta Erissota xeella');
+      _t('see My Reports', 'ሪፖርቶቼን ይመልከቱ', 'Ta erissota xeella');
   String duplicateHintMany(int count) => _t(
     'You already have $count open reports for this room and category. You can still submit a new one.',
     'ለዚህ ክፍል እና ምድብ ቀድሞውኑ $count ክፍት ሪፖርቶች አሉዎት። አሁንም አዲስ መላክ ይችላሉ።',
@@ -1372,7 +1376,7 @@ class AppStrings {
   );
   String get save => _t('Save', 'አስቀምጥ', 'Minjja');
   String get pleaseEnterValue =>
-      _t('Please enter a value.', 'እባክዎ ዋጋ ያስገቡ።', 'Hayyanaa issibaa gela.');
+      _t('Please enter a value.', 'እባክዎ ዋጋ ያስገቡ።', 'Hayyanaa issibaa xaafa.');
   String get workLogTitle => _t('Work log', 'የሥራ መዝገብ', 'Ooso mazgabiya');
   String get workLogPrivacyNote => _t(
     'Only you and the maintenance office can see these notes.',
@@ -1579,15 +1583,15 @@ class AppStrings {
 
   // --- Router fallbacks ---
   String get useWebDashboardTitle =>
-      _t('Use the web dashboard', 'የድር ዳሽቦርድ ይጠቀሙ', 'Web dashboard go\'etta');
+      _t('Use the web dashboard', 'የድር ዳሽቦርድ ይጠቀሙ', 'Weebiya ooso bessa go\'etta');
   String get useWebDashboardMessage => _t(
     'Administrators manage UniFix from the web dashboard.',
     'አስተዳዳሪዎች UniFixን ከድር ዳሽቦርድ ያስተዳድራሉ።',
-    'Haariyaati UniFix web dashboard-ppe oosayettoosona.',
+    'Haariyaati UniFix weebiya ooso bessan oottoosona.',
   );
   String get pageNotFoundTitle =>
-      _t('Page not found', 'ገጽ አልተገኘም', 'Goolay qofaa baawa');
+      _t('Page not found', 'ገጽ አልተገኘም', 'Koyido somi beettibeenna');
   String get pageNotFoundMessage =>
-      _t('That page does not exist.', 'ይህ ገጽ አይኖርም።', 'Ha goolay baawa.');
-  String get goToHome => _t('Go to home', 'ወደ መነሻ ይሂዱ', 'Doomettiwu demma');
+      _t('That page does not exist.', 'ይህ ገጽ አይኖርም።', 'Ha somi baawa.');
+  String get goToHome => _t('Go to home', 'ወደ መነሻ ይሂዱ', 'Doomettawu simma');
 }

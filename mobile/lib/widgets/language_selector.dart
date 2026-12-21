@@ -101,13 +101,15 @@ class LanguageSelector extends ConsumerWidget {
                           color: selected ? ds.accentText : ds.textTertiary,
                         ),
                         const SizedBox(width: 8),
-                        Text(
-                          lang.nativeName,
-                          style: theme.textTheme.labelLarge?.copyWith(
-                            color: selected ? ds.accentText : ds.textPrimary,
-                            fontWeight: selected
-                                ? FontWeight.w700
-                                : FontWeight.w500,
+                        Flexible(
+                          child: Text(
+                            lang.nativeName,
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              color: selected ? ds.accentText : ds.textPrimary,
+                              fontWeight: selected
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                            ),
                           ),
                         ),
                       ],

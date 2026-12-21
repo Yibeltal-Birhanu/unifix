@@ -496,7 +496,7 @@ class _ReportFormScreenState extends ConsumerState<ReportFormScreen> {
       } on ApiException catch (error) {
         photosFailed = true;
         if (mounted) {
-          setState(() => _submitError = error);
+          setState(() => _submitError = _friendlySubmitError(error));
         }
         break;
       } catch (_) {
@@ -541,7 +541,11 @@ class _ReportFormScreenState extends ConsumerState<ReportFormScreen> {
     if (error.statusCode == 429) {
       return ApiException(message: l10n.rateLimitReportMsg, statusCode: 429);
     }
-    return error;
+    return ApiException(
+      message: l10n.apiMessage(error, fallback: l10n.reportSubmitFailed),
+      statusCode: error.statusCode,
+      code: error.code,
+    );
   }
 
   Future<void> _showSuccessSheet(
@@ -798,7 +802,7 @@ class _ReportFormScreenState extends ConsumerState<ReportFormScreen> {
                       children: <Widget>[
                         for (final Category category in _categories)
                           _SelectablePill(
-                            label: category.name,
+                            label: l10n.categoryNameFor(category.name),
                             selected: _category?.id == category.id,
                             enabled: !_submitting,
                             onTap: () => _selectCategory(category),
@@ -968,7 +972,7 @@ class _ReportFormScreenState extends ConsumerState<ReportFormScreen> {
                         const SizedBox(height: 4),
                         Text(
                           _category != null && !_priorityTouched
-                              ? l10n.priorityDefaultForCategory(_category!.name)
+                              ? l10n.priorityDefaultForCategory(l10n.categoryNameFor(_category!.name))
                               : l10n.priorityRaiseHint,
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: ds.textSecondary,

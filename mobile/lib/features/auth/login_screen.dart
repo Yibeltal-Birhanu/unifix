@@ -23,8 +23,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   bool _submitting = false;
   bool _obscurePassword = true;
-  String? _errorMessage;
-  bool _errorIsNetwork = false;
+  ApiException? _error;
+  bool _showValidation = false;
 
   @override
   void dispose() {
@@ -34,15 +34,28 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     super.dispose();
   }
 
+  String _messageFor(ApiException error, AppStrings l10n) =>
+      switch (error.statusCode) {
+        401 => l10n.wrongCredentials,
+        403 when error.code == 'account_pending_approval' =>
+          l10n.accountPendingApproval,
+        403 when error.code == 'account_rejected' => l10n.accountRejected,
+        423 => l10n.accountLocked,
+        429 => l10n.tooManyAttemptsWait,
+        _ => l10n.apiMessage(error),
+      };
+
   Future<void> _submit() async {
     FocusScope.of(context).unfocus();
     if (_submitting) return;
-    if (!(_formKey.currentState?.validate() ?? false)) return;
+    if (!(_formKey.currentState?.validate() ?? false)) {
+      setState(() => _showValidation = true);
+      return;
+    }
 
     setState(() {
       _submitting = true;
-      _errorMessage = null;
-      _errorIsNetwork = false;
+      _error = null;
     });
 
     try {
@@ -53,29 +66,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             password: _passwordController.text,
           );
       // The router redirect moves to /home when auth state changes.
-    } on ApiException catch (error) {
+    } catch (error) {
       if (!mounted) return;
-      final AppStrings l10n = ref.read(stringsProvider);
       setState(() {
         _submitting = false;
-        _errorIsNetwork = error.isNetwork;
-        _errorMessage = switch (error.statusCode) {
-          401 => l10n.wrongCredentials,
-          403 when error.code == 'account_pending_approval' =>
-            l10n.accountPendingApproval,
-          403 when error.code == 'account_rejected' => l10n.accountRejected,
-          423 => l10n.accountLocked,
-          429 => l10n.tooManyAttemptsWait,
-          _ => error.message,
-        };
-      });
-    } catch (_) {
-      if (!mounted) return;
-      final AppStrings l10n = ref.read(stringsProvider);
-      setState(() {
-        _submitting = false;
-        _errorIsNetwork = false;
-        _errorMessage = l10n.somethingWrongTryAgain;
+        _error = error is ApiException
+            ? error
+            : ApiException(message: AppStrings.en.somethingWrongTryAgain);
       });
     }
   }
@@ -89,21 +86,24 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       title: l10n.signInTitle,
       child: Form(
         key: _formKey,
+        autovalidateMode: _showValidation
+            ? AutovalidateMode.always
+            : AutovalidateMode.disabled,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             if (sessionMessage != null) ...<Widget>[
               InlineMessage(
-                message: sessionMessage,
+                message: l10n.sessionNotice(sessionMessage),
                 icon: Icons.info_outline_rounded,
                 tone: InlineTone.info,
               ),
               const SizedBox(height: 14),
             ],
-            if (_errorMessage != null) ...<Widget>[
+            if (_error != null) ...<Widget>[
               InlineMessage(
-                message: _errorMessage!,
-                icon: _errorIsNetwork
+                message: _messageFor(_error!, l10n),
+                icon: _error!.isNetwork
                     ? Icons.wifi_off_rounded
                     : Icons.error_outline_rounded,
                 tone: InlineTone.error,

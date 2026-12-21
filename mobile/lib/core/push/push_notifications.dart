@@ -6,6 +6,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
+import '../l10n/l10n.dart';
 import '../logger.dart';
 
 @pragma('vm:entry-point')
@@ -28,6 +29,7 @@ class PushNotifications {
     required this.onTokenRemoved,
     required this.onOpenReport,
     required this.onMessage,
+    this.currentStrings,
   });
 
   static const String _androidChannelId = 'unifix_alerts';
@@ -39,6 +41,7 @@ class PushNotifications {
   final PushTokenRemoved onTokenRemoved;
   final PushOpenReport onOpenReport;
   final PushMessageReceived onMessage;
+  final AppStrings Function()? currentStrings;
 
   final FlutterLocalNotificationsPlugin _local =
       FlutterLocalNotificationsPlugin();
@@ -197,10 +200,12 @@ class PushNotifications {
     final int id = (message.messageId ?? notification.title ?? 'unifix')
         .hashCode
         .remainder(0x7fffffff);
+    final strings = currentStrings?.call() ?? AppStrings.en;
+    final title = notification.title ?? strings.appName;
     await _local.show(
       id: id,
-      title: notification.title ?? 'UniFix',
-      body: notification.body ?? '',
+      title: strings.alertTitle(title),
+      body: strings.alertBody(title, notification.body ?? ''),
       notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
           _androidChannelId,

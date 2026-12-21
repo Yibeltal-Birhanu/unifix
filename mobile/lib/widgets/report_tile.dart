@@ -76,13 +76,15 @@ class ReportTile extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 10),
-                    Text(
-                      formatDate(report.submittedAt),
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: ds.textTertiary,
-                        fontFeatures: const <FontFeature>[
-                          FontFeature.tabularFigures(),
-                        ],
+                    L10nConsumer(
+                      builder: (context, l10n) => Text(
+                        formatDate(report.submittedAt, l10n: l10n),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: ds.textTertiary,
+                          fontFeatures: const <FontFeature>[
+                            FontFeature.tabularFigures(),
+                          ],
+                        ),
                       ),
                     ),
                     const SizedBox(width: 4),

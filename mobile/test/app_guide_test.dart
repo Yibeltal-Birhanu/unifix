@@ -123,6 +123,34 @@ Future<void> _tap(WidgetTester tester, String label) async {
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
+  testWidgets('Wolaytta member and technician tours fit a small phone', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({appLanguageStorageKey: 'wal'});
+    const wal = AppStrings.wal;
+    await _open(tester);
+    expect(find.text(wal.scanGuide), findsOneWidget);
+    await _tap(tester, wal.nextGuide);
+    expect(find.text(wal.manualGuide), findsOneWidget);
+    await _tap(tester, wal.skipGuide);
+    await _tap(tester, wal.navProfile);
+    expect(find.text(wal.roleStudent), findsWidgets);
+    expect(find.text('Student'), findsNothing);
+    await _open(tester, tech: true);
+    expect(find.text(wal.jobsGuide), findsOneWidget);
+    await _tap(tester, wal.nextGuide);
+    expect(find.text(wal.workGuide), findsOneWidget);
+    await _tap(tester, wal.skipGuide);
+    expect(
+      find.widgetWithText(ChoiceChip, wal.statusLabel('InProgress')),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'Member tour points to controls, skips once per account and replays from profile',
     (tester) async {

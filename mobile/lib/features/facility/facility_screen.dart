@@ -127,9 +127,9 @@ class FacilityScreen extends ConsumerWidget {
                                 const SizedBox(height: 4),
                                 Text(
                                   data.floor == null || data.floor!.isEmpty
-                                      ? data.type
+                                      ? l10n.locationType(data.type)
                                       : l10n.facilitySubtitleWithFloor(
-                                          data.type,
+                                          l10n.locationType(data.type),
                                           data.floor!,
                                         ),
                                   style: theme.textTheme.bodySmall?.copyWith(
@@ -213,7 +213,7 @@ class FacilityScreen extends ConsumerWidget {
                               ),
                               const SizedBox(width: 6),
                               Text(
-                                category.name,
+                                l10n.categoryNameFor(category.name),
                                 style: theme.textTheme.bodySmall?.copyWith(
                                   color: ds.textPrimary,
                                   fontWeight: FontWeight.w600,
@@ -309,7 +309,7 @@ class _FacilityError extends ConsumerWidget {
         message = l10n.facilityRateLimitMsg;
       } else {
         title = l10n.couldNotLoadLocation;
-        message = apiError.message;
+        message = l10n.apiMessage(apiError);
       }
 
       return Center(

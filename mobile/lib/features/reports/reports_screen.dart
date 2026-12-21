@@ -5,7 +5,9 @@ import 'package:go_router/go_router.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/theme.dart';
 import '../../models/report.dart';
+import '../../providers/dashboard_cache_provider.dart';
 import '../../providers/report_providers.dart';
+import '../../widgets/cache_notice.dart';
 import '../../widgets/common.dart';
 import '../../widgets/report_tile.dart';
 
@@ -27,7 +29,13 @@ class ReportsScreen extends ConsumerWidget {
     final DsTokens ds = context.ds;
     final AppStrings l10n = ref.watch(stringsProvider);
     final ReportFilter filter = ref.watch(reportFilterProvider);
-    final AsyncValue<ReportPage> reports = ref.watch(reportsProvider);
+    final live = ref.watch(reportsProvider);
+    final reports = dashboardView(
+      ref,
+      filter.cacheSlot,
+      live,
+      ReportPage.fromJson,
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -74,8 +82,17 @@ class ReportsScreen extends ConsumerWidget {
               ),
             ),
           ),
+          if (reports.savedAt case final savedAt?)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: CacheNotice(
+                savedAt: savedAt,
+                refreshing: live.isLoading,
+                onRetry: () => _refresh(ref),
+              ),
+            ),
           Expanded(
-            child: reports.when(
+            child: reports.state.when(
               loading: () => const LoadingListSkeleton(),
               error: (Object error, StackTrace stack) => ApiErrorView(
                 error: error,

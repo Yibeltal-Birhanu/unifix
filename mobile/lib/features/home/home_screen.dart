@@ -4,13 +4,16 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/l10n/l10n.dart';
 import '../../core/roles.dart';
+import '../../core/storage/dashboard_cache.dart';
 import '../../core/theme.dart';
 import '../../models/report.dart';
 import '../../models/user.dart';
 import '../../providers/auth_providers.dart';
 import '../../providers/inbox_providers.dart';
+import '../../providers/dashboard_cache_provider.dart';
 import '../../providers/report_providers.dart';
 import '../../widgets/app_shell.dart';
+import '../../widgets/cache_notice.dart';
 import '../../widgets/common.dart';
 import '../../widgets/report_tile.dart';
 import '../../widgets/unifix_mark.dart';
@@ -36,7 +39,13 @@ class HomeScreen extends ConsumerWidget {
     final AppStrings l10n = ref.watch(stringsProvider);
     final AuthState auth = ref.watch(authControllerProvider);
     final User? user = auth.user;
-    final AsyncValue<HomeSummary> summary = ref.watch(homeSummaryProvider);
+    final live = ref.watch(homeSummaryProvider);
+    final summary = dashboardView(
+      ref,
+      CacheSlot.home,
+      live,
+      HomeSummary.fromCache,
+    );
     final AsyncValue<List<ReportSummary>> pendingFeedback = ref.watch(
       feedbackPendingProvider,
     );
@@ -101,7 +110,9 @@ class HomeScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 5),
                 Text(l10n.homeSubtitle, style: theme.textTheme.bodySmall),
-                if (auth.isOffline) ...[
+                if (auth.isOffline &&
+                    summary.savedAt == null &&
+                    live.isLoading) ...[
                   const SizedBox(height: 12),
                   InlineMessage(
                     message: l10n.offlineBannerHome,
@@ -245,7 +256,13 @@ class HomeScreen extends ConsumerWidget {
                   ),
                 ],
                 const SizedBox(height: 22),
-                summary.when(
+                if (summary.savedAt case final savedAt?)
+                  CacheNotice(
+                    savedAt: savedAt,
+                    refreshing: live.isLoading,
+                    onRetry: () => _refresh(ref),
+                  ),
+                summary.state.when(
                   loading: () => const Column(
                     children: [
                       SkeletonBox(

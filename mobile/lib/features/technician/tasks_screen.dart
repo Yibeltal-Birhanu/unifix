@@ -7,8 +7,10 @@ import '../../core/theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/utils/status_labels.dart';
 import '../../models/technician.dart';
+import '../../providers/dashboard_cache_provider.dart';
 import '../../providers/report_providers.dart';
 import '../../widgets/app_shell.dart';
+import '../../widgets/cache_notice.dart';
 import '../../widgets/common.dart';
 import '../../widgets/unifix_mark.dart';
 
@@ -36,7 +38,13 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
   @override
   Widget build(BuildContext context) {
     final l = ref.watch(stringsProvider);
-    final tasks = ref.watch(assignmentsProvider(widget.tab));
+    final live = ref.watch(assignmentsProvider(widget.tab));
+    final tasks = dashboardView(
+      ref,
+      widget.tab.cacheSlot,
+      live,
+      AssignmentPage.fromJson,
+    );
     final active = widget.tab == TechnicianTaskTab.active;
     final theme = Theme.of(context).textTheme;
     final ds = context.ds;
@@ -51,7 +59,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
           ),
         ],
       ),
-      body: tasks.when(
+      body: tasks.state.when(
         loading: () => const LoadingListSkeleton(),
         error: (error, _) => ApiErrorView(error: error, onRetry: _refresh),
         data: (page) {
@@ -72,6 +80,12 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      if (tasks.savedAt case final savedAt?)
+                        CacheNotice(
+                          savedAt: savedAt,
+                          refreshing: live.isLoading,
+                          onRetry: _refresh,
+                        ),
                       Container(
                         padding: const EdgeInsets.fromLTRB(20, 18, 8, 18),
                         decoration: BoxDecoration(

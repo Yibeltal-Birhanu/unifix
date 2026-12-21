@@ -36,6 +36,9 @@ class AppStrings {
       _t('$label language', '$label ቋንቋ', '$label qaalaa');
   String get back => _t('Back', 'ተመለስ', 'Simma');
   String get cancel => _t('Cancel', 'ይቅር', 'Agga');
+  String savedDashboard(String date, {required bool refreshing}) => refreshing
+      ? _t('Updating · Saved $date', 'እየታደሰ ነው · የተቀመጠው $date', 'Oorattissiiddi de’ees · $date minjjettiis')
+      : _t('Offline · Saved $date', 'ከመስመር ውጭ · የተቀመጠው $date', 'Gakkuway baawa · $date minjjettiis');
   String get refresh => _t('Refresh', 'አድስ', 'Oorattissa');
   String get retry => _t('Retry', 'እንደገና ሞክር', 'Zaaretta mala');
   String get tryAgain => _t('Try again', 'እንደገና ሞክር', 'Zaaretta mala');

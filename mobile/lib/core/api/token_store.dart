@@ -4,6 +4,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../../models/user.dart';
 import '../logger.dart';
+import '../storage/dashboard_cache.dart';
 
 class StoredTokens {
   const StoredTokens({required this.accessToken, required this.refreshToken});
@@ -18,13 +19,14 @@ class StoredTokens {
 /// works for the current run, the user simply has to sign in next time.
 class TokenStore {
   TokenStore({FlutterSecureStorage? storage})
-      : _storage = storage ?? const FlutterSecureStorage();
+    : _storage = storage ?? const FlutterSecureStorage();
 
   static const String _accessKey = 'unifix.access_token';
   static const String _refreshKey = 'unifix.refresh_token';
   static const String _userKey = 'unifix.cached_user';
 
   final FlutterSecureStorage _storage;
+  late final dashboardCache = DashboardCache(_storage);
 
   Future<StoredTokens?> readTokens() async {
     try {
@@ -38,7 +40,10 @@ class TokenStore {
     }
   }
 
-  Future<void> writeTokens({required String accessToken, required String refreshToken}) async {
+  Future<void> writeTokens({
+    required String accessToken,
+    required String refreshToken,
+  }) async {
     try {
       await Future.wait<void>(<Future<void>>[
         _storage.write(key: _accessKey, value: accessToken),
@@ -76,6 +81,7 @@ class TokenStore {
         _storage.delete(key: _accessKey),
         _storage.delete(key: _refreshKey),
         _storage.delete(key: _userKey),
+        dashboardCache.clear(),
       ]);
     } catch (error) {
       appLog.error('Could not clear secure storage', error);

@@ -3,97 +3,141 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/l10n/l10n.dart';
 import '../../core/theme.dart';
-import '../../widgets/common.dart';
 import '../../widgets/unifix_mark.dart';
-import '../../widgets/language_selector.dart';
 
-/// Shared minimal frame for the sign-in and sign-up screens: one brand row,
-/// one title, one subtitle, the form, and an optional footer. Keeping both
-/// screens on the same frame is what makes them feel simple and consistent.
+/// A compact, single-column layout shared by both account forms.
 class AuthScaffold extends ConsumerWidget {
   const AuthScaffold({
     super.key,
     required this.title,
-    required this.subtitle,
     required this.child,
-    this.footer,
+    this.subtitle,
   });
 
   final String title;
-  final String subtitle;
+  final String? subtitle;
   final Widget child;
-  final Widget? footer;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final ThemeData theme = Theme.of(context);
-    final DsTokens ds = context.ds;
-    final AppStrings l10n = ref.watch(stringsProvider);
-
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: DsEntrance(
+    final theme = Theme.of(context);
+    final ds = context.ds;
+    final strings = ref.watch(stringsProvider);
+    final language = ref.watch(appLanguageProvider);
+    final fieldStyle = theme.textTheme.bodyMedium?.copyWith(fontSize: 14);
+    final labelStyle = fieldStyle?.copyWith(color: ds.textSecondary);
+    final buttonStyle = theme.textTheme.labelMedium?.copyWith(fontSize: 13);
+    return Theme(
+      data: theme.copyWith(
+        textTheme: theme.textTheme.copyWith(bodyLarge: fieldStyle),
+        inputDecorationTheme: theme.inputDecorationTheme.copyWith(
+          isDense: true,
+          filled: true,
+          fillColor: ds.surfacePage,
+          labelStyle: labelStyle,
+          hintStyle: labelStyle,
+          errorMaxLines: 3,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 14,
+            vertical: 15,
+          ),
+        ),
+        filledButtonTheme: FilledButtonThemeData(
+          style: theme.filledButtonTheme.style?.copyWith(
+            minimumSize: const WidgetStatePropertyAll(Size(64, 48)),
+            textStyle: WidgetStatePropertyAll(
+              buttonStyle?.copyWith(fontSize: 14),
+            ),
+          ),
+        ),
+        textButtonTheme: TextButtonThemeData(
+          style: theme.textButtonTheme.style?.copyWith(
+            textStyle: WidgetStatePropertyAll(buttonStyle),
+          ),
+        ),
+      ),
+      child: Scaffold(
+        backgroundColor: ds.surfaceCard,
+        body: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 380),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    Container(
-                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 22),
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [ds.heroEnd, ds.heroStart],
+                  children: [
+                    Row(
+                      children: [
+                        const UniFixMark(size: 46),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            strings.appName,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
                         ),
-                        borderRadius: BorderRadius.circular(ds.radiusXl),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              const UniFixMark(size: 66),
-                              const SizedBox(width: 6),
-                              Expanded(
-                                child: Text(
-                                  l10n.appName,
-                                  style: theme.textTheme.titleLarge?.copyWith(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
+                        PopupMenuButton<AppLanguage>(
+                          tooltip: strings.languageSectionTitle,
+                          initialValue: language,
+                          onSelected: ref
+                              .read(appLanguageProvider.notifier)
+                              .setLanguage,
+                          itemBuilder: (_) => [
+                            for (final option in AppLanguage.values)
+                              PopupMenuItem(
+                                value: option,
+                                child: Text(option.nativeName),
                               ),
-                            ],
-                          ),
-                          const SizedBox(height: 10),
-                          Text(
-                            title,
-                            style: theme.textTheme.headlineSmall?.copyWith(
-                              color: Colors.white,
+                          ],
+                          child: SizedBox(
+                            height: 48,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.language_rounded,
+                                  size: 17,
+                                  color: ds.textSecondary,
+                                ),
+                                const SizedBox(width: 5),
+                                Text(
+                                  language.shortLabel,
+                                  style: theme.textTheme.labelMedium,
+                                ),
+                                Icon(
+                                  Icons.expand_more_rounded,
+                                  size: 17,
+                                  color: ds.textSecondary,
+                                ),
+                              ],
                             ),
                           ),
-                          const SizedBox(height: 6),
-                          Text(
-                            subtitle,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: const Color(0xFFC6EAE9),
-                            ),
-                          ),
-                        ],
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
+                    Text(
+                      title,
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontSize: 22,
+                        letterSpacing: -.5,
                       ),
                     ),
-                    const SizedBox(height: 26),
-                    child,
-                    if (footer != null) ...<Widget>[
-                      const SizedBox(height: 20),
-                      footer!,
+                    if (subtitle != null) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        subtitle!,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          fontSize: 13,
+                        ),
+                      ),
                     ],
-                    const SizedBox(height: 16),
-                    const LanguageSelector(compact: true),
+                    const SizedBox(height: 20),
+                    AutofillGroup(child: child),
                   ],
                 ),
               ),

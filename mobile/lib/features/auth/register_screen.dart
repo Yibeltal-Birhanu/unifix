@@ -39,7 +39,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final TextEditingController _universityIdController = TextEditingController();
   final TextEditingController _joinCodeController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
-  final FocusNode _passwordFocus = FocusNode();
 
   SignUpRole _role = SignUpRole.student;
   bool _submitting = false;
@@ -56,7 +55,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     _universityIdController.dispose();
     _joinCodeController.dispose();
     _passwordController.dispose();
-    _passwordFocus.dispose();
     super.dispose();
   }
 
@@ -91,19 +89,21 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     });
 
     try {
-      final SignUpResult result = await ref.read(apiClientProvider).signUp(
-        fullName: _fullNameController.text,
-        email: _emailController.text,
-        password: _passwordController.text,
-        universityCode: _universityCodeController.text,
-        role: _role.apiValue,
-        universityIdNumber: _role == SignUpRole.community
-            ? null
-            : _universityIdController.text,
-        joinCode: _role == SignUpRole.community
-            ? _joinCodeController.text
-            : null,
-      );
+      final SignUpResult result = await ref
+          .read(apiClientProvider)
+          .signUp(
+            fullName: _fullNameController.text,
+            email: _emailController.text,
+            password: _passwordController.text,
+            universityCode: _universityCodeController.text,
+            role: _role.apiValue,
+            universityIdNumber: _role == SignUpRole.community
+                ? null
+                : _universityIdController.text,
+            joinCode: _role == SignUpRole.community
+                ? _joinCodeController.text
+                : null,
+          );
       if (!mounted) return;
       setState(() {
         _submitting = false;
@@ -136,22 +136,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
     return AuthScaffold(
       title: l10n.signUpTitle,
-      subtitle: l10n.signUpSubtitle,
-      footer: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Icon(Icons.verified_user_outlined, size: 16, color: ds.textSecondary),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              l10n.signUpHelpFooter,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: ds.textSecondary,
-              ),
-            ),
-          ),
-        ],
-      ),
+      subtitle: _submitted == null ? l10n.signUpHelpFooter : null,
       child: _submitted != null
           ? _SubmittedPanel(
               result: _submitted!,
@@ -175,17 +160,34 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   ],
                   Text(
                     l10n.signUpRoleLegend,
-                    style: theme.textTheme.titleSmall?.copyWith(
+                    style: theme.textTheme.labelMedium?.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 4),
                   Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
+                    spacing: 6,
+                    runSpacing: 0,
                     children: <Widget>[
                       for (final SignUpRole role in SignUpRole.values)
                         ChoiceChip(
+                          showCheckmark: false,
+                          selectedColor: ds.accentSoft,
+                          side: BorderSide(
+                            color: _role == role
+                                ? ds.accentText
+                                : ds.borderDefault,
+                          ),
+                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          labelPadding: const EdgeInsets.symmetric(
+                            horizontal: 9,
+                          ),
+                          labelStyle: theme.textTheme.labelMedium?.copyWith(
+                            fontSize: 12,
+                            color: _role == role
+                                ? ds.accentText
+                                : ds.textSecondary,
+                          ),
                           label: Text(switch (role) {
                             SignUpRole.student => l10n.roleStudent,
                             SignUpRole.teacher => l10n.roleTeacher,
@@ -198,31 +200,39 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                         ),
                     ],
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 12),
                   TextFormField(
                     controller: _fullNameController,
+                    autofillHints: const [AutofillHints.name],
                     textInputAction: TextInputAction.next,
                     textCapitalization: TextCapitalization.words,
                     enabled: !_submitting,
                     decoration: InputDecoration(
                       labelText: l10n.fullNameLabel,
                       hintText: 'Selam Tesfaye',
-                      prefixIcon: const Icon(Icons.person_outline_rounded),
+                      prefixIcon: const Icon(
+                        Icons.person_outline_rounded,
+                        size: 19,
+                      ),
                     ),
                     validator: (String? value) => (value ?? '').trim().isEmpty
                         ? l10n.enterFullName
                         : null,
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
                   TextFormField(
                     controller: _emailController,
+                    autofillHints: const [AutofillHints.email],
                     keyboardType: TextInputType.emailAddress,
                     textInputAction: TextInputAction.next,
                     enabled: !_submitting,
                     decoration: InputDecoration(
                       labelText: l10n.emailLabel,
                       hintText: l10n.emailHint,
-                      prefixIcon: const Icon(Icons.mail_outline_rounded),
+                      prefixIcon: const Icon(
+                        Icons.mail_outline_rounded,
+                        size: 19,
+                      ),
                     ),
                     validator: (String? value) {
                       final String email = (value ?? '').trim();
@@ -233,7 +243,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       return null;
                     },
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
                   TextFormField(
                     controller: _universityCodeController,
                     textInputAction: TextInputAction.next,
@@ -242,35 +252,44 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     decoration: InputDecoration(
                       labelText: l10n.universityCodeLabel,
                       hintText: l10n.universityCodeHint,
-                      prefixIcon: const Icon(Icons.account_balance_outlined),
+                      prefixIcon: const Icon(
+                        Icons.account_balance_outlined,
+                        size: 19,
+                      ),
                     ),
                     validator: (String? value) {
                       final String code = (value ?? '').trim().toUpperCase();
-                      if (code.isEmpty || !RegExp(r'^[A-Z]{2,8}$').hasMatch(code)) {
+                      if (code.isEmpty ||
+                          !RegExp(r'^[A-Z]{2,8}$').hasMatch(code)) {
                         return l10n.enterUniversityCode;
                       }
                       return null;
                     },
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
                   if (_role != SignUpRole.community)
                     TextFormField(
+                      key: ValueKey(_role),
                       controller: _universityIdController,
                       textInputAction: TextInputAction.next,
                       enabled: !_submitting,
                       textCapitalization: TextCapitalization.characters,
                       decoration: InputDecoration(
                         labelText: l10n.universityIdLabel,
-                        hintText: l10n.universityIdHint,
-                        prefixIcon: const Icon(Icons.badge_outlined),
+                        hintText: _role == SignUpRole.teacher
+                            ? 'TEA-WSU-0007'
+                            : 'UGR-WSU-0001',
+                        prefixIcon: const Icon(Icons.badge_outlined, size: 19),
                       ),
                       validator: (String? value) {
                         final String id = (value ?? '').trim().toUpperCase();
                         if (id.isEmpty) return l10n.enterUniversityId;
-                        if (_role == SignUpRole.student && !id.startsWith('UGR-')) {
+                        if (_role == SignUpRole.student &&
+                            !id.startsWith('UGR-')) {
                           return l10n.studentIdFormat;
                         }
-                        if (_role == SignUpRole.teacher && !id.startsWith('TEA-')) {
+                        if (_role == SignUpRole.teacher &&
+                            !id.startsWith('TEA-')) {
                           return l10n.teacherIdFormat;
                         }
                         return null;
@@ -278,6 +297,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     )
                   else
                     TextFormField(
+                      key: const ValueKey('join-code'),
                       controller: _joinCodeController,
                       textInputAction: TextInputAction.next,
                       enabled: !_submitting,
@@ -285,24 +305,30 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       decoration: InputDecoration(
                         labelText: l10n.joinCodeLabel,
                         hintText: l10n.joinCodeHint,
-                        prefixIcon: const Icon(Icons.key_outlined),
+                        hintMaxLines: 2,
+                        prefixIcon: const Icon(Icons.key_outlined, size: 19),
                       ),
-                      validator: (String? value) =>
-                          (value ?? '').trim().isEmpty
+                      validator: (String? value) => (value ?? '').trim().isEmpty
                           ? l10n.enterJoinCode
                           : null,
                     ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
                   TextFormField(
                     controller: _passwordController,
-                    focusNode: _passwordFocus,
+                    autofillHints: const [AutofillHints.newPassword],
+                    autocorrect: false,
+                    enableSuggestions: false,
                     obscureText: _obscurePassword,
                     textInputAction: TextInputAction.done,
                     enabled: !_submitting,
                     decoration: InputDecoration(
                       labelText: l10n.passwordLabel,
-                      prefixIcon: const Icon(Icons.lock_outline_rounded),
+                      prefixIcon: const Icon(
+                        Icons.lock_outline_rounded,
+                        size: 19,
+                      ),
                       suffixIcon: IconButton(
+                        iconSize: 19,
                         tooltip: _obscurePassword
                             ? l10n.showPassword
                             : l10n.hidePassword,
@@ -387,10 +413,7 @@ class _SubmittedPanel extends StatelessWidget {
           ),
         ],
         const SizedBox(height: 20),
-        FilledButton(
-          onPressed: onBackToSignIn,
-          child: Text(l10n.backToSignIn),
-        ),
+        FilledButton(onPressed: onBackToSignIn, child: Text(l10n.backToSignIn)),
       ],
     );
   }

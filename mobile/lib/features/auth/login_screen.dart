@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/api/api_exception.dart';
 import '../../core/l10n/l10n.dart';
-import '../../core/theme.dart';
 import '../../providers/auth_providers.dart';
 import '../../widgets/common.dart';
 import 'auth_scaffold.dart';
@@ -83,29 +82,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final DsTokens ds = context.ds;
     final AppStrings l10n = ref.watch(stringsProvider);
     final String? sessionMessage = ref.watch(authControllerProvider).message;
 
     return AuthScaffold(
       title: l10n.signInTitle,
-      subtitle: l10n.signInSubtitle,
-      footer: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Icon(Icons.verified_user_outlined, size: 16, color: ds.textSecondary),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              l10n.signInHelpFooter,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: ds.textSecondary,
-              ),
-            ),
-          ),
-        ],
-      ),
       child: Form(
         key: _formKey,
         child: Column(
@@ -131,14 +112,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             ],
             TextFormField(
               controller: _identifierController,
-              keyboardType: TextInputType.emailAddress,
+              keyboardType: TextInputType.text,
+              autocorrect: false,
               textInputAction: TextInputAction.next,
               autofillHints: const <String>[AutofillHints.username],
               enabled: !_submitting,
               decoration: InputDecoration(
                 labelText: l10n.universityIdOrEmail,
-                hintText: l10n.identifierHint,
-                prefixIcon: const Icon(Icons.badge_outlined),
+                prefixIcon: const Icon(Icons.badge_outlined, size: 19),
               ),
               validator: (String? value) {
                 final String identifier = (value ?? '').trim();
@@ -150,19 +131,24 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               },
               onFieldSubmitted: (_) => _passwordFocus.requestFocus(),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
             TextFormField(
               controller: _passwordController,
               focusNode: _passwordFocus,
               obscureText: _obscurePassword,
+              autocorrect: false,
+              enableSuggestions: false,
               textInputAction: TextInputAction.done,
               autofillHints: const <String>[AutofillHints.password],
               enabled: !_submitting,
               decoration: InputDecoration(
                 labelText: l10n.passwordLabel,
-                prefixIcon: const Icon(Icons.lock_outline_rounded),
+                prefixIcon: const Icon(Icons.lock_outline_rounded, size: 19),
                 suffixIcon: IconButton(
-                  tooltip: _obscurePassword ? l10n.showPassword : l10n.hidePassword,
+                  iconSize: 19,
+                  tooltip: _obscurePassword
+                      ? l10n.showPassword
+                      : l10n.hidePassword,
                   onPressed: () =>
                       setState(() => _obscurePassword = !_obscurePassword),
                   icon: Icon(

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -65,21 +67,100 @@ class SplashScreen extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 38),
-                      if (!reduced)
-                        const SizedBox(
-                          width: 90,
-                          child: LinearProgressIndicator(
-                            minHeight: 3,
-                            borderRadius: BorderRadius.all(Radius.circular(3)),
-                            backgroundColor: Color(0x302AD9BF),
-                            color: Color(0xFF65F2D1),
-                          ),
-                        ),
+                      Semantics(
+                        label: l.loadingApp,
+                        liveRegion: true,
+                        child: const _LoadingWave(),
+                      ),
                     ],
                   ),
                 ),
               ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Keeps pulsing while session restoration is in progress without delaying
+/// navigation or implying that the network request is a fixed percentage done.
+class _LoadingWave extends StatefulWidget {
+  const _LoadingWave();
+
+  @override
+  State<_LoadingWave> createState() => _LoadingWaveState();
+}
+
+class _LoadingWaveState extends State<_LoadingWave>
+    with SingleTickerProviderStateMixin {
+  late final _wave = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1050),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _wave.stop();
+    } else if (!_wave.isAnimating) {
+      _wave.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _wave.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => RepaintBoundary(
+    child: AnimatedBuilder(
+      animation: _wave,
+      builder: (context, _) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [for (var i = 0; i < 5; i++) _dot(i)],
+      ),
+    ),
+  );
+
+  Widget _dot(int index) {
+    final pulse = _wave.isAnimating
+        ? math
+              .pow(
+                math.max(
+                  0,
+                  math.sin((_wave.value - index * .11) * 2 * math.pi),
+                ),
+                2,
+              )
+              .toDouble()
+        : 0.5;
+    final color = Color.lerp(
+      const Color(0xFF468696),
+      const Color(0xFF86FFDE),
+      pulse,
+    )!;
+    return Transform.translate(
+      offset: Offset(0, -8 * pulse),
+      child: Transform.scale(
+        scale: 1 + pulse * .32,
+        child: Container(
+          width: 8,
+          height: 8,
+          margin: const EdgeInsets.symmetric(horizontal: 5),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: color,
+            boxShadow: [
+              BoxShadow(
+                color: color.withValues(alpha: pulse * .55),
+                blurRadius: 10,
+              ),
+            ],
           ),
         ),
       ),

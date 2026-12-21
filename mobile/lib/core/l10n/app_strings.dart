@@ -24,6 +24,7 @@ class AppStrings {
   };
 
   // --- Common & Navigation ---
+  String get loadingApp => _t('Loading UniFix', 'UniFix እየተከፈተ ነው', 'UniFix dooyettiiddi de’ees');
   String get appName => 'UniFix';
   String get appTagline => _t(
     'Campus maintenance, sorted.',
